@@ -665,6 +665,11 @@ pub const NOTE_TEMPLATES: &[&str] = &[
     "Stopped.",
     "The model refused the pictures as too large; shrank them to {side} pixels a side and trying again.",
     "The model can't take pictures; only their descriptions were sent. Choose a model with vision to have it read them.",
+    "Batch item {index} of {total}: {id}",
+    "Batch paused at item {index} of {total}; reply to continue.",
+    "Batch finished: {done} of {total} done, {failed} with errors.",
+    "Batch stopped at item {index} of {total}: {why}. {remaining} remaining were dropped.",
+    "Stopped; {remaining} remaining features were dropped.",
 ];
 
 /// The note of a refused reply, with the model's explanation if it gave one.

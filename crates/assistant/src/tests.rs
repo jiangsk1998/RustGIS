@@ -1057,6 +1057,241 @@ fn a_long_run_is_not_capped_and_stop_works() {
     assert!(!a.transcript.iter().any(|e| matches!(e, Entry::Assistant(t) if t == "late")));
 }
 
+// ---------------------------------------------------------------------------------------------
+// Batches over features
+
+/// The last user turn's text in a Chat Completions request.
+fn last_user(req: &HttpRequest) -> String {
+    body(req)["messages"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .rev()
+        .find(|m| m["role"] == "user")
+        .and_then(|m| m["content"].as_str())
+        .unwrap_or_default()
+        .to_string()
+}
+
+/// The transcript's notes, rendered as the interface shows them.
+fn notes(a: &Agent) -> Vec<String> {
+    a.transcript
+        .iter()
+        .filter_map(|e| match e {
+            Entry::Note(n) => Some(n.to_string()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The reply that finishes a feature: the turn ends there, so `deliver` takes the next one.
+fn finish_item(a: &mut Agent, s: &mut Session, id: &str, passed: bool, note: &str) -> Step {
+    a.receive(a.generation(), ok(call(id, "batch_done", json!({"ok": passed, "note": note}))), s)
+}
+
+/// Queues `ids` of `Countries` from the model's reply.
+fn start_batch(a: &mut Agent, s: &mut Session, ids: Value) -> Step {
+    assert!(matches!(a.ask("batch these", s), Step::Send(_)));
+    a.receive(a.generation(), ok(call("b", "batch_start", json!({"layer": "Countries", "ids": ids}))), s)
+}
+
+#[test]
+fn a_batch_runs_each_feature_in_order() {
+    let mut s = sample();
+    let mut a = Agent::new(cfg("openai"), &s);
+    // Queued in one reply: the turn ends, so the loop takes over without another request.
+    assert_eq!(start_batch(&mut a, &mut s, json!(["A", "B", "C"])), Step::Done);
+    assert!(a.batch_running());
+    for (n, id) in ["A", "B", "C"].iter().enumerate() {
+        let Some(Step::Send(req)) = a.deliver(&s) else { panic!("expected batch item {}", n + 1) };
+        let message = last_user(&req);
+        assert!(message.contains(&format!("batch item {} of 3", n + 1)), "{message}");
+        assert!(message.contains(&format!("Feature {id}")), "{message}");
+        assert_eq!(finish_item(&mut a, &mut s, &format!("d{n}"), true, ""), Step::Done);
+    }
+    assert_eq!(a.deliver(&s), None, "nothing is left to start");
+    assert!(!a.batch_running());
+    let notes = notes(&a);
+    for n in 1..=3 {
+        assert!(notes.iter().any(|note| note == &format!("Batch item {n} of 3: {}", ["A", "B", "C"][n - 1])), "{notes:?}");
+    }
+    assert!(notes.iter().any(|note| note == "Batch finished: 3 of 3 done, 0 with errors."), "{notes:?}");
+}
+
+#[test]
+fn a_batch_without_batch_done_pauses_until_the_user_replies() {
+    let mut s = sample();
+    let mut a = Agent::new(cfg("openai"), &s);
+    assert_eq!(start_batch(&mut a, &mut s, json!(["A", "B"])), Step::Done);
+    assert!(matches!(a.deliver(&s), Some(Step::Send(_))));
+    // The model asks instead of finishing: the batch waits for the user, and says so once.
+    assert_eq!(a.receive(a.generation(), ok(say("Which layout?")), &mut s), Step::Done);
+    assert_eq!(a.deliver(&s), None);
+    assert!(a.batch_paused());
+    assert_eq!(notes(&a).into_iter().filter(|n| n.contains("Batch paused at item 1 of 2")).count(), 1);
+    assert_eq!(a.deliver(&s), None, "the pause is said once");
+    assert_eq!(notes(&a).into_iter().filter(|n| n.contains("Batch paused")).count(), 1);
+    // The user answers, the model finishes the feature, and the batch moves on.
+    assert!(matches!(a.ask("layout 1", &s), Step::Send(_)));
+    assert_eq!(finish_item(&mut a, &mut s, "d1", true, ""), Step::Done);
+    let Some(Step::Send(req)) = a.deliver(&s) else { panic!("expected item 2") };
+    assert!(last_user(&req).contains("batch item 2 of 2"));
+}
+
+#[test]
+fn stopping_a_paused_batch_drops_its_queue() {
+    let mut s = sample();
+    let mut a = Agent::new(cfg("openai"), &s);
+    assert_eq!(start_batch(&mut a, &mut s, json!(["A", "B"])), Step::Done);
+    assert!(matches!(a.deliver(&s), Some(Step::Send(_))));
+    assert_eq!(a.receive(a.generation(), ok(say("Which layout?")), &mut s), Step::Done);
+    assert_eq!(a.deliver(&s), None);
+    // Stop is the way out of a paused batch too: the feature under way and the queued one go.
+    a.stop();
+    assert!(!a.batch_running());
+    assert!(notes(&a).iter().any(|n| n == "Stopped; 2 remaining features were dropped."), "{:?}", notes(&a));
+    assert_eq!(a.deliver(&s), None);
+}
+
+#[test]
+fn a_batch_summary_counts_failures() {
+    let mut s = sample();
+    let mut a = Agent::new(cfg("openai"), &s);
+    assert_eq!(start_batch(&mut a, &mut s, json!(["A", "B"])), Step::Done);
+    assert!(matches!(a.deliver(&s), Some(Step::Send(_))));
+    assert_eq!(finish_item(&mut a, &mut s, "d1", false, "no image"), Step::Done);
+    assert!(matches!(a.deliver(&s), Some(Step::Send(_))));
+    assert_eq!(finish_item(&mut a, &mut s, "d2", true, ""), Step::Done);
+    assert_eq!(a.deliver(&s), None);
+    let notes = notes(&a);
+    assert!(notes.iter().any(|n| n == "Batch finished: 2 of 2 done, 1 with errors."), "{notes:?}");
+    assert!(notes.iter().any(|n| n.contains("A: no image")), "{notes:?}");
+}
+
+#[test]
+fn a_provider_failure_stops_the_batch_instead_of_failing_every_feature() {
+    let mut s = sample();
+    let mut a = Agent::new(cfg("openai"), &s);
+    assert_eq!(start_batch(&mut a, &mut s, json!(["A", "B", "C"])), Step::Done);
+    assert!(matches!(a.deliver(&s), Some(Step::Send(_))));
+    // The connection fails past the last retry: no feature failed, the whole batch stops.
+    let mut step = Step::Done;
+    for _ in 0..=MAX_RETRIES {
+        step = a.receive_result(a.generation(), Err(crate::Error::from("offline".to_string())), &mut s);
+        if let Step::Retry(_) = step {
+            step = a.retry(a.generation());
+        }
+    }
+    assert_eq!(step, Step::Done);
+    assert_eq!(a.deliver(&s), None);
+    assert!(!a.batch_running());
+    let notes = notes(&a);
+    assert!(notes.iter().any(|n| n.contains("Batch stopped at item 1 of 3:") && n.contains("2 remaining")), "{notes:?}");
+    assert!(!notes.iter().any(|n| n.contains("Batch finished")), "{notes:?}");
+}
+
+#[test]
+fn a_missing_setting_stops_a_batch_at_its_next_feature() {
+    let mut s = sample();
+    let mut a = Agent::new(cfg("openai"), &s);
+    assert_eq!(start_batch(&mut a, &mut s, json!(["A", "B"])), Step::Done);
+    // The settings go before the first feature's request can be sent.
+    a.config.key.clear();
+    assert_eq!(a.deliver(&s), None);
+    assert!(!a.batch_running());
+    assert!(notes(&a).iter().any(|n| n.contains("Batch stopped at item 1 of 2:") && n.contains("1 remaining")), "{:?}", notes(&a));
+}
+
+#[test]
+fn batch_start_rejects_bad_input() {
+    let mut s = sample();
+    let cases = [
+        (json!({}), "batch_start needs a layer"),
+        (json!({"layer": "Nope", "ids": ["A"]}), "no such layer"),
+        (json!({"layer": "Countries", "ids": []}), "at least one id"),
+        (json!({"layer": "Countries", "ids": "A"}), "batch_start needs ids"),
+        (json!({"layer": "Countries", "ids": [null]}), "ids must be strings"),
+        (json!({"layer": 5, "ids": ["A"]}), "batch_start needs a layer"),
+        (json!({"layer": "Countries", "ids": [["A"]]}), "ids must be strings"),
+        (json!({"layer": "Countries", "ids": ["A", "B", "C"], "max": 1}), "at most 1 features"),
+        (json!({"layer": "Countries", "ids": ["x".repeat(129)]}), "too long"),
+    ];
+    for (args, expected) in cases {
+        let mut a = Agent::new(cfg("openai"), &s);
+        assert!(matches!(a.ask("x", &s), Step::Send(_)));
+        a.receive(a.generation(), ok(call("b", "batch_start", args)), &mut s);
+        assert!(!a.batch_running(), "{expected}");
+        assert!(
+            a.transcript.iter().any(|e| matches!(e, Entry::Tool { error: true, result, .. } if result.contains(expected))),
+            "{expected} not said"
+        );
+    }
+    // Duplicates queue once, in order; the default limit is 200.
+    let mut a = Agent::new(cfg("openai"), &s);
+    assert_eq!(start_batch(&mut a, &mut s, json!(["A", "B", "A"])), Step::Done);
+    let Some(Step::Send(req)) = a.deliver(&s) else { panic!("expected item 1") };
+    assert!(last_user(&req).contains("batch item 1 of 2"), "{}", last_user(&req));
+    // A second batch waits for this one.
+    a.receive(a.generation(), ok(call("b2", "batch_start", json!({"layer": "Countries", "ids": ["C"]}))), &mut s);
+    assert!(a.transcript.iter().any(|e| matches!(e, Entry::Tool { error: true, result, .. } if result.contains("already running"))));
+}
+
+#[test]
+fn batch_done_without_a_batch_is_an_error() {
+    let mut s = sample();
+    let mut a = Agent::new(cfg("openai"), &s);
+    assert!(matches!(a.ask("x", &s), Step::Send(_)));
+    assert!(matches!(a.receive(a.generation(), ok(call("d", "batch_done", json!({"ok": true}))), &mut s), Step::Send(_)));
+    assert!(a.transcript.iter().any(|e| matches!(e, Entry::Tool { error: true, result, .. } if result.contains("no batch is running"))));
+}
+
+#[test]
+fn a_subagent_neither_sees_nor_starts_a_batch() {
+    let mut s = sample();
+    let mut a = Agent::new(cfg("openai"), &s);
+    assert!(matches!(a.ask("x", &s), Step::Send(_)));
+    let Step::Send(sub) = a.receive(a.generation(), ok(calls("delegate", json!({"task": "do"}))), &mut s) else {
+        panic!("expected the subagent's request")
+    };
+    let sub_body = body(&sub);
+    let names: Vec<&str> = sub_body["tools"].as_array().unwrap().iter().filter_map(|t| t["function"]["name"].as_str()).collect();
+    assert!(!names.contains(&"batch_start") && !names.contains(&"batch_done"), "{names:?}");
+    // Asking for them by name is refused too.
+    let mut b = Agent::new(cfg("openai"), &s);
+    assert!(matches!(b.ask("x", &s), Step::Send(_)));
+    b.receive(b.generation(), ok(calls("delegate", json!({"task": "do", "tools": ["batch_start"]}))), &mut s);
+    assert!(b.transcript.iter().any(|e| matches!(e, Entry::Tool { error: true, result, .. } if result.contains("nonempty array"))));
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn run_blocking_continues_a_batch() {
+    let mut s = sample();
+    let mut a = Agent::new(cfg("openai"), &s);
+    let mut n = 0;
+    run_blocking(
+        &mut a,
+        "batch the countries",
+        &mut s,
+        |req| {
+            n += 1;
+            let last = last_user(req);
+            if n == 1 {
+                ok(call("b", "batch_start", json!({"layer": "Countries", "ids": ["A", "B"]})))
+            } else if last.contains("Feature A") {
+                ok(call("d1", "batch_done", json!({"ok": true})))
+            } else if last.contains("Feature B") {
+                ok(call("d2", "batch_done", json!({"ok": true})))
+            } else {
+                ok(say("done"))
+            }
+        },
+        |_, _, _| true,
+    );
+    assert!(!a.batch_running());
+    assert!(notes(&a).iter().any(|n| n == "Batch finished: 2 of 2 done, 0 with errors."), "{:?}", notes(&a));
+}
+
 #[test]
 fn missing_settings_are_reported() {
     let s = sample();

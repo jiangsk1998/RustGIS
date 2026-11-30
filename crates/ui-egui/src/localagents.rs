@@ -649,6 +649,7 @@ mod tests {
         assert_eq!(wait_mark(&events, "after-asking:"), "after-asking:1");
         assert!(events.lock().unwrap().iter().any(|e| matches!(e, Event::Done { error: false, .. })));
         crate::agentthreads::poll(h.state_mut(), &ctx);
+        crate::assistantpane::deliver(h.state_mut(), &ctx);
 
         // Queue a real parent-Agent follow-up while auto is on, then change the checkbox
         // before poll consumes that queue. The Run must use the current shared flag.
@@ -684,6 +685,7 @@ mod tests {
         h.step();
         assert!(!h.state().assistant.agents_auto);
         crate::agentthreads::poll(h.state_mut(), &ctx);
+        crate::assistantpane::deliver(h.state_mut(), &ctx);
         control("test/barrier", "queued-follow-up");
         assert_eq!(wait_mark(&events, "queued-follow-up:"), "queued-follow-up:1", "a queued follow-up waits for asking mode");
         control("test/release_mode", "");

@@ -347,9 +347,9 @@ OpenRouter, Requesty, TrustedRouter and Opper accept that; a local Ollama server
 
 ## Retries and long conversations
 
-The assistant stops after 40 rounds of tool use per message, shared with subagents. Provider
-retries and conversation summaries are separate. The note it leaves then has a **Continue**
-button, which does the same as replying "continue".
+The assistant keeps working as long as the model calls tools: there is no fixed round limit.
+Long conversations are kept within the model's context by trimming older tool results and, when
+needed, summarizing earlier turns. Provider retries and conversation summaries are separate.
 
 RustGIS first trims older tool results and reasoning when the conversation grows too large.
 If that is not enough, or the provider rejects the context length, it asks the same model to
@@ -400,3 +400,27 @@ maps use the same numeric layer ids. A later step after a map creation, duplicat
 rename cannot yet be frozen without running the change, so an exact approval refuses that
 combined request. Split it into requests, or perform the map change yourself first. Ordinary
 native commands and already allowed execution keep their existing behavior.
+
+## Batches over features
+
+The assistant can work through many features of one layer on its own. Ask for it, for example
+"run the segmentation skill on each of the 17 monitoring sites", and the model reads the
+feature ids, then calls `batch_start` with the layer and ids. RustGIS queues them (at most 200)
+and sends the assistant one feature at a time: it selects the feature, does the work, and calls
+`batch_done`. Each new feature's message starts with "(Not from the user: batch item…)" and is
+answered without you.
+
+- **Pausing:** when the assistant needs your decision (a layout, a doubtful photograph), it
+  asks and stops calling `batch_done`; the batch waits. Reply, and it finishes that feature and
+  moves on. A note says where it paused.
+- **Stopping:** **Stop** ends the batch and drops the features not yet started; a note says how
+  many. Features already done keep their layers and undo steps.
+- **Failures:** a feature that fails keeps going as `ok=false` with its reason; the closing note
+  counts them and lists their ids. A provider failure (an unreachable server, missing settings)
+  stops the whole batch instead of failing every remaining feature.
+- **Approvals:** unattended work needs **Approve actions automatically**, or the assistant stops
+  at each action that asks. The batch is not saved with the conversation: restarting, opening
+  another project or starting a new conversation drops the remaining queue. The
+  "(Not from the user: …)" messages stay in the saved conversation.
+- Grouping several tool calls that don't depend on each other in one reply is what makes a batch
+  quicker: it saves model round trips, not the tools' own work.

@@ -445,7 +445,7 @@ pub(crate) fn tool_request(params: &Value) -> Result<(&str, Value), RpcError> {
         Some(v @ Value::Object(_)) => v.clone(),
         Some(_) => return Err((INVALID_PARAMS, "arguments must be an object".into())),
     };
-    if !TOOL_NAMES.contains(&name) && !tools::defs().iter().any(|d| d.name == name) {
+    if tools::assistant_only(name) || (!TOOL_NAMES.contains(&name) && !tools::defs().iter().any(|d| d.name == name)) {
         return Err((INVALID_PARAMS, format!("unknown tool '{name}'")));
     }
     Ok((name, args))
@@ -474,6 +474,7 @@ fn read_only(name: &str) -> bool {
 fn tool_list() -> Vec<Value> {
     let mut out: Vec<Value> = tools::defs()
         .into_iter()
+        .filter(|d| !tools::assistant_only(d.name))
         .map(|d| {
             let description = match d.name {
                 "run_command" => "Run a RustGIS command by id with JSON parameters (see search_commands for ids and parameters). Each run is one undo step (edit.undo undoes it). Commands that read or write files or use the network run only when the server was started with --yes.".to_string(),

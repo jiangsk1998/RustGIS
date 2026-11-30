@@ -1013,6 +1013,9 @@ pub fn poll(app: &mut RustGisApp, ctx: &egui::Context) {
     // Agent threads on this computer: what they did, asked and reported.
     #[cfg(not(target_arch = "wasm32"))]
     crate::agentthreads::poll(app, ctx);
+    // What waits for the assistant while it's free: threads' reports, or the next feature of a
+    // batch (the browser has no threads but runs batches the same way).
+    deliver(app, ctx);
     if let Some((generation, at)) = app.assistant.retry
         && web_time::Instant::now() >= at
     {
@@ -1081,8 +1084,35 @@ pub fn poll(app: &mut RustGisApp, ctx: &egui::Context) {
             );
         }
     }
-    // The conversation is saved once it is at a point a restart can resume from.
-    save_chat(app);
+    // The conversation is saved once it is at a point a restart can resume from. A batch saves
+    // when it pauses and when it ends, not after every feature: each save serialises all turns.
+    let batch_running = app.assistant.agent.as_ref().is_some_and(Agent::batch_running);
+    let batch_paused = app.assistant.agent.as_ref().is_some_and(Agent::batch_paused);
+    if !batch_running || batch_paused {
+        save_chat(app);
+    }
+}
+
+/// Stops the assistant: the request out, the calls it hasn't run, and a batch's remaining features.
+fn stop_run(app: &mut RustGisApp) {
+    if let Some(a) = app.assistant.agent.as_mut() {
+        a.stop();
+    }
+    app.assistant.inflight = None;
+    app.assistant.retry = None;
+    app.assistant.chunks = None;
+}
+
+/// Gives the assistant what waits for it while it's free: agent threads' reports, or the next
+/// feature of a batch.
+pub(crate) fn deliver(app: &mut RustGisApp, ctx: &egui::Context) {
+    let ready = app.assistant.agent.as_ref().is_some_and(Agent::can_deliver);
+    if !ready {
+        return;
+    }
+    if let Some(step) = with_agent(app, |a, s| a.deliver(s).unwrap_or(Step::Done)) {
+        follow(app, step, ctx);
+    }
 }
 
 /// Starts a user request with the selected provider's current session configuration.
@@ -2014,17 +2044,16 @@ fn composer(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens, busy: bool, ctx: &egu
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             if busy {
                 if ui.button(tl!("Stop")).clicked() {
-                    if let Some(a) = app.assistant.agent.as_mut() {
-                        a.stop();
-                    }
-                    app.assistant.inflight = None;
-                    app.assistant.retry = None;
-                    app.assistant.chunks = None;
+                    stop_run(app);
                 }
             } else {
                 let can = !app.assistant.input.trim().is_empty();
                 if crate::widgets::primary_button(ui, tl!("Send"), can, vec2(64.0, 26.0)).clicked() {
                     submit = true;
+                }
+                // A paused batch waits for a reply; Stop still ends it.
+                if app.assistant.agent.as_ref().is_some_and(Agent::batch_running) && ui.button(tl!("Stop")).clicked() {
+                    stop_run(app);
                 }
             }
         });

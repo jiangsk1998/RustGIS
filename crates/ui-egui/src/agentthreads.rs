@@ -102,8 +102,8 @@ fn cli() -> Option<PathBuf> {
     std::env::current_exe().ok().map(|p| p.with_file_name(name)).filter(|p| p.is_file())
 }
 
-/// Starts the tasks the assistant handed out, passes on what threads did, asked and reported,
-/// and gives the assistant the reports once it's free.
+/// Starts the tasks the assistant handed out, and passes on what threads did, asked and
+/// reported (the assistant's pane gives them to it once it's free, [`crate::assistantpane::deliver`]).
 pub fn poll(app: &mut RustGisApp, ctx: &egui::Context) {
     // Apply restored/programmatic setting changes before queued tasks or follow-ups start.
     let auto = app.assistant.agents_auto;
@@ -159,17 +159,6 @@ pub fn poll(app: &mut RustGisApp, ctx: &egui::Context) {
     }
     for id in closed {
         close(app, &id);
-    }
-    deliver(app, ctx);
-}
-
-/// The threads' reports, to the assistant once it's free.
-fn deliver(app: &mut RustGisApp, ctx: &egui::Context) {
-    let Some(mut agent) = app.assistant.agent.take() else { return };
-    let step = agent.deliver(&app.session);
-    app.assistant.agent = Some(agent);
-    if let Some(step) = step {
-        crate::assistantpane::follow(app, step, ctx);
     }
 }
 

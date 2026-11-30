@@ -8,6 +8,7 @@ use crate::provider::{self, Config, HttpRequest, HttpResponse, Note, ToolCall, T
 use crate::{acp, compact, skills, tools};
 use rustgis_engine::Session;
 use rustgis_engine::policy::{Outcome, Pending, Permit, Remembered, Scope};
+use serde_json::Value;
 use std::sync::{
     Arc,
     atomic::{AtomicU64, Ordering},
@@ -89,6 +90,37 @@ enum State {
 /// What the transcript says when RustGIS itself fails while handling a reply.
 pub const INTERNAL_ERROR: &str = "RustGIS ran into an internal error while handling the model's reply, so the request was stopped. Please report it at https://github.com/opengeos/RustGIS/issues.";
 
+/// Features the assistant works through one at a time, in order ([`Agent::start_batch`]).
+#[derive(Debug, Clone)]
+struct Batch {
+    layer: String,
+    /// Features not started yet.
+    ids: VecDeque<String>,
+    task: String,
+    total: usize,
+    /// Features finished, with and without errors.
+    done: usize,
+    failed: usize,
+    failures: Vec<(String, String)>,
+    /// The feature being worked on, from its message to its `batch_done`.
+    current: Option<BatchItem>,
+    /// A failure that stops the whole batch (the provider is unreachable, settings are missing).
+    fatal: Option<String>,
+    /// The pause note was written once for this attempt.
+    paused_noted: bool,
+}
+
+#[derive(Debug, Clone)]
+struct BatchItem {
+    id: String,
+    /// 1-based position in the batch.
+    index: usize,
+    /// `batch_done`'s answer: done, and the reason when it failed.
+    outcome: Option<(bool, String)>,
+    /// A provider or settings failure ended this feature's turn: the batch stops.
+    fatal: Option<String>,
+}
+
 pub struct Agent {
     pub config: Config,
     turns: Vec<Turn>,
@@ -145,6 +177,8 @@ pub struct Agent {
     delegations: Vec<Delegation>,
     /// Threads' reports waiting for the assistant to be free ([`Agent::deliver`]).
     reports: Vec<(String, String, String, bool)>,
+    /// Features the assistant works through one at a time ([`Agent::start_batch`]).
+    batch: Option<Batch>,
     /// Pictures `read_image` read, sent as their own user turn with the next request.
     pending_images: Vec<provider::ImagePart>,
     /// The text of each pending picture's turn, in the same order.
@@ -211,6 +245,7 @@ impl Agent {
             threads_started: 0,
             delegations: Vec::new(),
             reports: Vec::new(),
+            batch: None,
             pending_images: Vec::new(),
             pending_image_texts: Vec::new(),
             pending_thumbs: Vec::new(),
@@ -265,44 +300,286 @@ impl Agent {
         self.threads.retain(|t| t.id != thread);
     }
 
-    /// When the assistant is free and threads have reported: their reports, as a message the
-    /// model answers (it tells the user what came of the work).
+    /// When the assistant is free: threads' reports as a message the model answers, or the next
+    /// feature of a batch ([`Agent::start_batch`]).
     pub fn deliver(&mut self, s: &Session) -> Option<Step> {
-        if self.busy() || self.reports.is_empty() {
+        if self.busy() {
             return None;
         }
-        Some(self.guard(|a| {
-            let mut message = String::from(
-                "(Not from the user: agent threads working in the background have reported. Tell the user briefly what came of it.)",
-            );
-            for (id, label, report, error) in std::mem::take(&mut a.reports) {
-                a.transcript.push(Entry::Note(Note::text(format!("{id} ({label}): {}", tools::clip(&report, 600)))));
-                let quoted = report.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
-                let quoted = tools::bounded_json(&serde_json::json!({"report":quoted}), a.config.tool_output_token_limit);
-                message.push_str(&format!(
-                    "\n\n[{id}, {label}{}]\n<agent_report>\n{quoted}\n</agent_report>",
-                    if error { ", failed" } else { "" }
-                ));
+        if !self.reports.is_empty() {
+            return Some(self.guard(|a| a.deliver_reports(s)));
+        }
+        if self.batch.is_some() {
+            let mut step = self.guard(|a| a.advance_batch(s));
+            // A request that couldn't be sent leaves the batch with its reason: say it stopped.
+            let fatal = self.batch.as_ref().is_some_and(|b| b.fatal.is_some() || b.current.as_ref().is_some_and(|c| c.fatal.is_some()));
+            if matches!(step, Step::Done) && fatal {
+                step = self.guard(|a| a.advance_batch(s));
             }
-            // The agent may have changed the map: its context goes along when it did.
-            let ctx = compact::escape_user(&tools::context(s));
-            let message = if ctx == a.last_context { message } else { format!("<map>\n{ctx}\n</map>\n\n{message}") };
-            a.last_context = ctx;
-            // A user turn still waiting (a summary, or a message whose request failed) takes the
-            // reports after a blank line.
-            match a.turns.last_mut() {
-                Some(Turn::User(waiting)) => {
-                    if !waiting.ends_with("\n\n") {
-                        waiting.push_str("\n\n");
+            return match step {
+                Step::Done => None,
+                other => Some(other),
+            };
+        }
+        None
+    }
+
+    fn deliver_reports(&mut self, s: &Session) -> Step {
+        let mut message = String::from(
+            "(Not from the user: agent threads working in the background have reported. Tell the user briefly what came of it.)",
+        );
+        for (id, label, report, error) in std::mem::take(&mut self.reports) {
+            self.transcript.push(Entry::Note(Note::text(format!("{id} ({label}): {}", tools::clip(&report, 600)))));
+            let quoted = report.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+            let quoted = tools::bounded_json(&serde_json::json!({"report":quoted}), self.config.tool_output_token_limit);
+            message.push_str(&format!(
+                "\n\n[{id}, {label}{}]\n<agent_report>\n{quoted}\n</agent_report>",
+                if error { ", failed" } else { "" }
+            ));
+        }
+        self.push_message(s, message);
+        self.send()
+    }
+
+    /// The next feature of the batch, or its summary when none is left.
+    fn advance_batch(&mut self, s: &Session) -> Step {
+        self.always.retain(|r| r.belongs_to_generation(s.project_generation()));
+
+        enum Move {
+            Abort { index: usize, total: usize, remaining: usize, why: String },
+            Finish { id: String, ok: bool, note: String },
+            Pause { index: usize, total: usize },
+            Start,
+        }
+        let next = match self.batch.as_ref() {
+            None => return Step::Done,
+            Some(b) => match (b.fatal.as_ref(), b.current.as_ref()) {
+                (Some(why), _) => Move::Abort { index: b.done + 1, total: b.total, remaining: b.ids.len(), why: why.clone() },
+                (None, Some(item)) => match (item.fatal.as_ref(), item.outcome.as_ref()) {
+                    (Some(why), _) => Move::Abort { index: item.index, total: b.total, remaining: b.ids.len(), why: why.clone() },
+                    (None, Some((ok, note))) => Move::Finish { id: item.id.clone(), ok: *ok, note: note.clone() },
+                    (None, None) => Move::Pause { index: item.index, total: b.total },
+                },
+                (None, None) => Move::Start,
+            },
+        };
+        match next {
+            Move::Abort { index, total, remaining, why } => {
+                self.batch = None;
+                // The item's message got no reply: drop it, so the next user turn isn't a second
+                // one in a row (some providers refuse that).
+                if let Some(Turn::User(last)) = self.turns.last_mut() {
+                    match compact::summary_len(last) {
+                        Some(n) => last.truncate(n),
+                        None => {
+                            self.turns.pop();
+                        }
                     }
-                    waiting.push_str(&message)
+                    self.last_context.clear();
                 }
-                _ => a.turns.push(Turn::User(message)),
+                self.transcript.push(Entry::Note(Note::with(
+                    "Batch stopped at item {index} of {total}: {why}. {remaining} remaining were dropped.",
+                    [("index", index.to_string()), ("total", total.to_string()), ("why", why), ("remaining", remaining.to_string())],
+                )));
+                return Step::Done;
             }
-            a.retries = 0;
-            a.overflow_compacted = false;
-            a.send()
-        }))
+            Move::Pause { index, total } => {
+                let write_note = match self.batch.as_mut() {
+                    Some(b) if !b.paused_noted => {
+                        b.paused_noted = true;
+                        true
+                    }
+                    _ => false,
+                };
+                if write_note {
+                    self.transcript.push(Entry::Note(Note::with(
+                        "Batch paused at item {index} of {total}; reply to continue.",
+                        [("index", index.to_string()), ("total", total.to_string())],
+                    )));
+                }
+                return Step::Done;
+            }
+            Move::Finish { id, ok, note } => {
+                if let Some(b) = self.batch.as_mut() {
+                    b.current = None;
+                    b.done += 1;
+                    if !ok {
+                        b.failed += 1;
+                        b.failures.push((id, note));
+                    }
+                }
+            }
+            Move::Start => {}
+        }
+
+        let mut finish = None;
+        let mut start = None;
+        {
+            let Some(b) = self.batch.as_mut() else { return Step::Done };
+            match b.ids.pop_front() {
+                Some(id) => {
+                    let index = b.done + 1;
+                    b.current = Some(BatchItem { id: id.clone(), index, outcome: None, fatal: None });
+                    b.paused_noted = false;
+                    start = Some((id, index, b.total, b.layer.clone(), b.task.clone()));
+                }
+                None => finish = Some((b.done, b.failed, b.total, std::mem::take(&mut b.failures))),
+            }
+        }
+        if let Some((done, failed, total, failures)) = finish {
+            self.batch = None;
+            self.transcript.push(Entry::Note(Note::with(
+                "Batch finished: {done} of {total} done, {failed} with errors.",
+                [("done", done.to_string()), ("total", total.to_string()), ("failed", failed.to_string())],
+            )));
+            if !failures.is_empty() {
+                let list: Vec<String> = failures.iter().map(|(id, why)| format!("{id}: {why}")).collect();
+                self.transcript.push(Entry::Note(Note::text(tools::clip(&list.join("; "), 600))));
+            }
+            return Step::Done;
+        }
+        let Some((id, index, total, layer, task)) = start else { return Step::Done };
+        self.transcript.push(Entry::Note(Note::with(
+            "Batch item {index} of {total}: {id}",
+            [("index", index.to_string()), ("total", total.to_string()), ("id", id.clone())],
+        )));
+        let mut message = format!(
+            "(Not from the user: batch item {index} of {total}. Feature {id} of layer {layer}. Select it first, work only on this feature, and call batch_done when it is finished. If you need the user's decision, end the turn without batch_done.)"
+        );
+        if !task.trim().is_empty() {
+            message.push_str("\n\n");
+            message.push_str(task.trim());
+        }
+        self.push_message(s, message);
+        self.send()
+    }
+
+    /// Adds a message from RustGIS (not the user) as the model's next user turn, with the map
+    /// context when it changed, joining a user turn that is still waiting.
+    fn push_message(&mut self, s: &Session, text: String) {
+        if !self.live.0.load(Ordering::SeqCst) {
+            self.live = Arc::new(tools::Live::default());
+        }
+        let text = compact::escape_user(&text);
+        let ctx = compact::escape_user(&tools::context(s));
+        let message = if ctx == self.last_context { text } else { format!("<map>\n{ctx}\n</map>\n\n{text}") };
+        self.last_context = ctx;
+        match self.turns.last_mut() {
+            Some(Turn::User(waiting)) => {
+                if !waiting.ends_with("\n\n") {
+                    waiting.push_str("\n\n");
+                }
+                waiting.push_str(&message);
+            }
+            _ => self.turns.push(Turn::User(message)),
+        }
+        self.retries = 0;
+        self.overflow_compacted = false;
+    }
+
+    /// Whether a batch is running (or paused), so the UI can save less often and say so.
+    pub fn batch_running(&self) -> bool {
+        self.batch.is_some()
+    }
+
+    /// Whether [`Agent::deliver`] has something to do now: a report arrived, or a batch can move
+    /// on (it's paused while its feature waits for the model or the user).
+    pub fn can_deliver(&self) -> bool {
+        !self.busy()
+            && (!self.reports.is_empty()
+                || self
+                    .batch
+                    .as_ref()
+                    .is_some_and(|b| b.fatal.is_some() || b.current.as_ref().is_none_or(|c| c.outcome.is_some() || c.fatal.is_some())))
+    }
+
+    /// Whether the batch waits for the user (its reply asked a question, or a call needs approval).
+    pub fn batch_paused(&self) -> bool {
+        self.batch.as_ref().and_then(|b| b.current.as_ref()).is_some_and(|c| c.outcome.is_none() && c.fatal.is_none()) && !self.busy()
+    }
+
+    /// `batch_start`: queue features of one layer for [`Agent::advance_batch`].
+    fn start_batch(&mut self, s: &Session, call: &ToolCall, tokens: usize) -> Result<String, String> {
+        if self.batch.is_some() {
+            return Err("a batch is already running; stop it before starting another".into());
+        }
+        let layer =
+            call.args.get("layer").and_then(Value::as_str).map(str::trim).filter(|l| !l.is_empty()).ok_or("batch_start needs a layer")?;
+        s.layer_id(&serde_json::json!({"layer": layer})).map_err(|e| format!("no such layer '{layer}': {e}"))?;
+        let max = call.args.get("max").and_then(Value::as_u64).unwrap_or(200).clamp(1, 200) as usize;
+        let ids = call.args.get("ids").and_then(Value::as_array).ok_or("batch_start needs ids")?;
+        let mut list: Vec<String> = Vec::new();
+        for v in ids {
+            let id = v.as_str().map(str::to_string).or_else(|| v.as_i64().map(|n| n.to_string())).ok_or("ids must be strings")?;
+            let id = id.trim();
+            if id.is_empty() {
+                return Err("an id can't be empty".into());
+            }
+            if id.chars().count() > 128 {
+                return Err("an id is too long (at most 128 characters)".into());
+            }
+            if !list.iter().any(|seen| seen == id) {
+                list.push(id.to_string());
+            }
+        }
+        if list.is_empty() {
+            return Err("batch_start needs at least one id".into());
+        }
+        if list.len() > max {
+            return Err(format!("at most {max} features per batch ({} given); split the work", list.len()));
+        }
+        let task = call.args.get("task").and_then(Value::as_str).unwrap_or("").trim().to_string();
+        let total = list.len();
+        self.batch = Some(Batch {
+            layer: layer.to_string(),
+            ids: list.into(),
+            task,
+            total,
+            done: 0,
+            failed: 0,
+            failures: Vec::new(),
+            current: None,
+            fatal: None,
+            paused_noted: false,
+        });
+        Ok(tools::bounded_json(&serde_json::json!({"queued": total, "layer": layer}), tokens))
+    }
+
+    /// `batch_done`: what became of the feature being worked on.
+    fn batch_done(&mut self, call: &ToolCall, tokens: usize) -> Result<String, String> {
+        let ok = call.args.get("ok").and_then(Value::as_bool).ok_or("batch_done needs ok (true or false)")?;
+        let note = call.args.get("note").and_then(Value::as_str).unwrap_or("").trim().to_string();
+        let Some(batch) = self.batch.as_mut() else { return Err("no batch is running".into()) };
+        let Some(item) = batch.current.as_mut() else { return Err("no batch item is active".into()) };
+        if item.outcome.is_some() {
+            return Err("batch_done was already called for this item".into());
+        }
+        let index = item.index;
+        item.outcome = Some((ok, tools::clip(&note, 300)));
+        Ok(tools::bounded_json(&serde_json::json!({"recorded": true, "item": index, "ok": ok}), tokens))
+    }
+
+    /// A provider or settings failure: the batch stops instead of failing every remaining feature.
+    fn batch_fatal(&mut self, why: &str) {
+        let Some(batch) = self.batch.as_mut() else { return };
+        let why = tools::clip(why, 300);
+        match batch.current.as_mut() {
+            Some(item) => {
+                if item.fatal.is_none() {
+                    item.fatal = Some(why);
+                }
+            }
+            None => {
+                if batch.fatal.is_none() {
+                    batch.fatal = Some(why);
+                }
+            }
+        }
+    }
+
+    /// The feature is finished: no request is sent after its `batch_done` result.
+    fn batch_item_done(&self) -> bool {
+        self.batch.as_ref().and_then(|b| b.current.as_ref()).is_some_and(|c| c.outcome.is_some() && c.fatal.is_none())
     }
 
     /// A subagent for a delegated task: a fresh conversation with this agent's model, skills and
@@ -486,6 +763,7 @@ impl Agent {
         self.threads.clear();
         self.delegations.clear();
         self.reports.clear();
+        self.batch = None;
         self.pending_images.clear();
         self.pending_image_texts.clear();
         self.pending_thumbs.clear();
@@ -546,6 +824,7 @@ impl Agent {
 
     fn send(&mut self) -> Step {
         if let Some(why) = self.config.missing() {
+            self.batch_fatal(why);
             self.transcript.push(Entry::Error(why.into()));
             self.state = State::Idle;
             return Step::Done;
@@ -586,6 +865,9 @@ impl Agent {
         let mut defs = tools::defs();
         if self.depth == 0 {
             defs.push(Self::delegate_tool(&self.harnesses));
+        } else {
+            // A batch is the main assistant's: a subagent can't queue or finish its features.
+            defs.retain(|d| !tools::assistant_only(d.name));
         }
         // Skills are files on the desktop and the command line, and their folders may be written.
         #[cfg(not(target_arch = "wasm32"))]
@@ -619,6 +901,18 @@ impl Agent {
                 Ok(tools::bounded_json(&serde_json::json!({"name": skill.name, "description": skill.description, "saved": true}), tokens))
             }
             "read_image" => self.read_image(s, call, tokens),
+            "batch_start" => {
+                if self.depth > 0 {
+                    return Err("'batch_start' is only for the main assistant".into());
+                }
+                self.start_batch(s, call, tokens)
+            }
+            "batch_done" => {
+                if self.depth > 0 {
+                    return Err("'batch_done' is only for the main assistant".into());
+                }
+                self.batch_done(call, tokens)
+            }
             _ => tools::run_with_budget(s, call, tokens, self.scope(), permit),
         }
     }
@@ -871,6 +1165,7 @@ impl Agent {
                 if trimmed {
                     return self.send();
                 }
+                self.batch_fatal(&e.to_string());
                 self.transcript.push(Entry::Error(e));
                 self.state = State::Idle;
                 return Step::Done;
@@ -888,6 +1183,7 @@ impl Agent {
             // Pictures too large for the model: shrink them and try again (a few times).
             Err(e) if provider::picture_too_large(&e) && self.shrink_pictures() => return self.send(),
             Err(e) => {
+                self.batch_fatal(&e.to_string());
                 self.transcript.push(Entry::Error(e));
                 self.state = State::Idle;
                 return Step::Done;
@@ -903,6 +1199,7 @@ impl Agent {
             self.transcript.push(Entry::Note(Note::new("The model sent an empty reply; ask again, or try another model.")));
         }
         if let Some(error) = reply.failure {
+            self.batch_fatal(&error.to_string());
             self.transcript.push(Entry::Error(error));
         }
         let calls = reply.calls.clone();
@@ -969,6 +1266,11 @@ impl Agent {
             let text = std::mem::take(&mut self.pending_image_texts).join("\n");
             let images = std::mem::take(&mut self.pending_images);
             self.turns.push(Turn::Image { text, images });
+        }
+        // A finished batch feature, or a batch just queued, needs no reply: its results stay, and
+        // the loop takes the next step.
+        if self.batch_item_done() || self.batch.as_ref().is_some_and(|b| b.current.is_none()) {
+            return Step::Done;
         }
         self.send()
     }
@@ -1078,7 +1380,9 @@ impl Agent {
         if call.args.get("tools").is_some()
             && (allowed.is_empty()
                 || call.args.get("tools").and_then(serde_json::Value::as_array).is_none_or(|a| a.len() != allowed.len())
-                || allowed.iter().any(|name| name != "load_skill" && !tools::defs().iter().any(|d| d.name == name)))
+                || allowed
+                    .iter()
+                    .any(|name| name != "load_skill" && (tools::assistant_only(name) || !tools::defs().iter().any(|d| d.name == name))))
         {
             let e = "delegate tools must be a nonempty array of known tool names".to_string();
             self.record_front(e.clone(), e, true);
@@ -1190,14 +1494,23 @@ impl Agent {
         self.child = None;
         self.delegations.clear();
         self.reports.clear();
+        self.batch = None;
         self.generation = self.generation.wrapping_add(1);
     }
 
-    /// Stops the run: a request out is forgotten, calls not yet run are skipped.
+    /// Stops the run: a request out is forgotten, calls not yet run are skipped, and a batch
+    /// drops the features it hasn't finished.
     pub fn stop(&mut self) {
         self.live.0.store(false, Ordering::SeqCst);
         self.pending_policy = None;
         if !self.busy() {
+            if let Some(b) = self.batch.take() {
+                let remaining = b.ids.len() + usize::from(b.current.is_some());
+                self.transcript.push(Entry::Note(Note::with(
+                    "Stopped; {remaining} remaining features were dropped.",
+                    [("remaining", remaining.to_string())],
+                )));
+            }
             return;
         }
         if let Some(child) = self.child.as_mut() {
@@ -1307,6 +1620,13 @@ impl Agent {
         self.pending_image_texts.clear();
         self.pending_thumbs.clear();
         self.transcript.push(why);
+        if let Some(b) = self.batch.take() {
+            let remaining = b.ids.len() + usize::from(b.current.is_some());
+            self.transcript.push(Entry::Note(Note::with(
+                "Stopped; {remaining} remaining features were dropped.",
+                [("remaining", remaining.to_string())],
+            )));
+        }
     }
 
     /// The conversation so far, for tests and diagnostics.
@@ -1406,7 +1726,10 @@ pub fn run_blocking<E: Into<crate::Error>>(
                 std::thread::sleep(after);
                 agent.retry(agent.generation())
             }
-            Step::Done => return,
+            Step::Done => match agent.deliver(s) {
+                Some(next) => next,
+                None => return,
+            },
         };
     }
 }

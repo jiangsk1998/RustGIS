@@ -160,7 +160,38 @@ pub fn defs() -> Vec<ToolDef> {
                 "required": ["page"]
             }),
         },
+        ToolDef {
+            name: "batch_start",
+            description: "Work through many features of one layer automatically, one at a time: the assistant hands you the next feature after each one is finished. Give the layer and the ids (for example JCBH values read with read_features), then end your turn. For each feature select it first, work only on it, and call batch_done when it is done. If you need the user's decision, end a turn without batch_done: the batch waits. Stop drops what is left. At most 200 features.",
+            schema: json!({
+                "type": "object",
+                "properties": {
+                    "layer": {"type": "string", "description": "Layer holding the features"},
+                    "ids": {"type": "array", "items": {"type": "string"}, "description": "Feature ids to work through, in order (1 to 200)"},
+                    "task": {"type": "string", "description": "What to do for each feature (the per-patch procedure); repeated with each item"},
+                    "max": {"type": "integer", "description": "At most this many (default 200)"}
+                },
+                "required": ["layer", "ids"]
+            }),
+        },
+        ToolDef {
+            name: "batch_done",
+            description: "Finish the current batch feature: call it once when the feature is done (ok true) or has failed (ok false, with the reason in note). The batch moves on after your turn ends. Don't call it if you need the user's decision: end the turn instead and the batch waits.",
+            schema: json!({
+                "type": "object",
+                "properties": {
+                    "ok": {"type": "boolean", "description": "Whether this feature is done"},
+                    "note": {"type": "string", "description": "A short result, or why it failed"}
+                },
+                "required": ["ok"]
+            }),
+        },
     ]
+}
+
+/// Tools only the in-app assistant has: MCP clients must not see or call them.
+pub fn assistant_only(name: &str) -> bool {
+    matches!(name, "batch_start" | "batch_done")
 }
 
 /// The command a call runs and its parameters (`gp.run` for a tool), if it runs one.
