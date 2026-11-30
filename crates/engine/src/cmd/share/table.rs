@@ -155,13 +155,14 @@ pub(in crate::cmd) fn table_work(s: &Session, p: &Value) -> Result<Work, String>
     let encoding = super::shapefile_encoding(p, &ext)?;
     let mut ds = s.project.tables.get(s.table_index(p)?).ok_or("no such table")?.dataset.clone();
     let (sort, limit) = options(&ds, p)?;
+    let download = s.download_room()?;
     Ok(Box::new(move || {
         let omitted = ordered(&mut ds, &sort, limit)?;
         let default = ds.name.clone();
         let null_numbers = rustgis_data::export::numbers_written_as_null(&ds.features, &ds.fields, &ext);
-        let mut notes = rustgis_data::export_notes([(&ds, ds.extent())], &path, rustgis_data::raster::Crs::LonLat);
+        let mut notes = rustgis_data::export_notes([(&ds, ds.lonlat_extent())], &path, rustgis_data::raster::Crs::LonLat);
         if matches!(ext.as_str(), "shp" | "zip") {
-            notes.extend(rustgis_data::io::shapefile_names_note(&ds.fields, encoding.as_ref(), &path));
+            notes.extend(rustgis_data::io::shapefile_names_note(&ds.fields, &path));
             notes.extend(rustgis_data::io::shapefile_values_notes(&ds, &path, encoding.as_ref()));
             notes.extend(rustgis_data::io::shapefile_geometry_notes(&ds, &path, rustgis_data::raster::Crs::LonLat));
         }
@@ -174,10 +175,19 @@ pub(in crate::cmd) fn table_work(s: &Session, p: &Value) -> Result<Work, String>
         notes.extend(rustgis_data::io::dates_as_text_note(&ds.fields, &path));
         notes.extend(super::gpkg_dates_note(&ds, &ext, &path));
         let name_field = rustgis_data::io::name_field(&ds);
-        notes.extend(rustgis_data::io::export_losses_notes(&ds, &ext, name_field, &path));
-        let (left_out, table) =
-            rustgis_data::io::write_path_to(&ds, Path::new(&path), rustgis_data::raster::Crs::LonLat, &gpkg, encoding.as_ref())
-                .map_err(|e| e.to_string())?;
+        notes.extend(rustgis_data::io::export_losses_notes(&ds, &ext, name_field, &path).map_err(|e| e.to_string())?);
+        let crs = rustgis_data::raster::Crs::LonLat;
+        let mut held = None;
+        let (left_out, table, placed) = if let Some(room) = download {
+            let (bytes, left_out, notes, _) =
+                room.encode(&path, |limit| rustgis_data::io::write_bytes_noted_within(&ds, &ext, crs, &path, limit, encoding.as_ref()))?;
+            held = Some(std::sync::Arc::new(bytes));
+            (left_out, None, notes)
+        } else {
+            rustgis_data::io::write_path_to(&ds, Path::new(&path), crs, &gpkg, encoding.as_ref()).map_err(|e| e.to_string())?
+        };
+        // Old parts of a Shapefile written over that couldn't be removed.
+        notes.extend(placed);
         if let Some(note) = rustgis_data::io::left_out_note(&path, &ext, left_out) {
             notes.insert(0, note);
         }
@@ -202,6 +212,7 @@ pub(in crate::cmd) fn table_work(s: &Session, p: &Value) -> Result<Work, String>
             diagnostics: Vec::new(),
             refused_notes,
             written_path,
+            download: held,
             then: Some(Box::new(move |s, out| {
                 if let Some(note) = omitted_note {
                     let mark = s.notice_mark();

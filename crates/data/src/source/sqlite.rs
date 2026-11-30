@@ -161,7 +161,7 @@ impl SqliteSource {
                 .ok_or_else(|| DataError::Format(format!("no table '{l}' (tables: {})", tables.join(", "))))?,
             None => tables.first().cloned().ok_or_else(|| DataError::Format("the database has no tables".into()))?,
         };
-        let mut notes = Vec::new();
+        let mut notes = crate::loss::Notes::new();
         if layer.is_none() && tables.len() > 1 {
             notes.push(format!("the first of {} tables ({})", tables.len(), tables.join(", ")));
         }
@@ -172,14 +172,16 @@ impl SqliteSource {
         }
         let named = gpkg_named(&conn, &table).or_else(|| spatialite_named(&conn, &table));
         let detection = sqlite_detect::detect(&cols, named, |column| sample_blobs(&conn, &table, column));
-        notes.extend(detection.notes);
+        for note in detection.notes {
+            notes.push(note);
+        }
         let geometry = detection.geometry.as_ref().map(|g| g.column.clone());
         let (epsg, srid) = match detection.geometry.as_ref().and_then(|g| g.srid) {
             Some(s) => (epsg_of(&conn, s, &mut notes), Some(s)),
             None => (None, None),
         };
         if detection.geometry.is_some() && srid.is_none() {
-            notes.push("its geometry declares no coordinate system; read as longitude/latitude".into());
+            notes.push("its geometry declares no coordinate system; read as longitude/latitude");
         }
         let reproject = Reproject::from_epsg(epsg, &mut notes);
 
@@ -276,7 +278,7 @@ impl SqliteSource {
                 {
                     return Ok(Row::Skip);
                 }
-                let Some(g) = wkb::decode(body.as_ref()).and_then(|g| self.reproject.geometry(g)) else { return Ok(Row::Bad) };
+                let Some(g) = wkb::decode(body.as_ref()).and_then(|g| self.reproject.to_lonlat_geometry(g)) else { return Ok(Row::Bad) };
                 if !in_request(&g, req) {
                     return Ok(Row::Skip);
                 }
@@ -290,7 +292,7 @@ impl SqliteSource {
             .iter()
             .enumerate()
             .map(|(i, f)| match r.get_ref(i + at) {
-                Ok(v) => gpkg_value(v, f.ty, unread_dates, Some(&mut *rounded_dates), i),
+                Ok(v) => gpkg_value(v, f.ty, unread_dates, Some(&mut *rounded_dates), &mut Vec::new(), i),
                 Err(_) => Value::Null,
             })
             .collect();
@@ -381,7 +383,7 @@ impl FeatureSource for SqliteSource {
         same_file()?;
         let conn = open_db(path)?;
         same_file()?;
-        let req = Request { extent, limit: usize::MAX };
+        let req = Request { extent, limit: usize::MAX, own: None };
         let native = match (&self.geometry, extent) {
             (Some(_), Some(e)) => self.reproject.extent_from_lonlat(&e),
             _ => None,
@@ -486,7 +488,7 @@ fn spatialite_named(conn: &Connection, table: &str) -> Option<Named> {
 
 /// The EPSG code an SRID means, from a SpatiaLite `spatial_ref_sys` when it has one; a positive
 /// SRID with no such row is taken as an EPSG code, as writers usually mean by it.
-fn epsg_of(conn: &Connection, srid: i32, notes: &mut Vec<String>) -> Option<u32> {
+fn epsg_of(conn: &Connection, srid: i32, notes: &mut crate::loss::Notes) -> Option<u32> {
     let row: Option<(Option<String>, Option<i64>)> =
         conn.query_row("SELECT auth_name, auth_srid FROM spatial_ref_sys WHERE srid = ?1", [srid], |r| Ok((r.get(0)?, r.get(1)?))).ok();
     match row {

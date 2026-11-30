@@ -93,6 +93,9 @@ pub fn portal_base(input: &str) -> Result<String, String> {
     }
     let (origin, path) =
         split(raw).ok_or_else(|| rustgis_data::diagnostics::message_with_address(raw, "a portal is given by its https:// address"))?;
+    if crate::address::reach(&origin) == crate::address::Reach::Forbidden {
+        return Err(rustgis_data::diagnostics::message_with_address(raw, "that address is never fetched"));
+    }
     if origin == "https://arcgis.com" {
         return Ok(ONLINE.to_string());
     }
@@ -140,7 +143,7 @@ fn encode(s: &str) -> String {
     out
 }
 
-fn form(params: &[(&str, &str)]) -> String {
+pub(crate) fn form(params: &[(&str, &str)]) -> String {
     params.iter().map(|(k, v)| format!("{k}={}", encode(v))).collect::<Vec<_>>().join("&")
 }
 
@@ -255,9 +258,13 @@ impl Scope {
     }
 
     fn covers(&self, origin: &str, path: &str) -> bool {
-        // A path whose dot segments a client would resolve (`/server/../other/`) is judged by
+        // A path whose dot segments or encoded/backslash separators a client or server would
+        // resolve (`/server/../other/`, `/server/%2f../other/`, `/server\..\other`) is judged by
         // where it leads, so it gets no token at all.
         let lower = path.to_ascii_lowercase();
+        if lower.contains('\\') || lower.contains("%5c") || lower.contains("%2f") {
+            return false;
+        }
         if lower.split('/').any(|seg| {
             let seg = seg.replace("%2e", ".");
             seg == "." || seg == ".."
@@ -269,7 +276,6 @@ impl Scope {
                 if o != origin {
                     return false;
                 }
-                let lower = path.to_ascii_lowercase();
                 lower.starts_with(p.as_str()) || format!("{lower}/") == *p
             }
             Scope::Org(id) => {
@@ -338,6 +344,14 @@ struct Session {
     scopes: Vec<Scope>,
     /// Unix seconds before which a renewal isn't tried again (after the portal couldn't be reached).
     retry_at: i64,
+}
+
+impl Session {
+    /// Whether it is a sign-in that still gives a token at `now`: it renews itself, or it hasn't
+    /// expired. A token given with an address isn't a sign-in.
+    fn signed_in_at(&self, now: i64) -> bool {
+        !self.client_id.is_empty() && (self.refresh_token.is_some() || self.expires_at > now)
+    }
 }
 
 /// An immutable, exact runtime account snapshot, never an output representation. It contains
@@ -743,6 +757,14 @@ pub fn signed_in(portal: &str) -> Option<Info> {
     list().into_iter().find(|s| s.portal == portal && !s.token)
 }
 
+/// Whether a sign-in kept still gives a token: one that renews itself or hasn't expired. A sign-in
+/// past its expiry with nothing to renew it stays in memory but isn't counted (no request uses
+/// it); a token given with an address covers its server only and isn't counted either.
+pub fn kept() -> bool {
+    let now = now_secs();
+    sessions().iter().any(|s| s.signed_in_at(now))
+}
+
 /// A revocation to send after a sign-out: the endpoint and its form.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Revocation {
@@ -845,16 +867,32 @@ mod native {
         static READS: OnceLock<ureq::Agent> = OnceLock::new();
         (if forms { &FORMS } else { &READS }).get_or_init(|| {
             // A token request is never redirected: a redirect would replay the code or the refresh token.
-            ureq::Agent::config_builder()
+            let config = ureq::Agent::config_builder()
                 .tls_config(rustgis_data::http::tls_config())
                 .http_status_as_error(!forms)
                 .timeout_global(Some(REQUEST_TIMEOUT))
                 .user_agent(concat!("RustGIS/", env!("CARGO_PKG_VERSION"), " (+https://rustgis.app)"))
+                .proxy(None)
                 .max_redirects(0)
                 .max_idle_connections(0)
-                .build()
-                .into()
+                .build();
+            crate::cache::checked_local_agent(config)
         })
+    }
+
+    /// Reads at most `max` decoded bytes from `reader`, refusing larger payloads.
+    fn read_limited(reader: impl Read, max: usize) -> Result<Vec<u8>, String> {
+        let mut buf = Vec::new();
+        reader.take(max as u64 + 1).read_to_end(&mut buf).map_err(|e| e.to_string())?;
+        if buf.len() > max {
+            return Err(format!("larger than {max} bytes"));
+        }
+        Ok(buf)
+    }
+
+    /// Bounds both wire and decoded bytes (when gzip expands them) to `max`.
+    fn read_bounded(mut body: ureq::Body, max: usize) -> Result<Vec<u8>, String> {
+        read_limited(body.with_config().limit(max as u64 + 2).reader(), max)
     }
 
     /// POSTs a form; a refusal's answer (an OAuth `error`, often with HTTP 400) is returned for
@@ -875,7 +913,7 @@ mod native {
         if status >= 500 {
             return Err(format!("the portal answered HTTP {status}"));
         }
-        resp.into_body().with_config().limit(1 << 20).read_to_vec().map_err(|e| e.to_string())
+        read_bounded(resp.into_body(), 1 << 20)
     }
 
     /// Request preparation (including TLS setup) can wait; the final send has its own check.
@@ -896,7 +934,7 @@ mod native {
             .header("Accept", "application/json")
             .call()
             .map_err(|e| e.to_string())?;
-        resp.into_body().with_config().limit(4 << 20).read_to_vec().map_err(|e| e.to_string())
+        read_bounded(resp.into_body(), 4 << 20)
     }
 
     /// Starts signing in to `portal` (blank: ArcGIS Online) with an OAuth app's `client_id`:
@@ -923,7 +961,7 @@ mod native {
             f.cancel = Some(cancel.clone());
         }
         let pending = Pending { portal, client_id: client_id.to_string(), redirect, verifier, state };
-        std::thread::spawn(move || {
+        let spawned = std::thread::Builder::new().name("rustgis-portal-sign-in".into()).spawn(move || {
             let result = serve(&listener, &cancel, &pending);
             let mut f = flow();
             // A newer sign-in replaced this one: its outcome isn't this one's to tell.
@@ -935,6 +973,13 @@ mod native {
                 f.cancel = None;
             }
         });
+        if let Err(e) = spawned {
+            let why = format!("the system refused a thread to wait for the sign-in on ({e})");
+            let mut f = flow();
+            f.progress = Progress::Failed(why.clone());
+            f.cancel = None;
+            return Err(why);
+        }
         Ok(url)
     }
 
@@ -1041,13 +1086,22 @@ mod native {
         let grant = super::parse_grant(&body, super::now_secs())?;
         let scopes = discover(&p.portal, &grant.access_token);
         if cancel.load(Ordering::SeqCst) {
-            revoke_all(vec![Revocation {
+            let revocation = Revocation {
                 endpoint: super::endpoint(&p.portal, "revokeToken"),
                 body: match &grant.refresh_token {
                     Some(r) => super::revoke_body(&p.client_id, r, true),
                     None => super::revoke_body(&p.client_id, &grant.access_token, false),
                 },
-            }]);
+            };
+            // No thread to send it on: sent here, on the sign-in's own thread, so the grant
+            // RustGIS doesn't keep isn't left live without a word.
+            if let Err(unsent) = revoke_all(vec![revocation]) {
+                // Every one is sent, whichever fail.
+                let failed = unsent.iter().filter(|r| !post_form(&r.endpoint, &r.body).is_ok_and(|b| revoked(&b))).count();
+                if failed > 0 {
+                    return Err("the sign-in was cancelled, but the portal didn't confirm revoking its token: it may stay valid there until it expires".into());
+                }
+            }
             return Err("the sign-in was cancelled".into());
         }
         super::sign_in(&p.portal, &p.client_id, grant, scopes);
@@ -1095,16 +1149,75 @@ mod native {
         super::authorization(url)
     }
 
-    /// Sends revocations off the caller's thread, on a best-effort basis.
-    pub fn revoke_all(revocations: Vec<Revocation>) {
+    /// Whether a portal's answer to a revocation confirms it (`{"success": true}`): an OAuth error
+    /// or an answer that isn't JSON doesn't.
+    fn revoked(answer: &[u8]) -> bool {
+        use serde_json::Value;
+        serde_json::from_slice::<Value>(answer).ok().and_then(|v| v.get("success").and_then(Value::as_bool)) == Some(true)
+    }
+
+    /// Only an answer that says it succeeded confirms a revocation.
+    #[cfg(test)]
+    #[test]
+    fn a_revocation_is_confirmed_only_by_success() {
+        assert!(revoked(br#"{"success": true}"#));
+        assert!(!revoked(br#"{"success": false}"#));
+        assert!(!revoked(br#"{"error": {"code": 400, "error": "invalid_request"}}"#));
+        assert!(!revoked(b"<html>Bad Gateway</html>"));
+    }
+
+    #[cfg(test)]
+    #[test]
+    fn agent_disables_proxy() {
+        assert!(agent(true).config().proxy().is_none(), "forms agent must not use an ambient proxy");
+        assert!(agent(false).config().proxy().is_none(), "reads agent must not use an ambient proxy");
+        let err = agent(true).get("http://169.254.169.254/").call().unwrap_err();
+        assert!(matches!(err, ureq::Error::Io(ref io) if io.kind() == std::io::ErrorKind::PermissionDenied), "{err:?}");
+    }
+
+    /// Sends revocations off the caller's thread, on a best-effort basis. When the system refuses
+    /// a thread, they come back unsent, for the caller to send or to say.
+    pub fn revoke_all(revocations: Vec<Revocation>) -> Result<(), Vec<Revocation>> {
+        revoke_all_with(|send| std::thread::Builder::new().name("rustgis-portal-revoke".into()).spawn(send).map(drop), revocations)
+    }
+
+    /// [`revoke_all`], its thread started by `spawn`, which a test can make refuse.
+    fn revoke_all_with(
+        spawn: impl FnOnce(Box<dyn FnOnce() + Send>) -> std::io::Result<()>,
+        revocations: Vec<Revocation>,
+    ) -> Result<(), Vec<Revocation>> {
         if revocations.is_empty() {
-            return;
+            return Ok(());
         }
-        std::thread::spawn(move || {
+        let unsent = revocations.clone();
+        spawn(Box::new(move || {
             for r in revocations {
                 let _ = post_form(&r.endpoint, &r.body);
             }
-        });
+        }))
+        .map_err(|_| unsent)
+    }
+
+    /// Revocations a thread is refused for come back unsent, every one of them.
+    #[cfg(test)]
+    #[test]
+    fn revocations_refused_a_thread_come_back_unsent() {
+        let r = || Revocation { endpoint: "https://portal.example/sharing/rest/oauth2/revokeToken".into(), body: "token=t".into() };
+        let refuse = |_| Err(std::io::Error::other("no threads left"));
+        assert!(revoke_all_with(refuse, vec![r(), r()]).is_err_and(|unsent| unsent == vec![r(), r()]));
+        assert!(revoke_all_with(|_| Ok(()), vec![r()]).is_ok());
+        assert!(revoke_all_with(refuse, Vec::new()).is_ok());
+    }
+
+    #[cfg(test)]
+    #[test]
+    fn bounded_body_reader_and_proxy_configuration() {
+        assert!(agent(true).config().proxy().is_none());
+        assert!(agent(false).config().proxy().is_none());
+        assert_eq!(read_limited(std::io::Cursor::new(vec![b'a'; 16]), 16).unwrap().len(), 16);
+        assert!(read_limited(std::io::Cursor::new(vec![b'a'; 17]), 16).unwrap_err().contains("larger than 16"));
+        // An unbounded stream stops at max + 1 bytes instead of allocating indefinitely.
+        assert!(read_limited(std::io::repeat(b'x'), 64).unwrap_err().contains("larger than 64"));
     }
 
     /// The request line's target of an HTTP request.
@@ -1156,6 +1269,7 @@ mod native {
         )
     }
 
+    #[expect(clippy::disallowed_methods, reason = "a thread the system refuses fails the test, as it should")]
     #[cfg(test)]
     mod renewal_tests {
         use super::*;

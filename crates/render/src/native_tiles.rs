@@ -144,9 +144,19 @@ fn stand_ins(base: &str, how: &How, at: &At) -> Vec<(String, [f64; 4])> {
     }
 }
 
-/// Draws the layer over `pm` (the view's pixels), its pictures asked for: whether some are still
-/// on their way, and the error of one that failed.
-pub(crate) fn draw(pm: &mut Pixmap, n: &Native, t: &TileLayer, view: &View, flat: &Flat) -> (bool, Option<String>) {
+/// What drawing a layer in the map's system found.
+#[derive(Default)]
+pub(crate) struct Found {
+    /// Some of its pictures are still on their way.
+    pub pending: bool,
+    /// The error of one that failed.
+    pub error: Option<String>,
+    /// That its server has none of its tiles in view (see [`rustgis_tiles::Drawn::absent`]).
+    pub absent: Option<String>,
+}
+
+/// Draws the layer over `pm` (the view's pixels), its pictures asked for.
+pub(crate) fn draw(pm: &mut Pixmap, n: &Native, t: &TileLayer, view: &View, flat: &Flat) -> Found {
     let cam = view.camera;
     let (w, h, k) = (view.width, view.height, view.pixels_per_point.max(0.01));
     let tr = &n.transformer;
@@ -163,18 +173,20 @@ pub(crate) fn draw(pm: &mut Pixmap, n: &Native, t: &TileLayer, view: &View, flat
         }
     }
     let (Some(a), Some(b)) = (to_native(cam.to_map(w / 2.0, h / 2.0, w, h)), to_native(cam.to_map(w / 2.0 + 1.0, h / 2.0, w, h))) else {
-        return (false, None);
+        return Found::default();
     };
-    // The system's units per pixel of the map's pixmap.
-    let per_px = (b.x - a.x).hypot(b.y - a.y) / k;
+    // The system's units per pixel its tiles are fetched for: the map's pixmap's on a HiDPI
+    // display when sharp tiles are on, up to twice a logical pixel's detail; else a logical
+    // pixel's (#2390).
+    let per_px = (b.x - a.x).hypot(b.y - a.y) / f64::from(rustgis_tiles::template::detail(k as f32));
     if !(lo.0 < hi.0 && lo.1 < hi.1 && per_px.is_finite() && per_px > 0.0) {
-        return (false, None);
+        return Found::default();
     }
     let mut area = [lo.0, lo.1, hi.0, hi.1];
     if let Some(l) = n.area {
         area = [area[0].max(l[0]), area[1].max(l[1]), area[2].min(l[2]), area[3].min(l[3])];
         if !(area[0] < area[2] && area[1] < area[3]) {
-            return (false, None);
+            return Found::default();
         }
     }
     let pictures = match &n.how {
@@ -187,14 +199,16 @@ pub(crate) fn draw(pm: &mut Pixmap, n: &Native, t: &TileLayer, view: &View, flat
         Some(((x * k) as f32, (y * k) as f32))
     };
     let opacity = t.opacity.clamp(0.0, 1.0);
+    let quality = sampling(t);
     let (mut pending, mut error) = (false, None);
+    let (asked, mut not_there, mut first_status) = (pictures.len(), 0, None);
     for p in pictures {
         // A WMTS tile past the service's coverage is routine; a WMS picture (any area asked) isn't.
         let state = if matches!(n.how, How::Tiles(_)) { cache::get_tile(&p.url, Want::Image) } else { cache::get(&p.url, Want::Image) };
         match state {
             State::Ready(payload) => {
                 if let Payload::Image(img) = &*payload {
-                    paint(pm, img, p.area, p.area, opacity, &place);
+                    paint(pm, img, p.area, p.area, opacity, quality, &place);
                 }
             }
             State::Pending => {
@@ -207,17 +221,21 @@ pub(crate) fn draw(pm: &mut Pixmap, n: &Native, t: &TileLayer, view: &View, flat
                 if let Some((payload, at)) = stand_in
                     && let Payload::Image(img) = &*payload
                 {
-                    paint(pm, img, at, p.area, opacity, &place);
+                    paint(pm, img, at, p.area, opacity, quality, &place);
                 }
             }
             // A WMTS tile the service doesn't have (past its coverage) is left clear, as the warped
             // tiles leave it; any other failure, and a WMS's 4xx (it draws any area), is the
             // layer's error.
-            State::Failed(e) if matches!(n.how, How::Tiles(_)) && rustgis_tiles::warp::missing(&e) => {}
+            State::Failed(e) if matches!(n.how, How::Tiles(_)) && rustgis_tiles::warp::missing(&e) => {
+                not_there += 1;
+                first_status = first_status.or_else(|| cache::http_status(&e));
+            }
             State::Failed(e) => error = Some(e),
         }
     }
-    (pending, error)
+    let absent = first_status.filter(|_| not_there == asked).map(rustgis_tiles::none_on_the_server);
+    Found { pending, error, absent }
 }
 
 /// A WMS layer's own tiles over `area`: at the power of two of the system's units per pixel at
@@ -290,9 +308,19 @@ pub(crate) fn paint(
     area: [f64; 4],
     clip: [f64; 4],
     opacity: f32,
+    quality: FilterQuality,
     place: &dyn Fn(Coord) -> Option<(f32, f32)>,
 ) {
-    paint_blended(pm, img, area, clip, opacity, tiny_skia::BlendMode::SourceOver, place);
+    paint_blended(pm, img, area, clip, opacity, tiny_skia::BlendMode::SourceOver, quality, place);
+}
+
+/// How a tile layer's pictures are sampled where they're drawn at another size: blended, or
+/// each pixel a block (#2804).
+pub(crate) fn sampling(t: &rustgis_map::TileLayer) -> FilterQuality {
+    match t.resampling {
+        rustgis_map::raster::Resampling::Nearest => FilterQuality::Nearest,
+        rustgis_map::raster::Resampling::Bilinear => FilterQuality::Bilinear,
+    }
 }
 
 /// [`paint`], combined with what is beneath by `blend`.
@@ -303,6 +331,7 @@ pub(crate) fn paint_blended(
     clip: [f64; 4],
     opacity: f32,
     blend: tiny_skia::BlendMode,
+    quality: FilterQuality,
     place: &dyn Fn(Coord) -> Option<(f32, f32)>,
 ) {
     let corner = |x: f64, y: f64| place(Coord::new(x, y));
@@ -320,7 +349,7 @@ pub(crate) fn paint_blended(
     }
     path.close();
     let Some(path) = path.finish() else { return };
-    let shader = Pattern::new(img.as_ref(), SpreadMode::Pad, FilterQuality::Bilinear, opacity, transform);
+    let shader = Pattern::new(img.as_ref(), SpreadMode::Pad, quality, opacity, transform);
     // Without anti-aliasing, neighbouring pictures meet without a seam.
     let paint = Paint { shader, anti_alias: false, blend_mode: blend, ..Paint::default() };
     pm.fill_path(&path, &paint, FillRule::Winding, Transform::identity(), None);

@@ -171,6 +171,12 @@ pub fn pace() -> Option<(Pace, Instant)> {
     PACE.with(|p| p.get()).map(|p| (p.pace, p.until))
 }
 
+/// What the map being drawn on this thread lacks so far (inside [`paced`]): a picture of it kept
+/// partway is unfinished too.
+pub fn lacking() -> Option<Unfinished> {
+    PACE.with(|p| p.get()).and_then(|p| p.lacks)
+}
+
 /// Notes, for [`paced`], what the map being drawn on this thread still lacks: a renderer drawing
 /// at its pace calls it when it left something out or stood something in, so the map is drawn
 /// again (`Next`: the next frame; `Later`: once it stops moving). Outside `paced`, nothing.
@@ -222,6 +228,7 @@ pub(crate) fn cover(
     reach: Option<&Extent>,
     pending: &mut bool,
     error: &mut Option<String>,
+    absent: &mut Option<String>,
 ) -> Option<Vec<Item>> {
     let ppp = frame.ppp;
     if !(ppp.is_finite() && ppp > 0.0 && frame.m_per_px.is_finite() && frame.m_per_px > 0.0) || view.width() > template::HALF_WORLD {
@@ -259,6 +266,9 @@ pub(crate) fn cover(
     let mut visible = Drawn::default();
     draw_layers(None, (0, 0), view, r, &picture_frame, Pass::Shapes, &mut visible);
     *pending |= visible.pending;
+    if let Some(none) = visible.absent {
+        crate::draw::add_error(absent, none);
+    }
     if let Some(reason) = visible.error {
         crate::draw::add_error(error, reason);
     }
@@ -533,6 +543,18 @@ fn draw_one(r: &Resolved, p: &Placed, side: u32, m_per_px: f64, ppp: f32, reach:
 
 #[cfg(test)]
 mod tests {
+    /// [`super::cover`], for tests that don't ask what its server has none of.
+    fn cover(
+        r: &Arc<Resolved>,
+        frame: &Frame,
+        view: &Extent,
+        reach: Option<&Extent>,
+        pending: &mut bool,
+        error: &mut Option<String>,
+    ) -> Option<Vec<Item>> {
+        super::cover(r, frame, view, reach, pending, error, &mut None)
+    }
+
     /// Pattern failures follow prepared pixels, while absent patterns leave no sprite warning.
     #[test]
     fn rounded_picture_patterns_report_sprite_failures() {
@@ -566,6 +588,7 @@ mod tests {
                 layers: Vec::new(),
                 style_layers: String::new(),
                 hidden_layers: Vec::new(),
+                nearest: false,
             };
             let f = frame(2.999, 1.0);
             let view = f.extent(64, 64);
@@ -942,6 +965,7 @@ mod tests {
             layers: Vec::new(),
             style_layers: style.into(),
             hidden_layers: Vec::new(),
+            nearest: false,
         };
         (spec, dir)
     }

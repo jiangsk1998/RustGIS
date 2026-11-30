@@ -38,7 +38,7 @@ struct ThreadRun {
     /// When the task started, or when it went idle.
     since: web_time::Instant,
     window: bool,
-    /// The newest of its RustGIS actions seen waiting (their ids only grow): the window opens when
+    /// The newest of its HuaGIS actions seen waiting (their ids only grow): the window opens when
     /// a newer one waits, so Hide still works while the same ones wait.
     map_seen: Option<u64>,
 }
@@ -63,6 +63,11 @@ pub struct Threads {
 }
 
 impl Threads {
+    /// How many threads there are, working or waiting for a follow-up.
+    pub(crate) fn count(&self) -> usize {
+        self.runs.len()
+    }
+
     /// Publish the shared approval setting synchronously to every live ACP session.
     pub(crate) fn set_auto(&self, auto: bool) {
         for t in &self.runs {
@@ -102,8 +107,8 @@ fn cli() -> Option<PathBuf> {
     std::env::current_exe().ok().map(|p| p.with_file_name(name)).filter(|p| p.is_file())
 }
 
-/// Starts the tasks the assistant handed out, and passes on what threads did, asked and
-/// reported (the assistant's pane gives them to it once it's free, [`crate::assistantpane::deliver`]).
+/// Starts the tasks the assistant handed out, passes on what threads did, asked and reported,
+/// and gives the assistant the reports once it's free.
 pub fn poll(app: &mut RustGisApp, ctx: &egui::Context) {
     // Apply restored/programmatic setting changes before queued tasks or follow-ups start.
     let auto = app.assistant.agents_auto;
@@ -159,6 +164,17 @@ pub fn poll(app: &mut RustGisApp, ctx: &egui::Context) {
     }
     for id in closed {
         close(app, &id);
+    }
+    deliver(app, ctx);
+}
+
+/// The threads' reports, to the assistant once it's free.
+fn deliver(app: &mut RustGisApp, ctx: &egui::Context) {
+    let Some(mut agent) = app.assistant.agent.take() else { return };
+    let step = agent.deliver(&app.session);
+    app.assistant.agent = Some(agent);
+    if let Some(step) = step {
+        crate::assistant::follow(app, step, ctx);
     }
 }
 

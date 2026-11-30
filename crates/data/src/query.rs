@@ -19,7 +19,8 @@
 //! list matches nothing, so `2 NOT IN (1, NULL)` is true where SQL makes it unknown. A `LIKE`
 //! too costly to match ([`MAX_LIKE_STEPS`]) is unknown, as is any that would take an expression's
 //! `LIKE`s past what they may take for one row together ([`MAX_ROW_LIKE_STEPS`]). Arithmetic on a
-//! null, a division by zero or an overflow gives null; `+` joins text that isn't a number.
+//! null, a division by zero or an overflow gives null ([`value_or_fault`] says which error it
+//! was); `+` joins text that isn't a number.
 //!
 //! The vocabulary lives in catalogs the parser reads, with a signature and description for
 //! each entry: [`functions`], [`VARS`] and [`Kw`]. Whatever helps write expressions reads them too,
@@ -34,7 +35,10 @@ mod complete;
 #[cfg(test)]
 mod legacy;
 
-pub use complete::{Call, Completion, Place, complete_at};
+pub use complete::{
+    Call, Completion, FieldValue, FieldValues, Follows, Place, VALUE_CHARS, VALUES_READ, brackets, complete_at, field_values, follows,
+    literal,
+};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Expr {
@@ -49,7 +53,7 @@ pub enum Expr {
     },
     Like {
         field: usize,
-        pattern: String,
+        pattern: LikePattern,
         negate: bool,
     },
     IsNull {
@@ -107,6 +111,32 @@ pub enum Op {
     Ge,
 }
 
+/// Pre-lowercased `LIKE` pattern kept on [`Expr::Like`] so row evaluation avoids re-allocating
+/// and re-lowercasing the constant pattern on every row.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LikePattern {
+    kind: CompiledLike,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+enum CompiledLike {
+    /// Pure ASCII pattern, already lowercased to ASCII bytes.
+    Ascii(Vec<u8>),
+    /// Pattern containing non-ASCII characters, already lowercased to `char`s.
+    Unicode(Vec<char>),
+}
+
+impl LikePattern {
+    fn compile(pat: &str) -> Self {
+        let kind = if pat.is_ascii() {
+            CompiledLike::Ascii(pat.bytes().map(|b| b.to_ascii_lowercase()).collect())
+        } else {
+            CompiledLike::Unicode(pat.to_lowercase().chars().collect())
+        };
+        Self { kind }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Arith {
     Add,
@@ -122,6 +152,12 @@ pub enum Arith {
 pub enum Var {
     /// `@map_scale`, `$scale`: the scale denominator of the map being drawn (null elsewhere).
     MapScale,
+    /// The index feature's id on a map series page.
+    PageFeatureId,
+    /// The displayed map series page name.
+    PageName,
+    /// The one-based map series page number.
+    PageNumber,
     /// `@row_number`: the row's position, from 1.
     RowNumber,
     /// `$id`: the feature's id.
@@ -131,10 +167,90 @@ pub enum Var {
     Measure(Measure, f64),
 }
 
+/// Why an expression's value is null although nothing it read was: the errors that give null
+/// rather than stop the expression ([`value_or_fault`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Fault {
+    /// `x / 0`, `x % 0`, `0 ^ -1`.
+    DivisionByZero,
+    /// `sqrt` of a number below zero.
+    NegativeRoot,
+    /// `ln` or `log10` of zero or a number below zero.
+    Logarithm,
+    /// A result past the largest number a value holds (`exp(1000)`, `10 ^ 400`).
+    Overflow,
+    /// A result that isn't a number (`(-8) ^ 0.5`), or a stored one that isn't (NaN, infinity).
+    NotANumber,
+    /// Text that isn't a number where one is needed: `-`, `*`, `/`, `%` or `^`, or a number
+    /// argument (`sqrt(name)`, `to_real('abc')`).
+    Text,
+    /// A date where a number is needed: arithmetic, or a number argument.
+    Date,
+    /// `clamp(low, x, high)` with `low` above `high`.
+    ClampBounds,
+    /// `$area`, `$perimeter` or `$length` of a feature with a place its system can't give in
+    /// longitude/latitude, where it is measured.
+    Unmeasurable,
+}
+
+impl Fault {
+    /// What happened, to follow "because of" in a notice.
+    pub fn describe(self) -> &'static str {
+        match self {
+            Fault::DivisionByZero => "a division by zero",
+            Fault::NegativeRoot => "the square root of a negative number",
+            Fault::Logarithm => "the logarithm of zero or a negative number",
+            Fault::Overflow => "a result too large to represent",
+            Fault::NotANumber => "a value that isn't a finite number",
+            Fault::Text => "text that isn't a number",
+            Fault::Date => "a date used as a number",
+            Fault::ClampBounds => "a clamp whose low bound is above its high bound",
+            Fault::Unmeasurable => "a feature with a place that can't be given in longitude/latitude",
+        }
+    }
+
+    /// The fault of using `v` as a number, when it isn't missing and doesn't read as one. Empty
+    /// or `<null>` text is missing, as a write reads it ([`Value::asks_null`]), not an error.
+    pub fn of_non_number(v: &Value) -> Option<Fault> {
+        match v {
+            _ if v.asks_null() => None,
+            _ if v.as_f64().is_some() => None,
+            Value::Text(_) => Some(Fault::Text),
+            Value::Date(_) | Value::DateTime(_) => Some(Fault::Date),
+            _ => Some(Fault::NotANumber),
+        }
+    }
+}
+
 /// Values an expression reads from where it runs.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Env {
     pub map_scale: Option<f64>,
+    /// Shared by all expressions and source reads for a layout page.
+    pub page: Option<std::sync::Arc<SeriesPage>>,
+    /// Preceding rows before this chunk's first row, so `@row_number` keeps its position in the layer.
+    pub row_offset: usize,
+}
+
+/// The index feature and displayed name and number of a map series page.
+#[derive(Debug, PartialEq)]
+pub struct SeriesPage {
+    pub feature_id: u64,
+    pub name: String,
+    /// One-based, as shown in the layout.
+    pub number: usize,
+}
+
+impl Env {
+    /// Use the same page at the drawing scale of the frame, band or labels.
+    pub fn at_scale(&self, map_scale: Option<f64>) -> Self {
+        Self { map_scale: map_scale.filter(|s| s.is_finite() && *s > 0.0), page: self.page.clone(), row_offset: self.row_offset }
+    }
+
+    /// Use the same environment for a chunk whose first row has `row_offset` preceding rows.
+    pub fn at_row_offset(&self, row_offset: usize) -> Self {
+        Self { map_scale: self.map_scale, page: self.page.clone(), row_offset }
+    }
 }
 
 /// Declares an enum and its `ALL`, every variant in the order declared, from one list, so a
@@ -312,10 +428,10 @@ impl Func {
             ),
             Func::Floor => ("floor", 1, 1, "floor(x)", "Rounded down", "floor(2.7)"),
             Func::Ceil => ("ceil", 1, 1, "ceil(x)", "Rounded up", "ceil(2.1)"),
-            Func::Sqrt => ("sqrt", 1, 1, "sqrt(x)", "Square root", "sqrt(16)"),
-            Func::Exp => ("exp", 1, 1, "exp(x)", "e to the power x", "exp(1)"),
-            Func::Ln => ("ln", 1, 1, "ln(x)", "Natural logarithm", "ln(10)"),
-            Func::Log10 => ("log10", 1, 1, "log10(x)", "Base-10 logarithm", "log10(1000)"),
+            Func::Sqrt => ("sqrt", 1, 1, "sqrt(x)", "Square root; null for a negative number", "sqrt(16)"),
+            Func::Exp => ("exp", 1, 1, "exp(x)", "e to the power x; null when too large to represent", "exp(1)"),
+            Func::Ln => ("ln", 1, 1, "ln(x)", "Natural logarithm; null for zero or a negative number", "ln(10)"),
+            Func::Log10 => ("log10", 1, 1, "log10(x)", "Base-10 logarithm; null for zero or a negative number", "log10(1000)"),
             Func::Pi => ("pi", 0, 0, "pi()", "π", "pi()"),
             Func::Min => {
                 ("min", 1, MAX_ARGS, "min(a, b, …)", "The smallest number; values that aren't numbers are skipped", "min(3, 1, 2)")
@@ -337,7 +453,7 @@ impl Func {
                 6,
                 6,
                 "scale_exp(x, d0, d1, r0, r1, exponent)",
-                "As scale_linear, along a curve: 0.5 grows fast then slowly, 2 slowly then fast",
+                "As scale_linear, along a curve: 0.5 grows fast then slowly, 2 slowly then fast; null with a negative exponent at the domain's start",
                 "scale_exp(50, 0, 100, 2, 12, 0.5)",
             ),
             Func::ToString => ("to_string", 1, 1, "to_string(x)", "x as text", "to_string(42)"),
@@ -408,6 +524,17 @@ pub const VARS: &[VarSpec] = &[
         names: &["@map_scale", "$scale"],
         var: Var::MapScale,
         description: "The scale denominator of the map being drawn; null in queries and Calculate Field",
+    },
+    VarSpec {
+        names: &["@page_feature_id"],
+        var: Var::PageFeatureId,
+        description: "The map series index feature's id (integer), null outside a series page",
+    },
+    VarSpec { names: &["@page_name"], var: Var::PageName, description: "The map series page's name (text), null outside a series page" },
+    VarSpec {
+        names: &["@page_number"],
+        var: Var::PageNumber,
+        description: "The map series page's number (integer, from 1), null outside a series page",
     },
     VarSpec { names: &["@row_number"], var: Var::RowNumber, description: "The feature's position in the layer, from 1" },
     VarSpec { names: &["$id"], var: Var::Id, description: "The feature's id" },
@@ -496,6 +623,8 @@ enum Tok {
     QuotedIdent(String),
     Str(String),
     Num(f64),
+    /// A whole-number literal (digits only) that an `i64` holds: exact, never via a float.
+    Int(i64),
     /// A comparison operator.
     Op(String),
     Arith(Arith),
@@ -517,6 +646,21 @@ const MAX_TERMS: usize = 256;
 const MAX_ARGS: usize = 32;
 /// Longest text an expression makes (bytes); longer results are cut.
 pub const MAX_TEXT: usize = 64 * 1024;
+
+/// Whether a source query can depend on the series page. Quoted text and field names
+/// cannot make the source window depend on a page.
+pub fn reads_series_page(text: &str) -> bool {
+    text.contains('@')
+        && lex(text).is_ok_and(|tokens| {
+            tokens.iter().any(|t| {
+                let Tok::Var(name) = t else { return false };
+                VARS.iter().any(|s| {
+                    matches!(s.var, Var::PageFeatureId | Var::PageName | Var::PageNumber)
+                        && s.names.iter().any(|n| n.eq_ignore_ascii_case(name))
+                })
+            })
+        })
+}
 
 fn lex(s: &str) -> Result<Vec<Tok>, String> {
     lex_spans(s, false).map(|l| l.toks)
@@ -543,6 +687,12 @@ struct Lexed {
 /// `@` or `$` that is the last character, ends it instead of being an error. Anything else that
 /// can't be read is an error either way.
 fn lex_spans(s: &str, tolerant: bool) -> Result<Lexed, String> {
+    lex_first(s, tolerant, usize::MAX)
+}
+
+/// As [`lex_spans`], reading no more than the first `most` tokens: what comes after them, which
+/// may not read (`'a'#`), isn't looked at.
+fn lex_first(s: &str, tolerant: bool, most: usize) -> Result<Lexed, String> {
     if s.chars().count() > MAX_LEN {
         return Err("the expression is too long".into());
     }
@@ -558,7 +708,9 @@ fn lex_spans(s: &str, tolerant: bool) -> Result<Lexed, String> {
         }
         cs.get(st..*i).map(|s| s.iter().collect()).unwrap_or_default()
     };
-    while let Some(&c) = cs.get(i) {
+    while let Some(&c) = cs.get(i)
+        && out.len() < most
+    {
         let start = i;
         let before = out.len();
         match c {
@@ -660,7 +812,7 @@ fn lex_spans(s: &str, tolerant: bool) -> Result<Lexed, String> {
                     }
                 }
                 let t: String = cs.get(st..i).map(|s| s.iter().collect()).unwrap_or_default();
-                out.push(Tok::Num(t.parse().map_err(|_| format!("bad number '{t}'"))?));
+                out.push(number_token(&t)?);
             }
             '@' | '$' => {
                 i += 1;
@@ -679,6 +831,88 @@ fn lex_spans(s: &str, tolerant: bool) -> Result<Lexed, String> {
         }
     }
     Ok(Lexed { toks: out, spans, open })
+}
+
+/// The token of a number literal, refusing one that can't be held exactly rather than rounding it.
+/// A literal of digits only is an exact `i64`; past `i64::MAX`, a decimal that holds it exactly, or
+/// refused. Any other literal is a
+/// decimal (`f64`), refused only when the decimal read would have other whole-number digits than
+/// written (`9007199254740993.0`, `1.2345678901234567891e19`, `2.99999999999999999`); its
+/// fraction digits round as any do. One that merely has no
+/// exact binary form (`0.1`) or many fraction digits (`0.12345678901234567891`) is read as the
+/// nearest decimal, as every number written in decimal is.
+fn number_token(t: &str) -> Result<Tok, String> {
+    if t.bytes().all(|b| b.is_ascii_digit()) {
+        if let Ok(i) = t.parse::<i64>() {
+            return Ok(Tok::Int(i));
+        }
+        // Past `i64::MAX`, a whole number is a decimal when one holds it exactly (2^63 does), and
+        // refused when it would be rounded.
+        if Value::Text(t.to_string()).rounds_as_double() {
+            return Err(format!("the whole number {t} has more digits than a number holds exactly, so it would be rounded"));
+        }
+        return t.parse().map(Tok::Num).map_err(|_| format!("bad number '{t}'"));
+    }
+    let n: f64 = t.parse().map_err(|_| format!("bad number '{t}'"))?;
+    // Refused when the decimal read has other whole-number digits than written: a decimal can't
+    // hold them, or the fraction rounds up into them (`2.99999999999999999` reads as 3). Its
+    // fraction digits read as the nearest decimal, as any fraction does.
+    if n.is_finite() && whole_digits_round(t) {
+        return Err(format!("the number {t} has more whole-number digits than a decimal number holds exactly, so it would be rounded"));
+    }
+    Ok(Tok::Num(n))
+}
+
+/// Whether a decimal literal's whole-number digits, its exponent applied, would be changed: digits
+/// written out (`9007199254740993.0`, `1.2345678901234567891e19`) must be read back as written,
+/// a fraction rounding up into them (`1000000000000000.99`) included; zeros an
+/// exponent adds past them (`1e307`) weren't written, so only the written digits need holding.
+/// `false` for one that isn't written in digits.
+pub(crate) fn whole_digits_round(t: &str) -> bool {
+    // An ordinary number, with at most 15 digits in all and no exponent, a decimal holds exactly,
+    // fraction included, so it can't round into the whole part.
+    if !t.contains(['e', 'E']) && t.trim_start_matches(['0', '.']).bytes().filter(u8::is_ascii_digit).count() <= 15 {
+        return false;
+    }
+    let (mantissa, exp) = match t.split_once(['e', 'E']) {
+        Some((m, e)) => match e.parse::<i64>() {
+            Ok(e) => (m, e),
+            Err(_) => return false,
+        },
+        None => (t, 0),
+    };
+    let (int, frac) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    if !int.bytes().chain(frac.bytes()).all(|b| b.is_ascii_digit()) {
+        return false;
+    }
+    let digits = format!("{int}{frac}");
+    // Where the point falls in `digits`, the exponent moving it.
+    let Some(point) = i64::try_from(int.len()).ok().and_then(|n| n.checked_add(exp)).and_then(|p| usize::try_from(p).ok()) else {
+        return false;
+    };
+    let written: String = digits.chars().take(point).collect();
+    let added = point.saturating_sub(digits.len());
+    if added == 0 {
+        // The whole part of the decimal read must be the one written: a decimal that can't hold
+        // those digits (`9007199254740993.0`) changes them, and so does a fraction that rounds up
+        // into them (`1000000000000000.99` reads as 1000000000000001).
+        let written = written.trim_start_matches('0');
+        let written = if written.is_empty() { "0" } else { written };
+        !t.parse::<f64>().is_ok_and(|x| x.is_finite() && format!("{:.0}", x.abs().trunc()) == written)
+    } else {
+        // Every digit written counts, trailing zeros too (`100000000000000000000000e1`): the decimal
+        // read, to as many significant digits, must give them back. The zeros the exponent adds
+        // weren't written, so `1e24` needs only its `1`.
+        let written = written.trim_start_matches('0');
+        if written.is_empty() {
+            return false;
+        }
+        let precision = written.len() - 1;
+        !t.parse::<f64>().is_ok_and(|x| {
+            let shown = format!("{:.*e}", precision, x.abs());
+            x.is_finite() && shown.split(['e', 'E']).next().is_some_and(|m| m.replace('.', "") == written)
+        })
+    }
 }
 
 /// A number literal: whole numbers are integers.
@@ -713,6 +947,13 @@ struct Probe {
     call: Option<(Option<Func>, usize, usize)>,
     /// The field a value at the end is compared with (`name = ▮`, `name IN (▮`).
     field: Option<usize>,
+    /// Whether that value is a `LIKE` / `ILIKE` pattern (`name LIKE ▮`).
+    pattern: bool,
+    /// Whether the value at the end is compared, whatever the left side is (`upper(name) = ▮`).
+    compared: bool,
+    /// Where the last compared value starts (a token), with `field` and `pattern` for it: a
+    /// bracket opened there compares the value just inside it too (`name = (▮`).
+    compared_from: Option<(usize, Option<usize>, bool)>,
 }
 
 /// How a token is written, for the symbols [`Probe`] notes.
@@ -756,10 +997,35 @@ impl Parser<'_> {
             what(&mut p);
         }
     }
-    /// Notes that a value at the end would be compared with `l`, when `l` is a field.
+    /// Notes that a value at the end would be compared with `l`, and with which field when `l` is
+    /// one.
     fn note_compared(&self, l: &Expr) {
-        if let Expr::Field(f) = l {
-            self.note(self.pos, |p| p.field = Some(*f));
+        self.note_compared_as(l, false);
+    }
+    /// As [`note_compared`](Self::note_compared), the value a `LIKE` pattern when `pattern`.
+    fn note_compared_as(&self, l: &Expr, pattern: bool) {
+        let field = if let Expr::Field(f) = l { Some(*f) } else { None };
+        self.note_compared_at(self.pos, field, pattern);
+    }
+    /// Notes that the value starting at token `i` is compared, with `field` when one.
+    fn note_compared_at(&self, i: usize, field: Option<usize>, pattern: bool) {
+        if let Some(probe) = &self.probe {
+            probe.borrow_mut().compared_from = Some((i, field, pattern));
+        }
+        self.note(i, |p| {
+            p.compared = true;
+            p.field = field;
+            p.pattern = pattern;
+        });
+    }
+    /// Notes, for a bracket at token `open` where a compared value starts, that the value just
+    /// inside it is compared as well (`name = (▮`, `pop > ((▮`).
+    fn note_compared_within(&self, open: usize) {
+        let from = self.probe.as_ref().and_then(|p| p.borrow().compared_from);
+        if let Some((at, field, pattern)) = from
+            && at == open
+        {
+            self.note_compared_at(open + 1, field, pattern);
         }
     }
     fn probing(&self) -> bool {
@@ -865,10 +1131,12 @@ impl Parser<'_> {
         }
         let negate = self.eat_kw(Kw::Not);
         if self.eat_kw(Kw::Like) || self.eat_kw(Kw::Ilike) {
-            self.note_compared(&l);
+            self.note_compared_as(&l, true);
             let p = self.concat()?;
             return Ok(match (l, p) {
-                (Expr::Field(field), Expr::Lit(Value::Text(pattern))) => Expr::Like { field, pattern, negate },
+                (Expr::Field(field), Expr::Lit(Value::Text(pattern))) => {
+                    Expr::Like { field, pattern: LikePattern::compile(&pattern), negate }
+                }
                 (e, p) => Expr::LikeExpr { e: Box::new(e), pattern: Box::new(p), negate },
             });
         }
@@ -940,9 +1208,10 @@ impl Parser<'_> {
     /// `1 IN (1 IN (…))` meets the limit.
     fn item(&mut self) -> Result<Expr, String> {
         let sign = usize::from(matches!(self.toks.get(self.pos), Some(Tok::Arith(Arith::Add | Arith::Sub))));
-        let single =
-            matches!(self.toks.get(self.pos + sign), Some(Tok::Num(_) | Tok::Str(_) | Tok::Ident(_) | Tok::QuotedIdent(_) | Tok::Var(_)))
-                && matches!(self.toks.get(self.pos + sign + 1), Some(Tok::Comma | Tok::RParen));
+        let single = matches!(
+            self.toks.get(self.pos + sign),
+            Some(Tok::Num(_) | Tok::Int(_) | Tok::Str(_) | Tok::Ident(_) | Tok::QuotedIdent(_) | Tok::Var(_))
+        ) && matches!(self.toks.get(self.pos + sign + 1), Some(Tok::Comma | Tok::RParen));
         if single {
             return self.unary();
         }
@@ -1020,6 +1289,11 @@ impl Parser<'_> {
         let date =
             compact(b).and_then(|t| Some((self.date_field(a)?, t))).or_else(|| compact(a).and_then(|t| Some((self.date_field(b)?, t))));
         match date {
+            // Text with a time part is a date-time, whose form is another.
+            Some((f, t)) if t.contains(':') => Err(format!(
+                "'{}' holds dates: write the date-time as ISO 8601 ('2026-03-05T14:30:00+02:00', seconds to at most 6 decimals), not '{t}'",
+                f.name
+            )),
             Some((f, t)) => Err(format!("'{}' holds dates: write the date as YYYY-MM-DD ('2026-01-01'), not '{t}'", f.name)),
             None => Ok(()),
         }
@@ -1032,7 +1306,7 @@ impl Parser<'_> {
         match e {
             Expr::Lit(v) => !matches!(v, Value::Int(_) | Value::Float(_) | Value::Bool(_)),
             Expr::Field(i) => self.ds.fields.get(*i).is_some_and(|f| matches!(f.ty, crate::FieldType::Text) || f.ty.is_temporal()),
-            Expr::Concat(_) => true,
+            Expr::Concat(_) | Expr::Var(Var::PageName) => true,
             Expr::Call(Func::If, args) => args.iter().skip(1).all(|a| self.text_or_date(a)),
             Expr::Call(Func::Coalesce, args) => args.iter().all(|a| self.text_or_date(a)),
             Expr::Call(Func::NullIf, args) => args.first().is_some_and(|a| self.text_or_date(a)),
@@ -1071,7 +1345,7 @@ impl Parser<'_> {
         };
         self.pos += 1;
         // A sign before a number is part of the literal and nests nothing.
-        let nests = !matches!(self.toks.get(self.pos), Some(Tok::Num(_)));
+        let nests = !matches!(self.toks.get(self.pos), Some(Tok::Num(_) | Tok::Int(_)));
         if nests {
             self.deeper()?;
         }
@@ -1122,7 +1396,7 @@ impl Parser<'_> {
         if self.validate_areas
             && m == Measure::Area
             && let Some(message) =
-                self.area_check.get_or_init(|| crate::ambiguous_area_message(self.ds.features.iter().filter_map(|f| f.geometry.as_ref())))
+                self.area_check.get_or_init(|| self.ds.ambiguous_area_message(self.ds.features.iter().filter_map(|f| f.geometry.as_ref())))
         {
             return Err(format!("{}: {message}", self.ds.name));
         }
@@ -1134,6 +1408,7 @@ impl Parser<'_> {
         self.note(self.pos, |p| p.operand = true);
         match self.next() {
             Some(Tok::LParen) => {
+                self.note_compared_within(self.pos.saturating_sub(1));
                 let e = self.or()?;
                 self.note(self.pos, |p| p.symbols.push(")"));
                 if self.next() != Some(Tok::RParen) {
@@ -1144,6 +1419,7 @@ impl Parser<'_> {
             // A number too large to represent (`1e999`) would be infinity, which nothing reads.
             Some(Tok::Num(n)) if n.is_finite() => Ok(Expr::Lit(num(n))),
             Some(Tok::Num(_)) => Err("the number is too large".into()),
+            Some(Tok::Int(i)) => Ok(Expr::Lit(Value::Int(i))),
             Some(Tok::Str(s)) => Ok(Expr::Lit(Value::Text(s))),
             Some(Tok::QuotedIdent(s)) => self.field(&s),
             Some(Tok::Var(v)) => match VARS.iter().find(|s| s.names.iter().any(|n| n.eq_ignore_ascii_case(&v))).map(|s| s.var) {
@@ -1286,6 +1562,7 @@ fn show(t: Option<&Tok>) -> String {
         Some(Tok::QuotedIdent(s)) => format!("\"{s}\""),
         Some(Tok::Str(s)) => format!("'{s}'"),
         Some(Tok::Num(n)) => n.to_string(),
+        Some(Tok::Int(i)) => i.to_string(),
         Some(Tok::Op(o)) => format!("'{o}'"),
         Some(Tok::Arith(a)) => format!(
             "'{}'",
@@ -1358,10 +1635,22 @@ fn parse_expression(text: &str, ds: &Dataset, validate_areas: bool) -> Result<Ex
 /// SQL `=`: dates by instant (against dates or date text), numbers as numbers, otherwise text
 /// ignoring case.
 fn eq(a: &Value, b: &Value) -> bool {
+    // Fast paths for same-type text and integer values (neither is a date/date-time).
+    if let (Value::Text(x), Value::Text(y)) = (a, b) {
+        return x.eq_ignore_ascii_case(y);
+    }
+    // Whole numbers compare exactly: through f64, neighbours above 2^53 would be equal.
+    if let (Value::Int(x), Value::Int(y)) = (a, b) {
+        return x == y;
+    }
     if let Some((x, y)) = a.temporal_keys(b) {
         return x == y;
     }
     match (a.as_f64(), b.as_f64()) {
+        // A whole number against another number: equal exactly when the order says so.
+        (Some(_), Some(_)) if matches!(a, Value::Int(_)) || matches!(b, Value::Int(_)) => {
+            a.partial_cmp(b) == Some(std::cmp::Ordering::Equal)
+        }
         (Some(x), Some(y)) if !matches!(a, Value::Text(_)) || !matches!(b, Value::Text(_)) => x == y,
         _ => a.to_string().eq_ignore_ascii_case(&b.to_string()),
     }
@@ -1418,10 +1707,41 @@ fn like_within(text: &str, pat: &str, budget: &Cell<usize>) -> Option<bool> {
     m
 }
 
+/// [`like_within`] against a pre-compiled [`LikePattern`].
+fn like_within_compiled(text: &str, pat: &LikePattern, budget: &Cell<usize>) -> Option<bool> {
+    let had = budget.get();
+    if had == 0 {
+        return None;
+    }
+    let mut left = had.min(MAX_LIKE_STEPS);
+    let start = left;
+    let m = match &pat.kind {
+        CompiledLike::Ascii(p) if text.is_ascii() => like_steps_ascii::<true>(text.as_bytes(), p, &mut left),
+        CompiledLike::Ascii(p) => {
+            let t: Vec<char> = text.to_lowercase().chars().collect();
+            like_steps_chars(&t, p, &mut left)
+        }
+        CompiledLike::Unicode(p) => {
+            let t: Vec<char> = text.to_lowercase().chars().collect();
+            like_steps_chars(&t, p, &mut left)
+        }
+    };
+    budget.set(had - (start - left));
+    m
+}
+
 /// [`like_within`], counting its steps down in `left`.
 fn like_steps(text: &str, pat: &str, left: &mut usize) -> Option<bool> {
+    if text.is_ascii() && pat.is_ascii() {
+        return like_steps_ascii::<false>(text.as_bytes(), pat.as_bytes(), left);
+    }
     let t: Vec<char> = text.to_lowercase().chars().collect();
     let p: Vec<char> = pat.to_lowercase().chars().collect();
+    like_steps_chars(&t, &p, left)
+}
+
+/// Zero-allocation ASCII `LIKE` matching with identical step accounting to [`like_steps_chars`].
+fn like_steps_ascii<const P_LOWERED: bool>(t: &[u8], p: &[u8], left: &mut usize) -> Option<bool> {
     // Iterative wildcard matching with backtracking on the last '%'.
     let (mut ti, mut pi) = (0usize, 0usize);
     let (mut star, mut mark) = (None::<usize>, 0usize);
@@ -1431,12 +1751,54 @@ fn like_steps(text: &str, pat: &str, left: &mut usize) -> Option<bool> {
         }
         *left -= 1;
         match p.get(pi) {
+            Some(&b'%') => {
+                star = Some(pi);
+                mark = ti;
+                pi += 1;
+            }
+            Some(&pc) => {
+                let pc = if P_LOWERED { pc } else { pc.to_ascii_lowercase() };
+                if pc == b'_' || t.get(ti).is_some_and(|tb| tb.to_ascii_lowercase() == pc) {
+                    ti += 1;
+                    pi += 1;
+                } else if let Some(s) = star {
+                    pi = s + 1;
+                    mark += 1;
+                    ti = mark;
+                } else {
+                    return Some(false);
+                }
+            }
+            None => match star {
+                Some(s) => {
+                    pi = s + 1;
+                    mark += 1;
+                    ti = mark;
+                }
+                None => return Some(false),
+            },
+        }
+    }
+    Some(p.get(pi..).is_some_and(|rest| rest.iter().all(|c| *c == b'%')))
+}
+
+/// Unicode `LIKE` matching over pre-lowercased character slices.
+fn like_steps_chars<P: Copy + Into<char>>(t: &[char], p: &[P], left: &mut usize) -> Option<bool> {
+    // Iterative wildcard matching with backtracking on the last '%'.
+    let (mut ti, mut pi) = (0usize, 0usize);
+    let (mut star, mut mark) = (None::<usize>, 0usize);
+    while ti < t.len() {
+        if *left == 0 {
+            return None;
+        }
+        *left -= 1;
+        match p.get(pi).map(|&c| c.into()) {
             Some('%') => {
                 star = Some(pi);
                 mark = ti;
                 pi += 1;
             }
-            Some(c) if *c == '_' || Some(c) == t.get(ti) => {
+            Some(c) if c == '_' || Some(&c) == t.get(ti) => {
                 ti += 1;
                 pi += 1;
             }
@@ -1450,7 +1812,7 @@ fn like_steps(text: &str, pat: &str, left: &mut usize) -> Option<bool> {
             },
         }
     }
-    Some(p.get(pi..).is_some_and(|rest| rest.iter().all(|c| *c == '%')))
+    Some(p.get(pi..).is_some_and(|rest| rest.iter().all(|&c| c.into() == '%')))
 }
 
 /// Whether any branch can read polygon area, including unit-converted area functions.
@@ -1486,9 +1848,39 @@ pub fn matches(e: &Expr, ds: &Dataset, row: usize, env: &Env) -> bool {
     Eval::new(ds, row, env).cond(e) == Some(true)
 }
 
+/// Tests a row in a chunk whose first row has `offset` preceding rows in the source.
+pub(crate) fn eval_in_chunk(e: &Expr, ds: &Dataset, row: usize, offset: usize) -> bool {
+    matches_at(e, ds, row, &Env::default(), offset)
+}
+
+/// [`matches`] for a row of `ds` that has `offset` rows before `ds`'s first in its layer, so
+/// `@row_number` reads its place there: a chunk of a source, or a copy of one row (#2837).
+pub fn matches_at(e: &Expr, ds: &Dataset, row: usize, env: &Env, offset: usize) -> bool {
+    let mut eval = Eval::new(ds, row, env);
+    eval.row_offset = env.row_offset.saturating_add(offset);
+    eval.cond(e) == Some(true)
+}
+
+/// [`value_or_fault`] at `offset`, as [`matches_at`] reads a row.
+pub fn value_or_fault_at(e: &Expr, ds: &Dataset, row: usize, env: &Env, offset: usize) -> (Value, Option<Fault>) {
+    let mut eval = Eval::new(ds, row, env);
+    eval.row_offset = env.row_offset.saturating_add(offset);
+    let v = eval.value(e).into_owned();
+    let fault = if v.is_null() { eval.fault.get() } else { None };
+    (v, fault)
+}
+
 /// The expression's value for one row.
 pub fn value(e: &Expr, ds: &Dataset, row: usize, env: &Env) -> Value {
     Eval::new(ds, row, env).value(e).into_owned()
+}
+
+/// [`value`], with the error that made it null: `None` for any other value, and for a null the
+/// expression wrote, read from a field or took from an unmet condition. An error inside an `if`
+/// or `CASE` condition only picks the branch, so it isn't the result's. Where several errors
+/// reach the result, the first one met is given.
+pub fn value_or_fault(e: &Expr, ds: &Dataset, row: usize, env: &Env) -> (Value, Option<Fault>) {
+    value_or_fault_at(e, ds, row, env, 0)
 }
 
 /// Whether a value counts as true: a non-zero number, non-empty text; null is unknown.
@@ -1527,36 +1919,69 @@ fn whole(f: f64) -> Value {
     if f.is_finite() && f.abs() < 9e15 { Value::Int(f as i64) } else { real(f) }
 }
 
-/// `a op b`: null with a null or a date, exact on whole numbers where it can be, `+` joining text.
-fn arith(op: Arith, a: &Value, b: &Value) -> Value {
+/// Whether `v` is empty or `<null>` text, which a number read takes as missing
+/// ([`Value::asks_null`]); a null is told apart by whether it carries an error.
+fn blank_text(v: &Value) -> bool {
+    matches!(v, Value::Text(_)) && v.asks_null()
+}
+
+/// A float result, or why it is null: too large, or not a number.
+fn checked(f: f64) -> Result<Value, Fault> {
+    if f.is_finite() {
+        Ok(Value::Float(f))
+    } else if f.is_nan() {
+        Err(Fault::NotANumber)
+    } else {
+        Err(Fault::Overflow)
+    }
+}
+
+/// `a op b`: null with a null, exact on whole numbers where it can be, `+` joining text. An
+/// error (a date, text that isn't a number, a division by zero, an overflow) gives null too,
+/// and says which it was.
+fn arith(op: Arith, a: &Value, b: &Value) -> Result<Value, Fault> {
+    if a.is_null() || b.is_null() {
+        return Ok(Value::Null);
+    }
     // Arithmetic on dates, which the parser refuses on a date field, is null from anything else
     // that gives a date (`coalesce(issued, closed) + 1`).
-    if a.is_null() || b.is_null() || a.temporal_key().is_some() || b.temporal_key().is_some() {
-        return Value::Null;
+    if a.temporal_key().is_some() || b.temporal_key().is_some() {
+        return Err(Fault::Date);
     }
     let (Some(x), Some(y)) = (a.as_f64(), b.as_f64()) else {
-        return if op == Arith::Add { text(format!("{a}{b}")) } else { Value::Null };
+        // `+` joins text, but a stored NaN or infinity isn't text to join (`inf + 1` isn't `inf1`).
+        if op == Arith::Add {
+            if a.is_non_finite() || b.is_non_finite() {
+                return Err(Fault::NotANumber);
+            }
+            return Ok(text(format!("{a}{b}")));
+        }
+        // Neither is at fault when the one that isn't a number is missing (empty text).
+        return Fault::of_non_number(a).or(Fault::of_non_number(b)).map_or(Ok(Value::Null), Err);
     };
     if let (Value::Int(i), Value::Int(j)) = (a, b) {
         let exact = match op {
             Arith::Add => i.checked_add(*j),
             Arith::Sub => i.checked_sub(*j),
             Arith::Mul => i.checked_mul(*j),
-            Arith::Mod => return i.checked_rem(*j).map(Value::Int).unwrap_or(Value::Null),
+            Arith::Mod if *j == 0 => return Err(Fault::DivisionByZero),
+            // Exact with a divisor that isn't 0: `i64::MIN % -1` is 0.
+            Arith::Mod => return Ok(Value::Int(i.wrapping_rem(*j))),
             _ => None,
         };
         if let Some(v) = exact {
-            return Value::Int(v);
+            return Ok(Value::Int(v));
         }
     }
     match op {
-        Arith::Add => real(x + y),
-        Arith::Sub => real(x - y),
-        Arith::Mul => real(x * y),
-        Arith::Div if y != 0.0 => real(x / y),
-        Arith::Mod if y != 0.0 => real(x % y),
-        Arith::Pow => real(x.powf(y)),
-        _ => Value::Null,
+        Arith::Add => checked(x + y),
+        Arith::Sub => checked(x - y),
+        Arith::Mul => checked(x * y),
+        Arith::Div | Arith::Mod if y == 0.0 => Err(Fault::DivisionByZero),
+        Arith::Div => checked(x / y),
+        Arith::Mod => checked(x % y),
+        Arith::Pow if x == 0.0 && y < 0.0 => Err(Fault::DivisionByZero),
+        Arith::Pow => checked(x.powf(y)),
     }
 }
 
@@ -1586,19 +2011,78 @@ fn channel(v: f64) -> u8 {
 struct Eval<'a> {
     ds: &'a Dataset,
     row: usize,
+    row_offset: usize,
     env: &'a Env,
     /// The steps left for the expression's `LIKE`s on this row ([`MAX_ROW_LIKE_STEPS`] in all).
     like_steps: Cell<usize>,
+    /// The first error that gave null on this row ([`value_or_fault`]).
+    fault: Cell<Option<Fault>>,
 }
 
 impl<'a> Eval<'a> {
     fn new(ds: &'a Dataset, row: usize, env: &'a Env) -> Self {
-        Eval { ds, row, env, like_steps: Cell::new(MAX_ROW_LIKE_STEPS) }
+        Eval { ds, row, row_offset: env.row_offset, env, like_steps: Cell::new(MAX_ROW_LIKE_STEPS), fault: Cell::new(None) }
+    }
+
+    /// Null, for the error `fault`, kept when it is the row's first.
+    fn fail(&self, fault: Fault) -> Value {
+        if self.fault.get().is_none() {
+            self.fault.set(Some(fault));
+        }
+        Value::Null
+    }
+
+    /// A result that may have failed ([`checked`], [`arith`]): its value, or null and the fault kept.
+    fn or_fail(&self, v: Result<Value, Fault>) -> Value {
+        v.unwrap_or_else(|f| self.fail(f))
+    }
+
+    /// An operator's operand `e`: its value, and whether it is missing (null without an error of
+    /// its own). Its error, if any, joins the errors met so far.
+    fn operand(&self, e: &'a Expr) -> (Cow<'a, Value>, bool) {
+        let before = self.fault.take();
+        let v = self.value(e);
+        let own = self.fault.get();
+        self.fault.set(before.or(own));
+        let missing = v.is_null() && own.is_none();
+        (v, missing)
+    }
+
+    /// `v` as a number argument: text or a date that isn't one is an error, a null just null.
+    fn num(&self, v: &Value) -> Option<f64> {
+        if let Some(fault) = Fault::of_non_number(v) {
+            self.fail(fault);
+        }
+        v.as_f64()
+    }
+
+    /// `f`, whose errors only decide something (a branch, an arm, what `nullif` compares with)
+    /// and so aren't kept as the result's.
+    fn deciding<T>(&self, f: impl FnOnce() -> T) -> T {
+        let kept = self.fault.get();
+        let out = f();
+        self.fault.set(kept);
+        out
+    }
+
+    /// Whether the condition `e` holds, for choosing a branch ([`deciding`](Self::deciding)).
+    fn branch(&self, e: &'a Expr) -> Option<bool> {
+        self.deciding(|| self.cond(e))
     }
 
     /// SQL's three-valued logic: `None` is "unknown", what a comparison with a null gives. `NOT`
-    /// leaves it unknown, so `NOT (pop > 100)` doesn't match a row whose `pop` is null.
+    /// leaves it unknown, so `NOT (pop > 100)` doesn't match a row whose `pop` is null. An error
+    /// inside `e` stays the row's only while `e` is unknown, as [`value`](Self::value) keeps one.
     fn cond(&self, e: &'a Expr) -> Option<bool> {
+        let outer = self.fault.take();
+        let hit = self.cond_of(e);
+        let inner = self.fault.get();
+        self.fault.set(if hit.is_none() { outer.or(inner) } else { outer });
+        hit
+    }
+
+    /// [`cond`](Self::cond), before keeping or dropping the errors met inside it.
+    fn cond_of(&self, e: &'a Expr) -> Option<bool> {
         let (ds, row) = (self.ds, self.row);
         match e {
             Expr::And(terms) => {
@@ -1631,14 +2115,25 @@ impl<'a> Eval<'a> {
                 if v.is_null() || self.like_steps.get() == 0 {
                     return None;
                 }
-                like_within(&v.to_string(), pattern, &self.like_steps).map(|m| m != *negate)
+                let owned;
+                let text = match v {
+                    Value::Text(s) => s.as_str(),
+                    other => {
+                        owned = other.to_string();
+                        owned.as_str()
+                    }
+                };
+                like_within_compiled(text, pattern, &self.like_steps).map(|m| m != *negate)
             }
             Expr::In { field, values, negate } => {
                 let v = ds.value(row, *field);
                 (!v.is_null()).then(|| values.iter().any(|x| !x.is_null() && eq(v, x)) != *negate)
             }
             Expr::Cmp { field, op, lit } => compare(ds.value(row, *field), *op, lit),
-            Expr::Compare(op, l, r) => compare(&self.value(l), *op, &self.value(r)),
+            Expr::Compare(op, l, r) => {
+                let (a, b) = (self.value(l), self.value(r));
+                compare(&a, *op, &b)
+            }
             Expr::IsNullExpr { e, negate } => Some(self.value(e).is_null() != *negate),
             Expr::LikeExpr { e, pattern, negate } => {
                 // Out of steps for this row: unknown, without building the text or the pattern.
@@ -1650,12 +2145,27 @@ impl<'a> Eval<'a> {
                 if v.is_null() || p.is_null() {
                     return None;
                 }
-                let p = p.to_string();
+                let p_owned;
+                let p_str = match &*p {
+                    Value::Text(s) => s.as_str(),
+                    other => {
+                        p_owned = other.to_string();
+                        p_owned.as_str()
+                    }
+                };
                 // A longer pattern matches nothing, so NOT LIKE holds.
-                if p.chars().count() > MAX_LEN {
+                if p_str.chars().count() > MAX_LEN {
                     return Some(*negate);
                 }
-                like_within(&v.to_string(), &p, &self.like_steps).map(|m| m != *negate)
+                let v_owned;
+                let v_str = match &*v {
+                    Value::Text(s) => s.as_str(),
+                    other => {
+                        v_owned = other.to_string();
+                        v_owned.as_str()
+                    }
+                };
+                like_within(v_str, p_str, &self.like_steps).map(|m| m != *negate)
             }
             Expr::InExpr { e, list, negate } => {
                 let v = self.value(e);
@@ -1680,51 +2190,86 @@ impl<'a> Eval<'a> {
     }
 
     /// `e`'s value on this row: null where it can't be worked out (a missing field, an error).
+    /// An error inside `e` stays the row's only while `e` is null: `coalesce(a / 0, 0) / b`, with
+    /// `b` null, is null because of `b`, not the division `coalesce` replaced.
     fn value(&self, e: &'a Expr) -> Cow<'a, Value> {
+        let outer = self.fault.take();
+        let v = self.value_of(e);
+        let inner = self.fault.get();
+        self.fault.set(if v.is_null() { outer.or(inner) } else { outer });
+        v
+    }
+
+    /// [`value`](Self::value), before keeping or dropping the errors met inside it.
+    fn value_of(&self, e: &'a Expr) -> Cow<'a, Value> {
         match e {
             Expr::Lit(v) => Cow::Borrowed(v),
             Expr::Field(i) => Cow::Borrowed(self.ds.value(self.row, *i)),
             Expr::Var(v) => Cow::Owned(match v {
                 Var::MapScale => self.env.map_scale.map(real).unwrap_or(Value::Null),
-                Var::RowNumber => i64::try_from(self.row).ok().and_then(|r| r.checked_add(1)).map(Value::Int).unwrap_or(Value::Null),
-                Var::Id => self.ds.features.get(self.row).and_then(|f| i64::try_from(f.id).ok()).map(Value::Int).unwrap_or(Value::Null),
-                Var::Measure(m, size) => self
-                    .ds
-                    .features
-                    .get(self.row)
-                    .and_then(|f| f.geometry.as_ref())
-                    .and_then(|g| g.wgs84_measure(*m))
-                    // A hole larger than its polygon measures below zero: no sensible area.
-                    .filter(|v| *v >= 0.0)
-                    .map(|v| real(v / size))
+                Var::PageFeatureId => {
+                    self.env.page.as_ref().and_then(|p| i64::try_from(p.feature_id).ok()).map(Value::Int).unwrap_or(Value::Null)
+                }
+                Var::PageName => self.env.page.as_ref().map(|p| Value::Text(p.name.clone())).unwrap_or(Value::Null),
+                Var::PageNumber => self.env.page.as_ref().and_then(|p| i64::try_from(p.number).ok()).map(Value::Int).unwrap_or(Value::Null),
+                Var::RowNumber => i64::try_from(self.row.saturating_add(self.row_offset))
+                    .ok()
+                    .and_then(|r| r.checked_add(1))
+                    .map(Value::Int)
                     .unwrap_or(Value::Null),
+                Var::Id => self.ds.features.get(self.row).and_then(|f| i64::try_from(f.id).ok()).map(Value::Int).unwrap_or(Value::Null),
+                Var::Measure(m, size) => match self.ds.features.get(self.row).and_then(|f| f.geometry.as_ref()) {
+                    None => Value::Null,
+                    // Measured in longitude/latitude: a place that can't be converted is an error.
+                    Some(g) => match self.ds.wgs84_measure(g, *m) {
+                        Err(_) => self.fail(Fault::Unmeasurable),
+                        // A hole larger than its polygon measures below zero: no sensible area.
+                        Ok(v) => v.filter(|v| *v >= 0.0).map(|v| real(v / size)).unwrap_or(Value::Null),
+                    },
+                },
             }),
+            // An operand that is missing (null without an error) makes the result null whatever
+            // else failed, so an error is the result's only when no operand is missing:
+            // `1 / 0 + pop`, with `pop` null, is null because of `pop`.
+            // Empty or `<null>` text is missing to every operator but `+`, which joins it.
             Expr::Chain(first, rest) => {
-                let mut acc = self.value(first).into_owned();
+                let (first, mut missing) = self.operand(first);
+                let mut acc = first.into_owned();
                 for (op, t) in rest {
-                    acc = arith(*op, &acc, &self.value(t));
+                    let (v, m) = self.operand(t);
+                    // The result so far counts too: `'' + '' - x` takes `-` on empty text.
+                    missing |= m || (*op != Arith::Add && (blank_text(&acc) || blank_text(&v)));
+                    acc = self.or_fail(arith(*op, &acc, &v));
+                }
+                if missing {
+                    self.fault.set(None);
                 }
                 Cow::Owned(acc)
             }
             Expr::Concat(terms) => {
                 let mut s = String::new();
+                let mut null = false;
                 for t in terms {
-                    let v = self.value(t);
-                    if v.is_null() {
+                    let (v, missing) = self.operand(t);
+                    if missing {
+                        self.fault.set(None);
                         return Cow::Owned(Value::Null);
                     }
-                    if s.len() <= MAX_TEXT {
+                    // Null from an error: the rest are read only to see whether one is missing.
+                    null |= v.is_null();
+                    if !null && s.len() <= MAX_TEXT {
                         s.push_str(&v.to_string());
                     }
                 }
-                Cow::Owned(text(s))
+                Cow::Owned(if null { Value::Null } else { text(s) })
             }
             Expr::Case { subject, arms, otherwise } => {
-                let subject = subject.as_ref().map(|s| self.value(s));
+                // The subject only picks the arm.
+                let subject = subject.as_ref().map(|s| self.deciding(|| self.value(s)));
                 for (when, then) in arms {
                     let hit = match &subject {
-                        Some(s) => compare(s, Op::Eq, &self.value(when)),
-                        None => self.cond(when),
+                        Some(s) => self.deciding(|| compare(s, Op::Eq, &self.value(when))),
+                        None => self.branch(when),
                     };
                     if hit == Some(true) {
                         return self.value(then);
@@ -1741,23 +2286,59 @@ impl<'a> Eval<'a> {
     }
 
     /// The value of the function `f` over `args` on this row.
+    /// As for an operator, a missing argument (null without an error of its own) is why a null
+    /// result is null, whatever else failed: `clamp(pop, 1 / 0, 5)`, with `pop` null. Not for
+    /// the functions that skip nulls (`coalesce`, `min`, `max`): there each null argument is a
+    /// cause, and fixing the error alone gives a value (`coalesce(1 / 0, pop)`).
     fn call(&self, f: Func, args: &'a [Expr]) -> Cow<'a, Value> {
-        let arg = |i: usize| args.get(i).map(|a| self.value(a)).unwrap_or(Cow::Owned(Value::Null));
-        let n = |i: usize| arg(i).as_f64();
+        let missing = Cell::new(false);
+        let v = self.call_with(f, args, &missing);
+        if missing.get() && v.is_null() && !matches!(f, Func::Coalesce | Func::Min | Func::Max) {
+            self.fault.set(None);
+        }
+        v
+    }
+
+    /// [`call`](Self::call), noting in `missing` an argument read that was missing.
+    fn call_with(&self, f: Func, args: &'a [Expr], missing: &Cell<bool>) -> Cow<'a, Value> {
+        let read = |a: &'a Expr| {
+            let (v, m) = self.operand(a);
+            if m {
+                missing.set(true);
+            }
+            v
+        };
+        let arg = |i: usize| args.get(i).map(read).unwrap_or(Cow::Owned(Value::Null));
+        // A number argument; empty or `<null>` text there is missing, as a null is.
+        let number = |v: &Value| {
+            if blank_text(v) {
+                missing.set(true);
+            }
+            self.num(v)
+        };
+        let n = |i: usize| number(&arg(i));
         let txt = |i: usize| {
             let v = arg(i);
             (!v.is_null()).then(|| v.to_string())
         };
-        let num1 = |g: fn(f64) -> f64| Cow::Owned(n(0).map(|x| real(g(x))).unwrap_or(Value::Null));
+        let num1 = |g: fn(f64) -> f64| Cow::Owned(n(0).map(|x| self.or_fail(checked(g(x)))).unwrap_or(Value::Null));
+        // A function of positive numbers only (`sqrt`, `ln`): `fault` below its domain.
+        let num_from = |g: fn(f64) -> f64, zero_ok: bool, fault: Fault| {
+            Cow::Owned(match n(0) {
+                Some(x) if x < 0.0 || (x == 0.0 && !zero_ok) => self.fail(fault),
+                Some(x) => self.or_fail(checked(g(x))),
+                None => Value::Null,
+            })
+        };
         let text1 = |g: fn(&str) -> String| Cow::Owned(txt(0).map(|s| text(g(&s))).unwrap_or(Value::Null));
         Cow::Owned(match f {
             Func::If => {
-                let pick = if args.first().and_then(|c| self.cond(c)) == Some(true) { 1 } else { 2 };
+                let pick = if args.first().and_then(|c| self.branch(c)) == Some(true) { 1 } else { 2 };
                 return arg(pick);
             }
             Func::Coalesce => {
                 for a in args {
-                    let v = self.value(a);
+                    let v = read(a);
                     if !v.is_null() {
                         return v;
                     }
@@ -1765,7 +2346,9 @@ impl<'a> Eval<'a> {
                 Value::Null
             }
             Func::NullIf => {
-                let (a, b) = (arg(0), arg(1));
+                // `b` is only compared with.
+                let b = || args.get(1).map(|b| self.value(b)).unwrap_or(Cow::Owned(Value::Null));
+                let (a, b) = (arg(0), self.deciding(b));
                 if compare(&a, Op::Eq, &b) == Some(true) {
                     Value::Null
                 } else {
@@ -1773,14 +2356,18 @@ impl<'a> Eval<'a> {
                 }
             }
             Func::Abs => match &*arg(0) {
-                Value::Int(i) => i.checked_abs().map(Value::Int).unwrap_or(Value::Null),
-                v => v.as_f64().map(|x| real(x.abs())).unwrap_or(Value::Null),
+                Value::Int(i) => i.checked_abs().map(Value::Int).unwrap_or_else(|| self.fail(Fault::Overflow)),
+                v => number(v).map(|x| real(x.abs())).unwrap_or(Value::Null),
             },
             Func::Round => {
+                let x = arg(0).into_owned();
+                if blank_text(&x) {
+                    missing.set(true);
+                }
                 let places = if args.len() > 1 { n(1).map(|p| p.clamp(-15.0, 15.0) as i32) } else { Some(0) };
-                match (arg(0).into_owned(), places) {
+                match (x, places) {
                     (Value::Int(i), Some(p)) if p >= 0 => Value::Int(i),
-                    (v, Some(p)) => match v.as_f64() {
+                    (v, Some(p)) => match number(&v) {
                         Some(x) => {
                             let m = 10f64.powi(p);
                             // So large it has no places to round: as it is.
@@ -1794,19 +2381,35 @@ impl<'a> Eval<'a> {
             }
             Func::Floor => n(0).map(|x| whole(x.floor())).unwrap_or(Value::Null),
             Func::Ceil => n(0).map(|x| whole(x.ceil())).unwrap_or(Value::Null),
-            Func::Sqrt => return num1(f64::sqrt),
+            Func::Sqrt => return num_from(f64::sqrt, true, Fault::NegativeRoot),
             Func::Exp => return num1(f64::exp),
-            Func::Ln => return num1(f64::ln),
-            Func::Log10 => return num1(f64::log10),
+            Func::Ln => return num_from(f64::ln, false, Fault::Logarithm),
+            Func::Log10 => return num_from(f64::log10, false, Fault::Logarithm),
             Func::Pi => Value::Float(std::f64::consts::PI),
             Func::Min | Func::Max => {
                 let mut best: Option<(f64, Cow<'a, Value>)> = None;
                 for a in args {
-                    let v = self.value(a);
-                    let Some(x) = v.as_f64() else { continue };
+                    let v = read(a);
+                    let Some(x) = number(&v) else { continue };
                     let better = match &best {
                         None => true,
-                        Some((b, _)) => (f == Func::Min && x < *b) || (f == Func::Max && x > *b),
+                        Some((b, bv)) => {
+                            // Whole numbers, as integers or as text, compare exactly: through
+                            // f64, neighbours above 2^53 would be equal.
+                            let whole = |v: &Value| match v {
+                                Value::Int(i) => Some(*i),
+                                Value::Text(t) => t.trim().parse::<i64>().ok(),
+                                _ => None,
+                            };
+                            let ord = match (&*v, &**bv) {
+                                _ if whole(&v).is_some() && whole(bv).is_some() => whole(&v).cmp(&whole(bv)),
+                                (Value::Int(_), _) | (_, Value::Int(_)) => {
+                                    v.partial_cmp(bv).unwrap_or_else(|| x.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal))
+                                }
+                                _ => x.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal),
+                            };
+                            (f == Func::Min && ord.is_lt()) || (f == Func::Max && ord.is_gt())
+                        }
                     };
                     if better {
                         best = Some((x, v));
@@ -1817,7 +2420,7 @@ impl<'a> Eval<'a> {
             Func::Clamp => {
                 // Each argument once: evaluated again, nested clamps would cost 2^depth.
                 let (lo, x, hi) = (arg(0), arg(1), arg(2));
-                match (lo.as_f64(), x.as_f64(), hi.as_f64()) {
+                match (number(&lo), number(&x), number(&hi)) {
                     (Some(l), Some(v), Some(h)) if l <= h => {
                         return if v < l {
                             lo
@@ -1827,6 +2430,7 @@ impl<'a> Eval<'a> {
                             x
                         };
                     }
+                    (Some(_), Some(_), Some(_)) => self.fail(Fault::ClampBounds),
                     _ => Value::Null,
                 }
             }
@@ -1835,7 +2439,11 @@ impl<'a> Eval<'a> {
                 match (n(0), n(1), n(2), n(3), n(4), exponent) {
                     (Some(x), Some(d0), Some(d1), Some(r0), Some(r1), Some(e)) => {
                         let t = if d1 == d0 { if x <= d0 { 0.0 } else { 1.0 } } else { ((x - d0) / (d1 - d0)).clamp(0.0, 1.0) };
-                        real(r0 + (r1 - r0) * t.powf(e))
+                        // As `0 ^ -1`: a negative exponent at the domain's start divides by zero.
+                        if t == 0.0 && e < 0.0 {
+                            return Cow::Owned(self.fail(Fault::DivisionByZero));
+                        }
+                        self.or_fail(checked(r0 + (r1 - r0) * t.powf(e)))
                     }
                     _ => Value::Null,
                 }
@@ -1843,7 +2451,7 @@ impl<'a> Eval<'a> {
             Func::ToString => txt(0).map(text).unwrap_or(Value::Null),
             Func::ToInt => match &*arg(0) {
                 Value::Int(i) => Value::Int(*i),
-                v => v.as_f64().map(|x| whole(x.trunc())).unwrap_or(Value::Null),
+                v => number(v).map(|x| whole(x.trunc())).unwrap_or(Value::Null),
             },
             Func::ToReal => n(0).map(Value::Float).unwrap_or(Value::Null),
             Func::Length => txt(0).map(|s| Value::Int(s.chars().count() as i64)).unwrap_or(Value::Null),

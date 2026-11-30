@@ -38,8 +38,13 @@ const HEAD: u64 = 64 << 10;
 const STEP: u64 = 256 << 10;
 /// The most header reads before giving up.
 const MAX_ROUNDS: usize = 12;
+/// The last byte position a header read may start at: far past any real file, and far enough from
+/// `u64::MAX` that a position plus a read's length never overflows.
+const MAX_AT: u64 = u64::MAX >> 1;
 /// The most COG tiles one map tile may need (past that, a coarser overview is read).
 const MAX_PER_TILE: usize = 16;
+/// The most strips of a GeoTIFF in strips one map tile takes (#2592): two a row of its pixels.
+const MAX_STRIPS_PER_TILE: usize = 2 * SIZE as usize;
 /// The most tiles of the coarsest overview read for the stretch.
 const MAX_STATS_TILES: usize = 16;
 /// Decoded tiles kept, in samples.
@@ -248,6 +253,11 @@ pub struct Info {
     stretch_failed: Mutex<HashMap<(Vec<usize>, bool), Instant>>,
     /// The file's alpha band, shown with any look.
     alpha: Option<usize>,
+    /// A GeoTIFF on this computer: the revision of the file its header was read from, taken
+    /// before it was read. The header is kept only while the file is that revision, and what is
+    /// read with it is checked against it.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) revision: OnceLock<rustgis_data::raster::FileRevision>,
 }
 
 impl Info {
@@ -312,7 +322,9 @@ enum TileState {
     /// Decoded: its bands, how many samples they hold, and when it was last used (see
     /// [`Tiles::clock`]).
     Ready(Bands, usize, u64, crate::address::Reach),
-    Loading(Vec<Box<dyn FnOnce(Result<Bands, String>) + Send>>, crate::address::Reach),
+    /// Being read: who waits for it, the reach it is read under, and the header (`Info`, by its
+    /// address, alive while the read is) it is decoded with.
+    Loading(Vec<Box<dyn FnOnce(Result<Bands, String>) + Send>>, crate::address::Reach, usize),
 }
 
 #[derive(Default)]
@@ -395,6 +407,15 @@ pub(crate) fn forget_file(url: &str) {
     forget_file_in(&mut tiles().lock().unwrap_or_else(|e| e.into_inner()), url);
 }
 
+/// Forgets what was read of a GeoTIFF on this computer ([`is_local_file`]), so its header and
+/// tiles are read again from the file as it is now: it is added or reloaded after it may have
+/// been written again. Nothing for a web address, whose reads follow the tile cache's.
+pub fn forget_local_file(url: &str) {
+    if is_local_file(url) {
+        forget_file(url);
+    }
+}
+
 /// Forgets a file's tiles kept (not those loading) from `t`.
 fn forget_file_in(t: &mut Tiles, url: &str) {
     let mut freed = 0;
@@ -419,13 +440,16 @@ pub fn info(url: &str) -> Result<Option<Arc<Info>>, String> {
 pub fn info_with(url: &str, crs: Option<&str>) -> Result<Option<Arc<Info>>, String> {
     crate::cache::check_still(&crate::cache::current_still())?;
     crate::logins::check(url).map_err(str::to_string)?;
-    let url = split(url).0;
+    let (url, look) = split(url);
+    // A local file written again since its header was read is read again (as with `with_info`).
+    #[cfg(not(target_arch = "wasm32"))]
+    forget_if_rewritten(url);
     let crs = crs.map(str::trim).filter(|c| !c.is_empty());
     let key = info_key(url, crs);
     {
         let i = infos().lock().unwrap_or_else(|e| e.into_inner());
         match i.get(&key) {
-            Some(State::Ready(info, reach)) if *reach <= crate::cache::ceiling_for(url) => return Ok(Some(info.clone())),
+            Some(State::Ready(info, reach)) if *reach <= crate::cache::ceiling_for(url) => return drawn(info.clone(), look.cube).map(Some),
             Some(State::Loading(..)) => return Ok(None),
             Some(State::Failed(e, at, reach)) if *reach == crate::cache::ceiling_for(url) => {
                 // Not read again until its wait is over: the map draws again then.
@@ -457,9 +481,9 @@ fn info_key(url: &str, crs: Option<&str>) -> String {
 pub fn info_landed(url: &str) -> Option<Arc<Info>> {
     crate::cache::check_still(&crate::cache::current_still()).ok()?;
     crate::logins::check(url).ok()?;
-    let url = split(url).0;
+    let (url, look) = split(url);
     match infos().lock().unwrap_or_else(|e| e.into_inner()).get(url) {
-        Some(State::Ready(info, reach)) if *reach <= crate::cache::ceiling_for(url) => Some(info.clone()),
+        Some(State::Ready(info, reach)) if *reach <= crate::cache::ceiling_for(url) => drawn(info.clone(), look.cube).ok(),
         _ => None,
     }
 }
@@ -478,6 +502,25 @@ pub fn landed_count() -> u64 {
     LANDED.load(Ordering::Relaxed)
 }
 
+/// Forgets what was read of a GeoTIFF on this computer whose header was read from another
+/// revision of the file than it is now: a file written again while it is open is read again, not
+/// drawn from its old header and tiles.
+#[cfg(not(target_arch = "wasm32"))]
+fn forget_if_rewritten(url: &str) {
+    if !is_local_file(url) {
+        return;
+    }
+    let kept = match infos().lock().unwrap_or_else(|e| e.into_inner()).get(url) {
+        Some(State::Ready(info, _)) => info.revision.get().cloned(),
+        _ => return,
+    };
+    if let Some(kept) = kept
+        && Some(kept) != rustgis_data::raster::FileRevision::of(std::path::Path::new(url))
+    {
+        forget_file(url);
+    }
+}
+
 /// Shares parsed headers and loading waiters, for a file read with its own coordinate system.
 #[cfg(test)]
 fn with_info(url: &str, then: Box<dyn FnOnce(Result<Arc<Info>, String>) + Send>) {
@@ -485,9 +528,30 @@ fn with_info(url: &str, then: Box<dyn FnOnce(Result<Arc<Info>, String>) + Send>)
 }
 
 /// Shares parsed headers and loading waiters, keeping headers read under different coordinate
-/// systems apart, and retaining retry delays only for resource failures.
+/// systems apart, and retaining retry delays only for resource failures. A file in strips is
+/// refused, as one the map draws from it read whole ([`drawn`]).
 fn with_info_crs(url: &str, key: String, crs: Option<String>, then: Box<dyn FnOnce(Result<Arc<Info>, String>) + Send>) {
+    with_drawn_info_crs(url, key, crs, false, then);
+}
+
+/// [`with_info_crs`], a file in strips too when it is a data cube's (`cube`, [`drawn`]).
+fn with_drawn_info_crs(url: &str, key: String, crs: Option<String>, cube: bool, then: Box<dyn FnOnce(Result<Arc<Info>, String>) + Send>) {
+    let then: Box<dyn FnOnce(Result<Arc<Info>, String>) + Send> = Box::new(move |r| then(r.and_then(|info| drawn(info, cube))));
     with_info_crs_at(url, key, crs, crate::cache::ceiling_for(url), then);
+}
+
+/// [`with_info`], a file in strips too (a window of a file in strips, #2592).
+#[cfg(test)]
+fn with_any_info(url: &str, then: Box<dyn FnOnce(Result<Arc<Info>, String>) + Send>) {
+    with_info_crs_at(url, info_key(url, None), None, crate::cache::ceiling_for(url), then);
+}
+
+/// A file's header, for the map to draw it in place. A file in strips (#2592) is drawn in place
+/// when it is a data cube's (`cube`: a scene a date, too large to download for each, such as the
+/// Brazil Data Cube's), a map tile from the strips of its rows; any other is refused as before, so
+/// the map draws it from the file read whole.
+fn drawn(info: Arc<Info>, cube: bool) -> Result<Arc<Info>, String> {
+    if info.layout.strips && !cube { Err(format!("{NOT_COG}: a GeoTIFF in strips is read whole")) } else { Ok(info) }
 }
 
 /// Retains a waiter's original ceiling when another reader's in-flight load must finish first.
@@ -508,6 +572,8 @@ fn with_info_crs_at(
         then(Err(e.to_string()));
         return;
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    forget_if_rewritten(url);
     {
         let mut i = infos().lock().unwrap_or_else(|e| e.into_inner());
         match i.get_mut(&key) {
@@ -585,7 +651,8 @@ fn with_info_crs_at(
     );
 }
 
-/// Reads `len` bytes at `at` of the file at `url`.
+/// Reads `len` bytes at `at` of the file at `url`: by range from its web address, or from the
+/// file on this computer that a local path names ([`is_local_file`]).
 fn read(url: &str, at: u64, len: u64, ceiling: crate::address::Reach, done: Done) {
     if len == 0 {
         done(Ok(Vec::new()));
@@ -595,15 +662,43 @@ fn read(url: &str, at: u64, len: u64, ceiling: crate::address::Reach, done: Done
         done(Err(format!("{len} bytes is too large to read from a GeoTIFF")));
         return;
     }
-    let end = at.saturating_add(len) - 1;
-    // A file on this computer is read from disk, not through the cache's fetcher (which knows
-    // only web addresses).
-    #[cfg(not(target_arch = "wasm32"))]
-    if is_local(url) {
+    let Some(end) = at.checked_add(len).and_then(|e| e.checked_sub(1)) else {
+        done(Err("byte range overflows GeoTIFF offset".into()));
+        return;
+    };
+    if is_local_file(url) {
+        if let Err(e) = local_read_allowed(url, ceiling) {
+            done(Err(e));
+            return;
+        }
+        // Read on the fetch workers, as a web address's ranges are, never on the frame; not kept
+        // in the tile cache, as the file is at hand.
         crate::cache::fetch_local(format!("{url}{RANGE}{at}-{end}"), done);
         return;
     }
     crate::cache::fetch_counted_with_ceiling(format!("{url}{RANGE}{at}-{end}"), ceiling, done);
+}
+
+/// Whether `url` names a GeoTIFF on this computer, by its full path: the desktop reads a large
+/// local tiled GeoTIFF in place, as it reads a web address's (#2761).
+pub fn is_local_file(url: &str) -> bool {
+    // A plain path, as a layer's file is given: a `file:` address isn't read in place.
+    !url.get(..5).is_some_and(|p| p.eq_ignore_ascii_case("file:"))
+        && crate::pmtiles::is_local(url)
+        && crate::pmtiles::check_local_path(url, "a GeoTIFF read in place", &["tif", "tiff"]).is_ok()
+}
+
+/// Whether a local GeoTIFF may be read in place: a full path to a `.tif` or `.tiff` file, asked
+/// for where this computer may be reached (never by a document limited to public addresses), and
+/// not in the browser, which has no files to read by path.
+fn local_read_allowed(url: &str, ceiling: crate::address::Reach) -> Result<(), String> {
+    if cfg!(target_arch = "wasm32") {
+        return Err(message_with_address(url, "the web app reads GeoTIFFs in place from web addresses only"));
+    }
+    if ceiling != crate::address::Reach::Local {
+        return Err(message_with_address(url, "a file on this computer can't be read from here"));
+    }
+    crate::pmtiles::check_local_path(url, "a GeoTIFF read in place", &["tif", "tiff"])
 }
 
 /// Reads a file's header (then its stretch): the start, then whatever more the IFDs need.
@@ -622,14 +717,23 @@ fn load(url: String, crs: Option<String>, ceiling: crate::address::Reach, done: 
             return;
         }
     };
-    // A file on this computer: no address to check and nothing to ask of a server, only its
-    // header to read.
-    #[cfg(not(target_arch = "wasm32"))]
-    if is_local(&url) {
-        if let Err(e) = check_local(&url) {
+    // A file on this computer: its header read from the file, as any other part of it is.
+    if is_local_file(&url) {
+        if let Err(e) = local_read_allowed(&url, ceiling) {
             done(Err(e));
             return;
         }
+        // The revision the header is read at, taken before it is read, kept with the header.
+        #[cfg(not(target_arch = "wasm32"))]
+        let done: Box<dyn FnOnce(Result<Arc<Info>, String>) + Send> = {
+            let revision = rustgis_data::raster::FileRevision::of(std::path::Path::new(&url));
+            Box::new(move |r: Result<Arc<Info>, String>| {
+                if let (Ok(info), Some(revision)) = (&r, revision) {
+                    let _ = info.revision.set(revision);
+                }
+                done(r);
+            })
+        };
         return read_header(url, HEAD, crs, ceiling, done);
     }
     if let Err(e) = crate::address::check_reach(&url, ceiling) {
@@ -733,14 +837,16 @@ fn step(
 }
 
 /// How many bytes of the header to read next, from `a`, when the layout stopped for `a..b`
-/// after `rounds` reads; `None` past [`MAX_ROUNDS`] or [`cog::MAX_HEADER`]. The TIFF decoder
+/// after `rounds` reads; `None` past [`MAX_ROUNDS`] or [`cog::MAX_HEADER`], or for a position no
+/// range request can name ([`MAX_AT`]). Where `a` is doesn't matter: a part far from the rest (an
+/// IFD written after the image data) is a part of its own, one read. The TIFF decoder
 /// reads a tag's values 512 bytes at a time, so `a..b` is no longer than that even inside a long
 /// array (a large image's tile index, 4 MB for MapBiomas's 346,092 tiles): the step doubles each
 /// round, from [`STEP`] up to [`MAX_BYTES`], so such an index takes a few rounds, not one per
 /// 256 KB. A read never takes what is held past [`cog::MAX_HEADER`], and stops where a part
 /// already read starts, so no byte is held twice.
 fn header_read(have: &Sparse, a: u64, b: u64, rounds: usize) -> Option<u64> {
-    if rounds >= MAX_ROUNDS || have.held() >= cog::MAX_HEADER || a >= cog::MAX_HEADER.saturating_mul(64) {
+    if rounds >= MAX_ROUNDS || have.held() >= cog::MAX_HEADER || a > MAX_AT {
         return None;
     }
     let room = cog::MAX_HEADER - have.held();
@@ -835,6 +941,8 @@ fn stats(
         stretching: Mutex::new(HashMap::new()),
         stretch_failed: Mutex::new(HashMap::new()),
         alpha,
+        #[cfg(not(target_arch = "wasm32"))]
+        revision: OnceLock::new(),
     });
     // 8-bit colour images are shown as they are; others between the coarsest overview's
     // percentiles (a palette image's own look needs none: its table colours its values, see
@@ -932,8 +1040,17 @@ fn with_stretch(info: Arc<Info>, file: String, look: Look, then: StretchThen) {
     let colour = info.colour(&look);
     let coarsest = stats_level(&info.layout.levels);
     let n = info.layout.levels.get(coarsest).map(|l| l.tiles() as usize).unwrap_or(0);
-    // Too many tiles to read for it: the values' full range for the type.
-    if n == 0 || n > MAX_STATS_TILES {
+    // A file in strips (a data cube's, #2592): strips spread down the image, each the image's
+    // width, as many as a stretch reads tiles and half the tiles' budget holds (the bound a map
+    // tile's strips keep, see `draw`); none when not even one fits.
+    // A strip's values read, every band of it read when they are stored apart.
+    let bands = if info.layout.planar { info.shown_from(colour.clone()).len().max(1) } else { info.layout.chunk_bands() };
+    let per = info.layout.levels.get(coarsest).map_or(0, |l| l.tile_width as usize * l.tile_height as usize * bands);
+    let take = if info.layout.strips { n.min(MAX_STATS_TILES).min(BUDGET / 2 / per.max(1)) } else { n.min(MAX_STATS_TILES) };
+    let tiles: Vec<u32> =
+        if info.layout.strips { (0..take).map(|k| (k * n / take.max(1)) as u32).collect() } else { (0..take as u32).collect() };
+    // Too many tiles to read for it, or strips too large: the values' full range for the type.
+    if take == 0 || (n > MAX_STATS_TILES && !info.layout.strips) {
         let s = vec![type_range(&info.layout, look.aef); colour.len()];
         keep_stretch(&info, (colour, look.aef), s.clone());
         then(Ok(s));
@@ -954,7 +1071,6 @@ fn with_stretch(info: Arc<Info>, file: String, look: Look, then: StretchThen) {
         }
         reading.insert(key.clone(), vec![then]);
     }
-    let tiles: Vec<u32> = (0..n as u32).collect();
     let i = info.clone();
     let shown_bands = colour.len();
     let key_aef = look.aef;
@@ -1264,13 +1380,18 @@ fn get_tile_at(
     let per_band = (l.tile_width as usize) * (l.tile_height as usize);
     let samples = per_band * nb;
     let started_reach = ceiling.min(info.reach).min(crate::cache::ceiling_for(&url));
+    // The header this read decodes with. A local file's read in flight is joined only by a
+    // reader with the same header: one holding the header of a file written again since waits for
+    // it to land, then reads the tile again (#2814), so no old tile reaches its overview.
+    let header = Arc::as_ptr(&info) as usize;
+    let joins = |reach: crate::address::Reach, from: usize| reach == started_reach && (from == header || !is_local_file(&url));
     // A tile the file leaves out (GDAL's sparse files: no bytes) is empty: kept as any other, so
     // a window over it is whole at once rather than asking for it at every draw.
     if len == 0 {
         let key = (url.clone(), level, idx);
         let mut t = tiles().lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(TileState::Loading(waiting, reach)) = t.map.get_mut(&key) {
-            if *reach == started_reach {
+        if let Some(TileState::Loading(waiting, reach, from)) = t.map.get_mut(&key) {
+            if joins(*reach, *from) {
                 waiting.push(then);
             } else {
                 waiting.push(crate::cache::caller_retry(Box::new(move |_| get_tile_at(info, url, level, idx, started_reach, then))));
@@ -1281,7 +1402,13 @@ fn get_tile_at(
             Some(b) => b,
             None => {
                 let b: Bands = Arc::new(vec![vec![f32::NAN; per_band]; nb].into());
-                t.keep(key, b.clone(), samples, started_reach);
+                // Kept only under the file's current header, as a decoded tile is (a local file
+                // written again since is read again).
+                let current = !is_local_file(&url)
+                    || matches!(infos().lock().unwrap_or_else(|e| e.into_inner()).get(&url), Some(State::Ready(i, _)) if Arc::ptr_eq(i, &info));
+                if current {
+                    t.keep(key, b.clone(), samples, started_reach);
+                }
                 b
             }
         };
@@ -1308,10 +1435,10 @@ fn get_tile_at(
                     t.samples = t.samples.saturating_sub(n);
                     t.order.remove(&used);
                 }
-                t.map.insert(key.clone(), TileState::Loading(vec![then], started_reach));
+                t.map.insert(key.clone(), TileState::Loading(vec![then], started_reach, header));
             }
-            Some(TileState::Loading(w, reach)) => {
-                if *reach == started_reach {
+            Some(TileState::Loading(w, reach, from)) => {
+                if joins(*reach, *from) {
                     w.push(then);
                 } else {
                     w.push(crate::cache::caller_retry(Box::new(move |_| get_tile_at(info, url, level, idx, started_reach, then))));
@@ -1319,7 +1446,7 @@ fn get_tile_at(
                 return;
             }
             None => {
-                t.map.insert(key.clone(), TileState::Loading(vec![then], started_reach));
+                t.map.insert(key.clone(), TileState::Loading(vec![then], started_reach, header));
             }
         }
     }
@@ -1337,17 +1464,24 @@ fn get_tile_at(
             let mut r = r;
             let waiting = {
                 let mut t = tiles().lock().unwrap_or_else(|e| e.into_inner());
+                // A local file's tile decoded with a header since forgotten (the file written
+                // again while it was read) is handed on, not kept: the next draw reads it with the
+                // new one. Looked at under the tiles' lock: a header is forgotten before its tiles
+                // are, under this lock, so a tile kept here goes with them.
+                let superseded = is_local_file(&key.0)
+                    && !matches!(infos().lock().unwrap_or_else(|e| e.into_inner()).get(&key.0), Some(State::Ready(i, _)) if Arc::ptr_eq(i, &info));
                 if started_reach > crate::cache::ceiling_for(&key.0) {
                     r = Err(REACH_CHANGED.into());
                 }
                 let old = match &r {
+                    Ok(_) if superseded => t.map.remove(&key),
                     // Over the budget: the tiles used longest ago make room.
                     Ok(b) => t.keep(key, b.clone(), samples, started_reach),
                     // A failed tile is read again by the next map tile that needs it.
                     Err(_) => t.map.remove(&key),
                 };
                 match old {
-                    Some(TileState::Loading(w, _)) => w,
+                    Some(TileState::Loading(w, ..)) => w,
                     _ => Vec::new(),
                 }
             };
@@ -1381,10 +1515,11 @@ pub(crate) fn fetch(url: &str, done: Done) {
     // The look may name the coordinate system the file doesn't say.
     let crs = look.crs.clone();
     let key = info_key(&file, crs.as_deref());
-    with_info_crs(
+    with_drawn_info_crs(
         &file,
         key,
         crs,
+        look.cube,
         Box::new(move |info| match info {
             Ok(info) => {
                 let i = info.clone();
@@ -1404,8 +1539,11 @@ pub(crate) fn fetch(url: &str, done: Done) {
     );
 }
 
-/// Where each pixel of a map tile falls in the file, at a level: (tile, sample) or none.
-fn locate(info: &Info, level: usize, native: &[Option<Coord>]) -> Vec<Option<(u32, usize)>> {
+/// Where each pixel of a map tile falls in the file, at a level: (tile, sample) or none. Its row is
+/// the middle one of its block of `rows` (1: its own), so a map tile far coarser than a file in
+/// strips takes one strip in `rows`, not one a pixel where the file's rows lie at an angle to the
+/// map's (#2592).
+fn locate(info: &Info, level: usize, native: &[Option<Coord>], rows: u32) -> Vec<Option<(u32, usize)>> {
     let Some(l) = info.layout.levels.get(level) else { return vec![None; native.len()] };
     let t = info.layout.transform_of(l);
     let (tw, th) = (l.tile_width.max(1), l.tile_height.max(1));
@@ -1419,10 +1557,16 @@ fn locate(info: &Info, level: usize, native: &[Option<Coord>]) -> Vec<Option<(u3
                 return None;
             }
             let (px, py) = (px as u32, py as u32);
+            let py = block_row(py, rows, l.height);
             let idx = (py / th) * l.across() + px / tw;
             Some((idx, ((py % th) * tw + px % tw) as usize))
         })
         .collect()
+}
+
+/// Row `py`'s block of `rows` rows, its middle row (within the file's `height`): see [`locate`].
+fn block_row(py: u32, rows: u32, height: u32) -> u32 {
+    if rows > 1 { (py / rows * rows).saturating_add(rows / 2).min(height.saturating_sub(1)) } else { py }
 }
 
 fn draw(info: Arc<Info>, url: String, look: &Look, stretch: &[(f32, f32)], z: u8, x: u32, y: u32, done: Done) {
@@ -1479,12 +1623,18 @@ fn draw(info: Arc<Info>, url: String, look: &Look, stretch: &[(f32, f32)], z: u8
         .find(|(_, l)| info.layout.transform_of(l).pixel_width.abs() <= target * 1.25)
         .map(|(i, _)| i)
         .unwrap_or(0);
+    // A file in strips (a data cube's, #2592): about a strip a row of the map tile's pixels,
+    // whatever its scale, as a strip is the image's width.
+    let (most, cap) = if info.layout.strips { (MAX_STRIPS_PER_TILE, MAX_STRIPS_PER_TILE) } else { (MAX_PER_TILE, MAX_PER_TILE * 4) };
     let (spots, wanted) = loop {
-        let spots = locate(&info, level, &native);
+        // A file in strips: the rows a map tile's pixel spans at this level, one strip of them read.
+        let cell = levels.get(level).map_or(0.0, |l| info.layout.transform_of(l).pixel_height.abs());
+        let rows = if info.layout.strips && cell > 0.0 { (target / cell).floor().clamp(1.0, f64::from(u32::MAX)) as u32 } else { 1 };
+        let spots = locate(&info, level, &native, rows);
         let mut wanted: Vec<u32> = spots.iter().flatten().map(|(t, _)| *t).collect();
         wanted.sort_unstable();
         wanted.dedup();
-        if wanted.len() <= MAX_PER_TILE || level + 1 >= levels.len() {
+        if wanted.len() <= most || level + 1 >= levels.len() {
             break (spots, wanted);
         }
         level += 1;
@@ -1493,13 +1643,21 @@ fn draw(info: Arc<Info>, url: String, look: &Look, stretch: &[(f32, f32)], z: u8
         done(Ok(Vec::new()));
         return;
     }
-    if wanted.len() > MAX_PER_TILE * 4 {
+    if wanted.len() > cap {
         done(Err("too many GeoTIFF tiles for one map tile".into()));
         return;
     }
     let colour = info.colour(look);
     let colours = colour.len();
     let shown = info.shown_from(colour);
+    // The strips kept for one map tile within half the tiles' budget, so the next one's fit too:
+    // each strip's values read, every band shown when they are stored apart.
+    let bands = if info.layout.planar { shown.len().max(1) } else { info.layout.chunk_bands() };
+    let per = levels.get(level).map_or(0, |l| l.tile_width as usize * l.tile_height as usize * bands);
+    if info.layout.strips && wanted.len().saturating_mul(per) > BUDGET / 2 {
+        done(Err(format!("{} strips of {per} values for one map tile: too wide to draw in place", wanted.len())));
+        return;
+    }
     let pen = Pen {
         rgb: colours >= 3,
         // The alpha band where it is among those shown: after the colours, or one of them.
@@ -1646,15 +1804,33 @@ fn read_whole(e: &str) -> bool {
     e.contains(NOT_COG) || e.contains("not a GeoTIFF")
 }
 
+/// Forgets a header that failed because its connection dropped
+/// ([`crate::cache::connection_dropped`]), so a caller that asks for the file itself (a layer
+/// added, an analysis) rather than draws it has the header read again now. The map's draws
+/// ([`info`]) keep their wait, as after every other failure.
+fn ask_again_if_dropped(url: &str) {
+    let mut i = infos().lock().unwrap_or_else(|e| e.into_inner());
+    if matches!(i.get(url), Some(State::Failed(e, ..)) if crate::cache::connection_dropped(e)) {
+        i.remove(url);
+    }
+}
+
+/// [`ask_again_if_dropped`] for a layer added without its header read first (a plugin's command in
+/// the app, a data cube's file): the map's draw that follows reads it again.
+pub fn forget_dropped(url: &str) {
+    ask_again_if_dropped(split(url).0);
+}
+
 /// Whether the file at `url` is a cloud-optimised GeoTIFF, waiting for the answer (the command
 /// line): `Ok(false)` for any other file, read whole instead.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn probe_blocking(url: &str) -> Result<bool, String> {
     let (file, look) = split(url);
+    ask_again_if_dropped(file);
     let crs = look.crs.clone();
     let key = info_key(file, crs.as_deref());
     let (tx, rx) = std::sync::mpsc::channel();
-    with_info_crs(file, key, crs, Box::new(move |r| tx.send(r.map(|_| ())).unwrap_or_default()));
+    with_drawn_info_crs(file, key, crs, look.cube, Box::new(move |r| tx.send(r.map(|_| ())).unwrap_or_default()));
     match rx.recv_timeout(std::time::Duration::from_secs(60)) {
         Ok(Ok(())) => Ok(true),
         Ok(Err(e)) if read_whole(&e) => Ok(false),
@@ -1667,12 +1843,14 @@ pub fn probe_blocking(url: &str) -> Result<bool, String> {
 /// `Ok(false)` for any other file, read whole instead.
 pub fn probe(url: &str, then: Box<dyn FnOnce(Result<bool, String>) + Send>) {
     let (file, look) = split(url);
+    ask_again_if_dropped(file);
     let crs = look.crs.clone();
     let key = info_key(file, crs.as_deref());
-    with_info_crs(
+    with_drawn_info_crs(
         file,
         key,
         crs,
+        look.cube,
         Box::new(move |r| {
             then(match r {
                 Ok(_) => Ok(true),
@@ -1701,11 +1879,27 @@ pub fn info_blocking(url: &str) -> Result<Arc<Info>, String> {
 /// [`STOPPED`].
 #[cfg(not(target_arch = "wasm32"))]
 pub fn info_until(url: &str, stop: &std::sync::atomic::AtomicBool) -> Result<Arc<Info>, String> {
+    info_until_then(url, stop, false)
+}
+
+/// [`info_until`] for a window: a file in strips too (#2592), whose strips
+/// [`read_bands_counted_blocking`] reads as tiles.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn window_info_until(url: &str, stop: &std::sync::atomic::AtomicBool) -> Result<Arc<Info>, String> {
+    info_until_then(url, stop, true)
+}
+
+/// [`info_until`], a file in strips too when `strips`.
+#[cfg(not(target_arch = "wasm32"))]
+fn info_until_then(url: &str, stop: &std::sync::atomic::AtomicBool, strips: bool) -> Result<Arc<Info>, String> {
     let (file, look) = split(url);
+    ask_again_if_dropped(file);
     let crs = look.crs.clone();
     let key = info_key(file, crs.as_deref());
     let (tx, rx) = std::sync::mpsc::channel();
-    with_info_crs(file, key, crs, Box::new(move |r| tx.send(r).unwrap_or_default()));
+    let then: Box<dyn FnOnce(Result<Arc<Info>, String>) + Send> = Box::new(move |r| tx.send(r).unwrap_or_default());
+    // A data cube's file in strips is drawn in place too ([`drawn`]).
+    with_drawn_info_crs(file, key, crs, strips || look.cube, then);
     wait_until(&rx, Duration::from_secs(120), stop).map_err(|stopped| stopped_or(stopped, file, "no answer in two minutes"))?
 }
 
@@ -1797,13 +1991,34 @@ pub fn read_bands_counted_blocking(
     wait: Duration,
     stop: &std::sync::atomic::AtomicBool,
 ) -> Result<Vec<(Vec<f32>, u64, u64)>, String> {
+    read_bands_stepped_blocking(info, url, level, bands, cols, rows, 1, wait, stop)
+}
+
+/// [`read_bands_counted_blocking`] taking every `step`-th column and row of the window, in a
+/// window of `⌈w / step⌉ × ⌈h / step⌉` values: each is the cell in the middle of its block of
+/// `step × step` (nearest), or the last inside the file of a block the file's edge cuts. Only a
+/// file in strips reads fewer bytes for it, the strips of the rows taken (#2592); a tiled file's
+/// tiles are read whole, as its overviews are what make it cheap.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn read_bands_stepped_blocking(
+    info: &Arc<Info>,
+    url: &str,
+    level: usize,
+    bands: &[usize],
+    cols: (u32, u32),
+    rows: (u32, u32),
+    step: u32,
+    wait: Duration,
+    stop: &std::sync::atomic::AtomicBool,
+) -> Result<Vec<(Vec<f32>, u64, u64)>, String> {
     let url = split(url).0.to_string();
     let l = info.layout.levels.get(level).ok_or("no such overview")?;
     if bands.iter().any(|b| *b >= info.layout.bands.max(1)) {
         return Err(format!("the file has {} band(s)", info.layout.bands));
     }
+    let step = step.max(1);
     // The window's size checked before its values are allocated: a caller's window, not the file.
-    let (w, h) = (cols.1.saturating_sub(cols.0) as usize, rows.1.saturating_sub(rows.0) as usize);
+    let (w, h) = (cols.1.saturating_sub(cols.0).div_ceil(step) as usize, rows.1.saturating_sub(rows.0).div_ceil(step) as usize);
     let n = (w as u64).saturating_mul(h as u64);
     if n > MAX_VALUES_READ {
         return Err(format!("a window of {w} × {h} values; one read takes {MAX_VALUES_READ} at most"));
@@ -1817,6 +2032,12 @@ pub fn read_bands_counted_blocking(
         .map(|_| rustgis_data::raster::filled(w, h, f32::NAN).map(|v| (v, 0u64, 0u64)).map_err(|e| e.to_string()))
         .collect::<Result<Vec<_>, String>>()?;
     if x1 <= x0 || y1 <= y0 {
+        return Ok(outs);
+    }
+    let nodata = info.layout.nodata.map(|v| v as f32);
+    let window = Window { x: (x0, x1), y: (y0, y1), from: (cols.0, rows.0), w, step, off: (step - 1) / 2, nodata };
+    if info.layout.strips {
+        read_strips(info, &url, level, bands, &window, &mut outs, wait, stop)?;
         return Ok(outs);
     }
     let (tw, th, across) = (l.tile_width.max(1), l.tile_height.max(1), l.across().max(1));
@@ -1840,35 +2061,549 @@ pub fn read_bands_counted_blocking(
         format!("tiles not read in {} s", wait.as_secs())
     };
     let picked = wait_until(&rx, wait, stop).map_err(|stopped| stopped_or(stopped, &url, &late))??;
-    let nodata = info.layout.nodata.map(|v| v as f32);
     for (&t, p) in tiles.iter().zip(&picked) {
-        let (tx0, ty0) = ((t % across).saturating_mul(tw), (t / across).saturating_mul(th));
-        for ((chunk, b), (out, rounded, overflowed)) in p.iter().zip(outs.iter_mut()) {
-            let Some(values) = chunk.get(*b) else { continue };
-            for py in ty0.max(y0)..ty0.saturating_add(th).min(y1) {
-                for px in tx0.max(x0)..tx0.saturating_add(tw).min(x1) {
-                    let i = (py - ty0) as usize * tw as usize + (px - tx0) as usize;
-                    let Some(&v) = values.get(i) else { continue };
-                    // A marked value past `f32`'s range is infinite: left out as no value, and
-                    // counted apart from those rounded. No-data isn't marked.
-                    if chunk.rounded_at(*b, i) {
-                        if v.is_infinite() { *overflowed += 1 } else { *rounded += 1 }
-                    }
-                    if v.is_finite()
-                        && Some(v) != nodata
-                        && let Some(slot) = out.get_mut((py - rows.0) as usize * w + (px - cols.0) as usize)
-                    {
-                        *slot = v;
-                    }
-                }
-            }
+        let at = ((t % across).saturating_mul(tw), (t / across).saturating_mul(th), tw, th);
+        for ((chunk, b), out) in p.iter().zip(outs.iter_mut()) {
+            window.copy(chunk, *b, at, out);
         }
     }
     Ok(outs)
 }
 
+/// Where a read's values go: the window's part inside the file (columns `x`, rows `y` of the
+/// level's grid), its first column and row (`from`), its width (in values), the cells it steps
+/// by and where in a step's block it takes one (`off`), and the value that means none.
+#[cfg(not(target_arch = "wasm32"))]
+struct Window {
+    x: (u32, u32),
+    y: (u32, u32),
+    from: (u32, u32),
+    w: usize,
+    step: u32,
+    off: u32,
+    nodata: Option<f32>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Window {
+    /// The cell of the level's grid the window's value `i` takes along one axis: `from + i × step
+    /// + off`, or the last inside the file (before `end`) when the file's edge cuts its block.
+    fn cell(&self, from: u32, end: u32, i: u32) -> u32 {
+        from.saturating_add(i.saturating_mul(self.step)).saturating_add(self.off).min(end.saturating_sub(1))
+    }
+
+    /// The window's values along one axis whose cells ([`Window::cell`]) lie in `lo..hi`.
+    fn picks(&self, from: u32, end: u32, lo: u32, hi: u32) -> std::ops::Range<u32> {
+        let start = from.saturating_add(self.off);
+        let first = lo.saturating_sub(start).div_ceil(self.step);
+        let last = if hi >= end { end.saturating_sub(from).div_ceil(self.step) } else { hi.saturating_sub(start).div_ceil(self.step) };
+        first..last.max(first)
+    }
+
+    /// Copies band `b` of a decoded chunk into `out` (values, rounded, overflowed): the chunk is a
+    /// tile `tw × th` whose first cell is (`tx0`, `ty0`), and only its cells the window takes go.
+    fn copy(&self, chunk: &cog::Tile, b: usize, (tx0, ty0, tw, th): (u32, u32, u32, u32), out: &mut (Vec<f32>, u64, u64)) {
+        let Some(values) = chunk.get(b) else { return };
+        let (out, rounded, overflowed) = out;
+        let columns = self.picks(self.from.0, self.x.1, tx0.max(self.x.0), tx0.saturating_add(tw).min(self.x.1));
+        for j in self.picks(self.from.1, self.y.1, ty0.max(self.y.0), ty0.saturating_add(th).min(self.y.1)) {
+            let py = self.cell(self.from.1, self.y.1, j);
+            for k in columns.clone() {
+                let px = self.cell(self.from.0, self.x.1, k);
+                let i = (py - ty0) as usize * tw as usize + (px - tx0) as usize;
+                let Some(&v) = values.get(i) else { continue };
+                // A marked value past `f32`'s range is infinite: left out as no value, and
+                // counted apart from those rounded. No-data isn't marked.
+                if chunk.rounded_at(b, i) {
+                    if v.is_infinite() { *overflowed += 1 } else { *rounded += 1 }
+                }
+                if v.is_finite()
+                    && Some(v) != self.nodata
+                    && let Some(slot) = out.get_mut(j as usize * self.w + k as usize)
+                {
+                    *slot = v;
+                }
+            }
+        }
+    }
+}
+
+/// The most bytes one request of a window of a file in strips asks for (#2592): strips that
+/// follow one another in the file are read together up to this (a strip larger is read alone).
+#[cfg(not(target_arch = "wasm32"))]
+const STRIP_RUN_BYTES: u64 = 4 << 20;
+
+/// Strips this close in the file are read in one request, with the bytes between them: those a
+/// window that steps over strips (`cellSize`) leaves out, when a request costs about as much as
+/// reading them from a slow server (#2592).
+#[cfg(not(target_arch = "wasm32"))]
+const STRIP_GAP_BYTES: u64 = 256 << 10;
+
+/// The requests of a window of a file in strips under way at once.
+#[cfg(not(target_arch = "wasm32"))]
+const STRIP_RUNS_AT_ONCE: usize = 8;
+
+/// The chunks of `chunks` (in the order of the file's index) split into runs whose bytes follow
+/// one another in the file, or with at most `gap` bytes between two, of at most `max` bytes each
+/// (gaps counted) unless a chunk alone is larger: each run (a range of places in `chunks`) is one
+/// request. A chunk without bytes is in no run (no data).
+#[cfg(not(target_arch = "wasm32"))]
+fn strip_runs(l: &Level, chunks: &[u32], max: u64, gap: u64) -> Vec<std::ops::Range<usize>> {
+    let place = |c: u32| Some((*l.offsets.get(c as usize)?, *l.counts.get(c as usize)?));
+    let mut runs: Vec<std::ops::Range<usize>> = Vec::new();
+    let mut end = None::<(u64, u64)>;
+    for (k, &c) in chunks.iter().enumerate() {
+        let Some((at, len)) = place(c).filter(|p| p.1 > 0) else { continue };
+        match (runs.last_mut(), end) {
+            (Some(run), Some((first, next))) if run.end == k && at >= next && at - next <= gap && at.saturating_add(len) - first <= max => {
+                run.end = k + 1;
+                end = Some((first, at.saturating_add(len)));
+            }
+            _ => {
+                runs.push(k..k + 1);
+                end = Some((at, at.saturating_add(len)));
+            }
+        }
+    }
+    runs
+}
+
+/// [`read_bands_stepped_blocking`] for a file in strips (#2592): the strips of the rows the window
+/// takes, those that follow one another in the file (or lie within [`STRIP_GAP_BYTES`]) read in
+/// requests of up to [`STRIP_RUN_BYTES`],
+/// [`STRIP_RUNS_AT_ONCE`] under way at once, and each strip, decoded, is copied out to the
+/// window's columns. The strips aren't kept in the tile cache: no map tile draws them. The
+/// [`MAX_VALUE_TILES`] bound counts the requests, not the strips.
+#[cfg(not(target_arch = "wasm32"))]
+fn read_strips(
+    info: &Arc<Info>,
+    url: &str,
+    level: usize,
+    bands: &[usize],
+    window: &Window,
+    outs: &mut [(Vec<f32>, u64, u64)],
+    wait: Duration,
+    stop: &std::sync::atomic::AtomicBool,
+) -> Result<(), String> {
+    let l = info.layout.levels.get(level).ok_or("no such overview")?;
+    let th = l.tile_height.max(1);
+    // Each chunk the window takes, with the bands it holds: (place in `outs`, place in the chunk).
+    let mut wanted: BTreeMap<u32, Vec<(usize, usize)>> = BTreeMap::new();
+    let (from, end) = (window.from.1, window.y.1);
+    let mut strips: Vec<u32> = window.picks(from, end, window.y.0, end).map(|j| window.cell(from, end, j) / th).collect();
+    strips.dedup();
+    for strip in strips {
+        for (i, &b) in bands.iter().enumerate() {
+            let (c, at) = info.layout.chunk(l, strip, b).ok_or_else(|| format!("no band {} in strip {strip}", b + 1))?;
+            wanted.entry(c).or_default().push((i, at));
+        }
+    }
+    let chunks: Vec<u32> = wanted.keys().copied().collect();
+    let runs = strip_runs(l, &chunks, STRIP_RUN_BYTES, STRIP_GAP_BYTES);
+    if runs.len() > MAX_VALUE_TILES {
+        return Err(format!("{} reads of the file's strips for one read; at most {MAX_VALUE_TILES}: take a smaller area", runs.len()));
+    }
+    let ceiling = info.reach.min(crate::cache::ceiling_for(url));
+    let end = Instant::now() + wait;
+    let late = format!("strips not read in {} s", wait.as_secs());
+    let (tx, rx) = std::sync::mpsc::channel::<(usize, Result<Vec<u8>, String>)>();
+    // A run's chunks, and where its bytes start and end in the file (`strip_runs` saw them all).
+    let place = |c: u32| (l.offsets.get(c as usize).copied().unwrap_or(0), l.counts.get(c as usize).copied().unwrap_or(0));
+    let span = |k: usize| {
+        let run = runs.get(k).and_then(|r| chunks.get(r.clone())).unwrap_or_default();
+        let (first, last) = (place(run.first().copied().unwrap_or(0)).0, run.last().map_or(0, |&c| place(c).0.saturating_add(place(c).1)));
+        (run, first, last)
+    };
+    let (mut next, mut again, mut in_flight, mut dropped) = (0, Vec::new(), 0, 0);
+    loop {
+        while in_flight < STRIP_RUNS_AT_ONCE {
+            let k = match again.pop() {
+                Some(k) => k,
+                None if next < runs.len() => {
+                    next += 1;
+                    next - 1
+                }
+                None => break,
+            };
+            if stop.load(std::sync::atomic::Ordering::Relaxed) {
+                return Err(message_with_address(url, STOPPED));
+            }
+            crate::cache::check_still(&crate::cache::current_still())?;
+            crate::logins::check(url).map_err(str::to_string)?;
+            if ceiling > crate::cache::ceiling_for(url) {
+                return Err(REACH_CHANGED.into());
+            }
+            let (run, at, until) = span(k);
+            // Bytes at offset 0 would be the file's header: a broken index, said.
+            if at == 0 {
+                return Err(format!("strip {} of level {level} has bytes but no offset", run.first().copied().unwrap_or(0)));
+            }
+            let tx = tx.clone();
+            read(url, at, until - at, ceiling, Box::new(move |r| tx.send((k, r)).unwrap_or_default()));
+            in_flight += 1;
+        }
+        if in_flight == 0 {
+            return Ok(());
+        }
+        let left = end.saturating_duration_since(Instant::now());
+        let (k, r) = wait_until(&rx, left, stop).map_err(|stopped| stopped_or(stopped, url, &late))?;
+        in_flight -= 1;
+        // The address may reach less than when its strips were asked for: not used (#2592).
+        if ceiling > crate::cache::ceiling_for(url) {
+            return Err(REACH_CHANGED.into());
+        }
+        let bytes = match r {
+            // Dropped by the fetch queue (other reads filled it): asked for again, a delay, until
+            // the drops pass `drops_allowed`.
+            Err(e) if e == crate::cache::DROPPED => {
+                dropped += 1;
+                if dropped > drops_allowed(runs.len()) {
+                    return Err(format!("the fetch queue dropped its strips {dropped} times (other reads filled it): busy"));
+                }
+                again.push(k);
+                continue;
+            }
+            Err(e) => return Err(e),
+            Ok(b) => b,
+        };
+        let (run, start, _) = span(k);
+        for &c in run {
+            if stop.load(std::sync::atomic::Ordering::Relaxed) {
+                return Err(message_with_address(url, STOPPED));
+            }
+            let (at, len) = place(c);
+            let at = (at - start) as usize;
+            let own = bytes.get(at..at.saturating_add(len as usize)).ok_or_else(|| format!("strip {c} of level {level} cut short"))?;
+            let tile = cog::decode_tile_counted(&info.header, &info.layout, level, c, own.to_vec()).map_err(|e| e.to_string())?;
+            let strip = c % l.tiles().max(1);
+            for &(i, b) in wanted.get(&c).into_iter().flatten() {
+                if let Some(out) = outs.get_mut(i) {
+                    window.copy(&tile, b, (0, strip.saturating_mul(th), l.tile_width.max(1), th), out);
+                }
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    /// Serves `file` by range to the reads of this test, counting the bytes and requests served;
+    /// the first `drops` requests from `from` on are dropped by the fetch queue.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn serve_strips(file: Arc<Vec<u8>>, from: Arc<AtomicU64>, drops: u64) -> (Arc<AtomicU64>, Arc<AtomicU64>) {
+        let (bytes, asked) = (Arc::new(AtomicU64::new(0)), Arc::new(AtomicU64::new(0)));
+        let (counted, requests, dropped) = (bytes.clone(), asked.clone(), AtomicU64::new(0));
+        crate::cache::set_fetcher(move |url, done| {
+            let (a, b) = crate::cache::split_range(&url).1.unwrap();
+            requests.fetch_add(1, Ordering::SeqCst);
+            if a >= from.load(Ordering::SeqCst) && dropped.fetch_add(1, Ordering::SeqCst) < drops {
+                done(Err(crate::cache::DROPPED.into()));
+                return;
+            }
+            let range = file.get(a as usize..((b + 1) as usize).min(file.len())).unwrap_or_default().to_vec();
+            counted.fetch_add(range.len() as u64, Ordering::SeqCst);
+            done(Ok(range));
+        });
+        (bytes, asked)
+    }
+
+    /// A window of a GeoTIFF in strips (#2592) is read by range, only its rows' strips, those that
+    /// follow one another in one request; the map doesn't draw the file in place (it is read whole
+    /// for that, as before).
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn a_window_of_a_geotiff_in_strips_reads_its_rows_by_range() {
+        let _turn = crate::cache::turn();
+        let file = Arc::new(cog::example_strips(300, 200, 2));
+        let from = Arc::new(AtomicU64::new(u64::MAX));
+        let (bytes, asked) = serve_strips(file.clone(), from, 0);
+        let url = "https://strips-cog.invalid/scene.tif";
+        let never = std::sync::atomic::AtomicBool::new(false);
+        let e = super::info_until(url, &never).err().unwrap_or_default();
+        assert_eq!(e, format!("{NOT_COG}: a GeoTIFF in strips is read whole"));
+        assert_eq!(super::probe_blocking(url), Ok(false), "drawn from the file read whole");
+        let info = super::window_info_until(url, &never).unwrap();
+        assert!(info.layout.strips && info.layout.levels[0].tiles() == 100, "a strip a tile");
+        assert!(super::info(url).is_err_and(|e| e.contains(NOT_COG)) && super::info_landed(url).is_none(), "not drawn in place");
+        let (header, headers) = (bytes.load(Ordering::SeqCst), asked.load(Ordering::SeqCst));
+        // Columns 40–89 and rows 51–100: the 26 strips of rows 50–101.
+        let values = super::read_values_blocking(&info, url, 0, 0, (40, 90), (51, 101)).unwrap();
+        assert_eq!(values.len(), 50 * 50);
+        for (i, v) in values.iter().enumerate() {
+            let (x, y) = (40 + i as i32 % 50, 51 + i as i32 / 50);
+            assert_eq!(*v, (7 * x - 3 * y) as f32, "cell ({x}, {y})");
+        }
+        let full = &info.layout.levels[0];
+        let strips: u64 = full.counts[25..51].iter().sum();
+        assert_eq!(bytes.load(Ordering::SeqCst) - header, strips, "only the window's strips are read");
+        assert_eq!(asked.load(Ordering::SeqCst) - headers, 1, "in one request");
+        assert!(strips < file.len() as u64 / 3);
+        crate::cache::clear_fetcher();
+        super::forget_file(url);
+    }
+
+    /// A window of more strips than the tiles one read takes ([`super::MAX_VALUE_TILES`]) is read
+    /// in a few requests, one the fetch queue dropped asked for again; strips that don't follow
+    /// one another, or past [`super::STRIP_RUN_BYTES`], are runs of their own, and empty ones
+    /// none.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn the_strips_of_a_window_are_read_in_a_few_requests() {
+        let _turn = crate::cache::turn();
+        let file = Arc::new(cog::example_strips(4, 5000, 1));
+        let from = Arc::new(AtomicU64::new(u64::MAX));
+        let (_, asked) = serve_strips(file, from.clone(), 1);
+        let url = "https://strips-cog.invalid/rows.tif";
+        let info = super::window_info_until(url, &std::sync::atomic::AtomicBool::new(false)).unwrap();
+        let l = &info.layout.levels[0];
+        assert_eq!(l.tiles(), 5000);
+        from.store(l.offsets[0], Ordering::SeqCst);
+        let headers = asked.load(Ordering::SeqCst);
+        let values = super::read_values_blocking(&info, url, 0, 0, (1, 3), (0, 5000)).unwrap();
+        for (i, v) in values.iter().enumerate() {
+            let (x, y) = (1 + i as i32 % 2, i as i32 / 2);
+            assert_eq!(*v, (7 * x - 3 * y) as f32, "cell ({x}, {y})");
+        }
+        assert_eq!(asked.load(Ordering::SeqCst) - headers, 2, "one request, dropped once and asked again");
+        crate::cache::clear_fetcher();
+        super::forget_file(url);
+        // Strips 0–1 follow one another, 2 is empty, 3 lies apart, 4–6 pass 12 bytes together.
+        let mut l = l.clone();
+        (l.offsets, l.counts) = (vec![100, 104, 0, 200, 300, 306, 312], vec![4, 4, 0, 6, 6, 6, 6]);
+        assert_eq!(super::strip_runs(&l, &[0, 1, 2, 3, 4, 5, 6], 12, 0), vec![0..2, 3..4, 4..6, 6..7]);
+        assert_eq!(super::strip_runs(&l, &[3], 2, 0), vec![0..1], "a strip larger than a run is read alone");
+        // Strip 3 lies 92 bytes past 1, and 4 lies 94 past 3: a gap of 92 joins the first two, 94
+        // all; an empty strip still ends a run.
+        assert_eq!(super::strip_runs(&l, &[0, 1, 3, 4], 1000, 91), vec![0..2, 2..3, 3..4]);
+        assert_eq!(super::strip_runs(&l, &[0, 1, 3, 4], 1000, 92), vec![0..3, 3..4]);
+        assert_eq!(super::strip_runs(&l, &[0, 1, 2, 3, 4, 5, 6], 1000, 94), vec![0..2, 3..7]);
+    }
+
+    /// A window read stepping over the file's cells takes the cell in the middle of each block, or
+    /// the last in the file of a block its edge cuts: a file in strips only the strips of those
+    /// rows, those close together in one request; a tiled file's tiles whole, the same cells.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn a_stepped_window_takes_a_cell_a_block() {
+        let _turn = crate::cache::turn();
+        let never = std::sync::atomic::AtomicBool::new(false);
+        let file = Arc::new(cog::example_strips(300, 200, 1));
+        let (bytes, asked) = serve_strips(file, Arc::new(AtomicU64::new(u64::MAX)), 0);
+        let url = "https://strips-cog.invalid/stepped.tif";
+        let info = super::window_info_until(url, &never).unwrap();
+        let (header, headers) = (bytes.load(Ordering::SeqCst), asked.load(Ordering::SeqCst));
+        // Columns 10–49 and rows 20–60 in blocks of 4: 10 × 11 values, the last row's block cut
+        // to its first cell (row 60), the others taking their second (11, 15…; 21, 25…).
+        let wait = Duration::from_secs(120);
+        let mut read = super::read_bands_stepped_blocking(&info, url, 0, &[0], (10, 50), (20, 61), 4, wait, &never).unwrap();
+        let values = read.pop().unwrap().0;
+        assert_eq!(values.len(), 10 * 11);
+        for (k, v) in values.iter().enumerate() {
+            let (x, y) = (11 + 4 * (k as i32 % 10), (21 + 4 * (k as i32 / 10)).min(60));
+            assert_eq!(*v, (7 * x - 3 * y) as f32, "value {k}: cell ({x}, {y})");
+        }
+        let l = &info.layout.levels[0];
+        let span = l.offsets[60] + l.counts[60] - l.offsets[21];
+        assert_eq!(bytes.load(Ordering::SeqCst) - header, span, "strips 21 to 60, the gaps between them read too");
+        assert_eq!(asked.load(Ordering::SeqCst) - headers, 1, "in one request");
+        super::forget_file(url);
+        let tiled = Arc::new(cog::example(512, 128));
+        serve_strips(tiled, Arc::new(AtomicU64::new(u64::MAX)), 0);
+        let url = "https://tiled-cog.invalid/stepped.tif";
+        let info = super::info_until(url, &never).unwrap();
+        let full = super::read_values_blocking(&info, url, 0, 0, (3, 300), (5, 250)).unwrap();
+        let mut read = super::read_bands_stepped_blocking(&info, url, 0, &[0], (3, 300), (5, 250), 5, wait, &never).unwrap();
+        let stepped = read.pop().unwrap().0;
+        assert_eq!(stepped.len(), 60 * 49);
+        for (k, v) in stepped.iter().enumerate() {
+            let (x, y) = ((2 + 5 * (k % 60)).min(296), (2 + 5 * (k / 60)).min(244));
+            assert_eq!(v.to_bits(), full[y * 297 + x].to_bits(), "value {k}");
+        }
+        crate::cache::clear_fetcher();
+        super::forget_file(url);
+    }
+
+    /// A data cube's GeoTIFF in strips (#2592) is drawn in place: a map tile from the strips of
+    /// its rows, read by range and kept, its stretch from strips spread down the image. Any other
+    /// address of it is refused, as a file the map reads whole.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn a_data_cubes_geotiff_in_strips_is_drawn_from_its_strips() {
+        let _turn = crate::cache::turn();
+        let file = Arc::new(cog::example_strips(300, 200, 1));
+        let (bytes, _) = serve_strips(file.clone(), Arc::new(AtomicU64::new(u64::MAX)), 0);
+        let url = "https://strips-cog.invalid/cube.tif";
+        let cube = format!("{url}#cube=1");
+        assert_eq!(super::probe_blocking(url), Ok(false), "a single file is read whole");
+        assert_eq!(super::probe_blocking(&cube), Ok(true), "a cube's is drawn in place");
+        // Map tile 6/33/23 (5.6° to 11.3° E, 41° to 45.1° N) over the file's south-west.
+        let tile = |address: &str| {
+            let (tx, rx) = std::sync::mpsc::channel();
+            super::fetch(&format!("cog:6/33/23@{address}"), Box::new(move |r| tx.send(r).unwrap_or_default()));
+            rx.recv_timeout(Duration::from_secs(20)).unwrap()
+        };
+        assert!(tile(url).is_err_and(|e| e.contains(NOT_COG)), "not drawn as a single file");
+        let before = bytes.load(Ordering::SeqCst);
+        assert!(!tile(&cube).unwrap().is_empty(), "drawn");
+        let read = bytes.load(Ordering::SeqCst) - before;
+        assert!(read > 0 && read < file.len() as u64 * 2 / 3, "{read} bytes of {}", file.len());
+        let kept = bytes.load(Ordering::SeqCst);
+        assert!(!tile(&cube).unwrap().is_empty());
+        assert_eq!(bytes.load(Ordering::SeqCst), kept, "drawn again from the strips kept");
+        // The values run from −597 to 2093: not the type's full range.
+        let info = super::info(&cube).unwrap().unwrap();
+        let stretch = info.stretch.lock().unwrap().values().next().cloned().unwrap();
+        assert!(stretch[0].0 > -1000.0 && stretch[0].1 < 2200.0, "{stretch:?}");
+        crate::cache::clear_fetcher();
+        super::forget_file(url);
+    }
+
+    /// A data cube's scene in strips in UTM, its rows at an angle to the map's, drawn by a map tile
+    /// far coarser than its cells (#2592): the tile takes one strip in so many, not a strip a
+    /// pixel, so it stays within the strips a map tile reads.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn a_map_tile_far_coarser_than_a_scene_in_strips_takes_one_strip_in_so_many() {
+        let _turn = crate::cache::turn();
+        // 2,000 × 2,000 cells of 30 m, a row a strip: 60 km a side.
+        let file = Arc::new(cog::example_strips_utm(2000, 2000, 1));
+        serve_strips(file, Arc::new(AtomicU64::new(u64::MAX)), 0);
+        let cube = "https://strips-cog.invalid/utm.tif#cube=1";
+        let info = super::window_info_until(cube, &std::sync::atomic::AtomicBool::new(false)).unwrap();
+        // The zoom-7 map tile (about 300 km a side, 39 rows a pixel) holding the scene's middle.
+        let [w, s, e, n] = info.bounds;
+        let (lon, lat) = ((w + e) / 2.0, ((s + n) / 2.0).to_radians());
+        let x = ((lon + 180.0) / 360.0 * 128.0) as u32;
+        let y = ((1.0 - (lat.tan() + 1.0 / lat.cos()).ln() / std::f64::consts::PI) / 2.0 * 128.0) as u32;
+        let (tx, rx) = std::sync::mpsc::channel();
+        super::fetch(&format!("cog:7/{x}/{y}@{cube}"), Box::new(move |r| tx.send(r).unwrap_or_default()));
+        let drawn = rx.recv_timeout(Duration::from_secs(60)).unwrap();
+        assert!(drawn.as_ref().is_ok_and(|t| !t.is_empty()), "drawn at zoom 7 ({x}, {y}): {:?}", drawn.err());
+        crate::cache::clear_fetcher();
+        super::forget_file(cube);
+    }
+
+    /// The stretch of a data cube's file in wide, tall strips (#2592) reads only as many strips as
+    /// half the tiles' budget holds, the bound a map tile's strips keep, not 16 whatever their size.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn the_stretch_of_large_strips_reads_what_half_the_budget_holds() {
+        let _turn = crate::cache::turn();
+        // 16 strips of 2,560 × 1,024 cells: 2.6 million values each, 42 million in all.
+        let file = Arc::new(cog::example_strips(2560, 16 * 1024, 1024));
+        let (_, asked) = serve_strips(file, Arc::new(AtomicU64::new(u64::MAX)), 0);
+        let cube = "https://strips-cog.invalid/wide.tif#cube=1";
+        let info = super::window_info_until(cube, &std::sync::atomic::AtomicBool::new(false)).unwrap();
+        let before = asked.load(Ordering::SeqCst);
+        let (tx, rx) = std::sync::mpsc::channel();
+        super::with_stretch(info, split(cube).0.into(), Look::default(), Box::new(move |r| tx.send(r).unwrap_or_default()));
+        assert!(rx.recv_timeout(Duration::from_secs(120)).unwrap().is_ok());
+        let (read, fit) = (asked.load(Ordering::SeqCst) - before, BUDGET / 2 / (2560 * 1024));
+        assert!(read as usize <= fit, "{read} strips read for the stretch; half the budget holds {fit}");
+        crate::cache::clear_fetcher();
+        super::forget_file(cube);
+    }
+
+    /// A data cube's file in strips whose bands are stored apart (planar) is bounded by every band
+    /// it reads, not one: its stretch reads no more strips of its three than half the tiles'
+    /// budget holds, and a map tile whose strips of the three pass it is refused (#2592).
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn the_bounds_of_a_planar_file_in_strips_count_every_band_read() {
+        let _turn = crate::cache::turn();
+        // 4,096 × 4,096 signed bytes in three planes, strips of 256 rows: 16 a band, 1 million
+        // values each.
+        let example = cog::Example {
+            size: 4096,
+            tile: 256,
+            bands: 3,
+            planar: true,
+            photometric: 2,
+            int8: true,
+            strips: true,
+            ..cog::Example::default()
+        };
+        let file = Arc::new(cog::example_with(&example));
+        let (_, asked) = serve_strips(file, Arc::new(AtomicU64::new(u64::MAX)), 0);
+        let cube = "https://strips-cog.invalid/planar.tif#cube=1";
+        let info = super::window_info_until(cube, &std::sync::atomic::AtomicBool::new(false)).unwrap();
+        assert!(info.layout.strips && info.layout.planar && info.layout.levels[0].tiles() == 16);
+        let before = asked.load(Ordering::SeqCst);
+        let (tx, rx) = std::sync::mpsc::channel();
+        super::with_stretch(info.clone(), split(cube).0.into(), Look::default(), Box::new(move |r| tx.send(r).unwrap_or_default()));
+        assert!(rx.recv_timeout(Duration::from_secs(120)).unwrap().is_ok());
+        let read = (asked.load(Ordering::SeqCst) - before) as usize * 4096 * 256;
+        assert!(read <= BUDGET / 2, "the stretch read {read} values; half the budget is {}", BUDGET / 2);
+        // The zoom-6 map tile over the whole image: its 16 strips of three bands, 50 million values.
+        let [w, s, e, n] = info.bounds;
+        let (lon, lat) = ((w + e) / 2.0, ((s + n) / 2.0).to_radians());
+        let x = ((lon + 180.0) / 360.0 * 64.0) as u32;
+        let y = ((1.0 - (lat.tan() + 1.0 / lat.cos()).ln() / std::f64::consts::PI) / 2.0 * 64.0) as u32;
+        let (tx, rx) = std::sync::mpsc::channel();
+        super::fetch(&format!("cog:6/{x}/{y}@{cube}"), Box::new(move |r| tx.send(r).unwrap_or_default()));
+        let drawn = rx.recv_timeout(Duration::from_secs(120)).unwrap();
+        assert!(drawn.as_ref().is_err_and(|e| e.contains("too wide to draw in place")), "{:?}", drawn.map(|t| t.len()));
+        crate::cache::clear_fetcher();
+        super::forget_file(cube);
+    }
+
+    /// A row's block (`locate`, #2592): its middle row, within the file, a block as large as a
+    /// malformed file's height allows included.
+    #[test]
+    fn a_rows_block_is_its_middle_row_within_the_file() {
+        assert_eq!((super::block_row(7, 1, 10), super::block_row(7, 4, 10), super::block_row(9, 4, 10)), (7, 6, 9));
+        // The block from 3,000,000,000: its middle (4,500,000,000) is past `u32`, so the file's last row.
+        assert_eq!(super::block_row(u32::MAX - 1, 3_000_000_000, u32::MAX), u32::MAX - 1);
+    }
+
+    /// A read of strips stopped before it starts asks for none, and one whose address may reach
+    /// less once its strips are under way fails with [`super::REACH_CHANGED`], as a tile does.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn a_read_of_strips_stops_and_keeps_to_its_reach() {
+        let _turn = crate::cache::turn();
+        let file = Arc::new(cog::example_strips(300, 200, 2));
+        let held = Arc::new(Mutex::new(Vec::<(String, Done)>::new()));
+        let (hold, (asked, came)) = (held.clone(), std::sync::mpsc::channel());
+        crate::cache::set_fetcher(move |url, done| {
+            hold.lock().unwrap().push((url, done));
+            asked.send(()).unwrap_or_default();
+        });
+        let drain = || {
+            let pending = std::mem::take(&mut *held.lock().unwrap());
+            for (url, done) in pending {
+                let (a, b) = crate::cache::split_range(&url).1.unwrap();
+                done(Ok(file[a as usize..((b + 1) as usize).min(file.len())].to_vec()));
+            }
+        };
+        let url = "https://strips-reach.example/scene.tif";
+        let (tx, rx) = std::sync::mpsc::channel();
+        with_any_info(url, Box::new(move |r| tx.send(r).unwrap()));
+        let info = loop {
+            drain();
+            if let Ok(r) = rx.try_recv() {
+                break r.unwrap();
+            }
+        };
+        let stop = std::sync::atomic::AtomicBool::new(true);
+        let e = super::read_values_counted_blocking(&info, url, 0, 0, (0, 300), (0, 200), &stop).unwrap_err();
+        assert!(e.contains(STOPPED), "{e}");
+        assert!(held.lock().unwrap().is_empty(), "no strip asked for");
+        while came.try_recv().is_ok() {}
+        let reader = std::thread::Builder::new().spawn({
+            let info = info.clone();
+            move || super::read_values_blocking(&info, url, 0, 0, (0, 300), (0, 200))
+        });
+        let reader = reader.unwrap();
+        // The strips asked for, the address is restricted before they land.
+        came.recv().unwrap();
+        crate::cache::restrict_to_public(url);
+        drain();
+        assert_eq!(reader.join().unwrap().err().as_deref(), Some(super::REACH_CHANGED));
+        crate::cache::clear_fetcher();
+        forget_file(url);
+    }
+
     /// Two callers share cached bytes, but a joining callback never borrows the loader's
     /// lifetime. Both metadata-to-overview and tile-to-next-tile run the real range reader;
     /// a retired loader also leaves no successful header or raw tile for later callers.
@@ -2033,6 +2768,8 @@ mod tests {
             stretching: Mutex::default(),
             stretch_failed: Mutex::default(),
             alpha: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            revision: OnceLock::new(),
         });
         let own = super::Look::default();
         assert_eq!(info.palette(&own).map(<[[u8; 4]]>::len), Some(256));
@@ -2125,6 +2862,8 @@ mod tests {
             stretching: Mutex::default(),
             stretch_failed: Mutex::default(),
             alpha: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            revision: OnceLock::new(),
         });
         let asked = Arc::new(AtomicUsize::new(0));
         let a = asked.clone();
@@ -2250,7 +2989,21 @@ mod tests {
     /// Reads `file`'s layout as [`load`] and [`step`] do, a range at a time: the layout, how many
     /// reads past the first it took and the bytes held, or the reads made when it gave up.
     fn layout_by_ranges(file: &[u8]) -> Result<(Box<Layout>, usize, u64), usize> {
-        let part = |a: u64, len: u64| file.get(a as usize..file.len().min((a + len) as usize)).unwrap_or_default().to_vec();
+        layout_by_parts(&[(0, file)])
+    }
+
+    /// The same for a file that is only these parts, `(where it starts, its bytes)`: the rest is
+    /// a hole no read comes back from (a server asked past the file's end), without writing it.
+    /// Positions stay `u64`, as they are on wasm32.
+    fn layout_by_parts(parts: &[(u64, &[u8])]) -> Result<(Box<Layout>, usize, u64), usize> {
+        let part = |a: u64, len: u64| -> Vec<u8> {
+            let Some((at, bytes)) = parts.iter().find(|(at, bytes)| *at <= a && a.saturating_sub(*at) < bytes.len() as u64) else {
+                return Vec::new();
+            };
+            let from = usize::try_from(a.saturating_sub(*at)).unwrap_or(usize::MAX);
+            let to = usize::try_from(a.saturating_sub(*at).saturating_add(len)).unwrap_or(usize::MAX).min(bytes.len());
+            bytes.get(from..to).unwrap_or_default().to_vec()
+        };
         let mut have = Sparse::default().with(0, part(0, HEAD));
         let mut rounds = 0;
         loop {
@@ -2281,7 +3034,7 @@ mod tests {
         let entry = (0..n).map(|k| 10 + k * 12).find(|&e| bad[e..e + 2] == [0x80, 0xA4]).unwrap();
         bad[entry + 8..entry + 12].copy_from_slice(&(len + 1000).to_le_bytes());
         let (l, ..) = layout_by_ranges(&bad).expect("read");
-        let said: Vec<&String> = l.lost.iter().chain(l.described.iter().flat_map(|d| d.lost.iter())).collect();
+        let said: Vec<&str> = l.lost.texts().chain(l.described.iter().flat_map(|d| d.lost.texts())).collect();
         assert!(said.iter().any(|x| x.contains("band and class names and wavelengths are left out")), "{said:?}");
     }
 
@@ -2289,8 +3042,14 @@ mod tests {
     /// MapBiomas's: the tiles' byte counts and offsets right after the IFD, its georeferencing
     /// after them. The tiles themselves aren't there.
     fn big_index(side: u32) -> Vec<u8> {
+        index_at(side, 8)
+    }
+
+    /// [`big_index`] with its IFD, and what follows it, meant to sit from byte `ifd_at` of the
+    /// file: the vector is the 8-byte header, then those bytes, which a test places at `ifd_at`.
+    fn index_at(side: u32, ifd_at: u32) -> Vec<u8> {
         let n = side.div_ceil(256).pow(2);
-        let counts_at = 8 + 2 + 12 * 14 + 4;
+        let counts_at = ifd_at + 2 + 12 * 14 + 4;
         let offsets_at = counts_at + 4 * n;
         let scale_at = offsets_at + 4 * n;
         let (tie_at, keys_at) = (scale_at + 24, scale_at + 72);
@@ -2312,7 +3071,7 @@ mod tests {
             (34735, 3, 12, keys_at),
         ];
         let mut out = b"II*\0".to_vec();
-        out.extend(8u32.to_le_bytes());
+        out.extend(ifd_at.to_le_bytes());
         out.extend(14u16.to_le_bytes());
         for (tag, kind, count, value) in entries {
             out.extend(tag.to_le_bytes());
@@ -2350,6 +3109,57 @@ mod tests {
         assert_eq!(header_read(&near, cog::MAX_HEADER, cog::MAX_HEADER + 512, 8), Some(1000));
         assert_eq!(header_read(&near, cog::MAX_HEADER, cog::MAX_HEADER + 1001, 8), None, "more than is left");
         assert_eq!(header_read(&near.with(cog::MAX_HEADER, vec![0; 1000]), cog::MAX_HEADER + 1000, cog::MAX_HEADER + 1512, 9), None);
+    }
+
+    /// A tiled GeoTIFF written as OpenGeoHub's GEDTM30 layers are: the IFD and its tile index after
+    /// the image data, past 2 GiB. Only its header and that part exist here, the rest is a hole.
+    #[test]
+    fn a_header_past_2_gib_is_read_as_a_part_of_its_own() {
+        let at = 3u32 << 30;
+        let file = index_at(400 * 256, at);
+        let (layout, rounds, held) =
+            layout_by_parts(&[(0, &file[..8]), (u64::from(at), &file[8..])]).unwrap_or_else(|r| panic!("gave up after {r} reads"));
+        assert_eq!(layout.levels.len(), 1);
+        assert_eq!(layout.levels[0].offsets.len(), 160_000);
+        assert_eq!(layout.levels[0].width, 102_400);
+        // The IFD and its tile index, then nothing more: 4 reads after the first measured, well under the 12 allowed.
+        assert!(rounds <= 6, "{rounds} reads");
+        // Only what the header holds is read, not the 3 GiB before it.
+        assert!(held <= file.len() as u64, "{held} bytes held of a {}-byte header", file.len());
+        // The same layout where the IFD is at the start, for the same file.
+        let near = layout_by_ranges(&big_index(400 * 256)).expect("read");
+        assert_eq!(near.0.levels[0].offsets.len(), layout.levels[0].offsets.len());
+    }
+
+    /// Where a read starts doesn't limit it (a BigTIFF's offset, 340 GB), the bytes and the rounds
+    /// do; a position no range request can name is refused, not overflowed.
+    #[test]
+    fn a_far_part_is_bounded_and_never_overflows() {
+        let have = Sparse::default().with(0, vec![0; 64]);
+        let far = 340_229_032_000;
+        assert_eq!(header_read(&have, far, far + 512, 0), Some(STEP));
+        assert_eq!(header_read(&have, MAX_AT, MAX_AT + 512, 0), Some(STEP));
+        assert_eq!(header_read(&have, MAX_AT + 1, MAX_AT + 513, 0), None);
+        assert_eq!(header_read(&have, u64::MAX - 8, u64::MAX, 0), None);
+        assert_eq!(header_read(&have, far, far + 512, MAX_ROUNDS), None, "the rounds are still counted");
+        let full = Sparse::default().with(0, vec![0; usize::try_from(cog::MAX_HEADER).unwrap_or_default()]);
+        assert_eq!(header_read(&full, far, far + 512, 0), None, "so are the bytes held");
+        // A read stops where a part already read starts.
+        assert_eq!(header_read(&have.with(far + 1000, vec![0; 8]), far, far + 512, 0), Some(1000));
+    }
+
+    /// An IFD past the end of a file whose length is known is an error after one more read, not a
+    /// loop or a panic.
+    #[test]
+    fn an_offset_past_the_end_is_an_error() {
+        let file = index_at(256, 3 << 30);
+        let have = Sparse::default().with_len(8).with(0, file[..8].to_vec());
+        assert!(cog::layout(&have).is_err());
+        // A file whose length isn't known: the first read past it finds the end, then the same.
+        let have = Sparse::default().with(0, file[..8].to_vec());
+        let Ok(Parse::Need(a, _)) = cog::layout(&have) else { panic!("asked for the IFD") };
+        assert_eq!(a, 3 << 30);
+        assert!(cog::layout(&have.with_len(a)).is_err());
     }
 
     #[test]
@@ -2484,6 +3294,45 @@ mod tests {
         assert!(within(), "not armed again: {:?}", crate::cache::next_alarm());
         super::infos().lock().unwrap().remove(file);
     }
+
+    /// A file whose header's connection dropped each time (#2886) is asked for again when it is
+    /// asked for itself (a layer added again, an analysis), and not by the map's draws, which wait
+    /// as after any failure. Another failure waits for both.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn a_header_whose_connection_dropped_is_read_again_when_asked_for() {
+        let _turn = crate::cache::turn();
+        let _alarm = crate::cache::alarm_turn();
+        let asked = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let n = asked.clone();
+        crate::cache::set_fetcher(move |_, done| {
+            n.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            done(Ok(b"not a tiff".to_vec()));
+        });
+        let file = "https://dropped-cog.invalid/a.tif";
+        let fail = |why: &str| {
+            let state = super::State::Failed(format!("{file}: {why}"), Instant::now(), crate::cache::ceiling_for(file));
+            super::infos().lock().unwrap().insert(file.to_string(), state);
+        };
+        let count = || asked.load(std::sync::atomic::Ordering::SeqCst);
+        let dropped = crate::failure::with_drops("io: Peer disconnected", 5);
+        let (tx, rx) = std::sync::mpsc::channel();
+
+        fail(&dropped);
+        assert!(super::info(file).is_err_and(|e| e.contains(&dropped)) && count() == 0, "the map's draw asked again");
+        assert_eq!((super::probe_blocking(file), count()), (Ok(false), 1));
+        fail(&dropped);
+        assert!(super::info_blocking(file).is_err_and(|e| e.contains("not a GeoTIFF")) && count() == 2);
+        fail(&dropped);
+        super::probe(file, Box::new(move |r| tx.send(r).unwrap()));
+        assert_eq!((rx.recv().unwrap(), count()), (Ok(false), 3));
+
+        fail("http status: 503");
+        assert!(super::probe_blocking(file).is_err_and(|e| e.contains("503")) && count() == 3);
+        crate::cache::clear_fetcher();
+        super::infos().lock().unwrap().remove(file);
+    }
+
     #[test]
     fn public_restriction_rejects_an_in_flight_local_header_and_allows_retry() {
         let _turn = crate::cache::turn();
@@ -2619,6 +3468,8 @@ mod tests {
                 stretching: Mutex::default(),
                 stretch_failed: Mutex::default(),
                 alpha: None,
+                #[cfg(not(target_arch = "wasm32"))]
+                revision: OnceLock::new(),
             });
             let url = format!("https://sparse-pending.example/{reader:?}.tif");
             let key = (url.clone(), 0, 0);
@@ -2627,10 +3478,10 @@ mod tests {
                 .lock()
                 .unwrap()
                 .map
-                .insert(key.clone(), TileState::Loading(vec![Box::new(move |r| old_tx.send(r).unwrap())], Reach::Local));
+                .insert(key.clone(), TileState::Loading(vec![Box::new(move |r| old_tx.send(r).unwrap())], Reach::Local, 0));
             let (new_tx, new_rx) = std::sync::mpsc::channel();
             get_tile(info, url.clone(), 0, 0, Box::new(move |r| new_tx.send(r).unwrap()));
-            let Some(TileState::Loading(waiting, _)) = tiles().lock().unwrap().map.remove(&key) else {
+            let Some(TileState::Loading(waiting, ..)) = tiles().lock().unwrap().map.remove(&key) else {
                 panic!("the old loader must remain")
             };
             assert_eq!(waiting.len(), 2);
@@ -2727,5 +3578,90 @@ mod tests {
             }
             forget_file(&url);
         }
+    }
+
+    /// A GeoTIFF on this computer is read in place from its file, by its full path (#2761): its
+    /// header and overview, as a web address's are by range. Refused for a document that may reach
+    /// only public addresses; a path that isn't a full one to a `.tif` or `.tiff` isn't taken for
+    /// one, nor is a web address.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn a_local_geotiff_is_read_in_place_from_its_file() {
+        let _turn = crate::cache::turn();
+        let dir = std::env::temp_dir().join(format!("rustgis-cog-local-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("local.tif");
+        std::fs::write(&path, cog::example(512, 128)).unwrap();
+        let url = path.display().to_string();
+        assert!(is_local_file(&url));
+        let info = info_blocking(&url).unwrap();
+        let sizes: Vec<u32> = info.layout.levels.iter().map(|l| l.width).collect();
+        assert_eq!(sizes, vec![512, 256, 128]);
+        let overview = raster::overview_blocking(&url).unwrap();
+        assert_eq!((overview.width, overview.overview), (512, None), "small enough to hold its full image as the overview");
+        assert!(overview.rounded.is_empty(), "bytes round nothing");
+        // Int32 values past 16,777,216: the odd ones `f32` rounds are counted, as the whole-file
+        // reader counts them.
+        let wide = dir.join("wide.tif");
+        // 200 pixels a side in tiles of 128: the edge tiles' padding isn't counted.
+        std::fs::write(&wide, cog::example_with(&cog::Example { size: 200, tile: 128, wide: true, ..cog::Example::default() })).unwrap();
+        let read = raster::overview_blocking(&wide.display().to_string()).unwrap();
+        assert_eq!(read.rounded, vec![200 * 200 / 2]);
+        let (tx, rx) = std::sync::mpsc::channel();
+        load(url.clone(), None, crate::address::Reach::Public, Box::new(move |r: Result<Arc<Info>, String>| tx.send(r.err()).unwrap()));
+        let refused = rx.recv_timeout(Duration::from_secs(5)).unwrap().unwrap_or_default();
+        assert!(refused.contains("a file on this computer can't be read from here"), "{refused}");
+        for not in [
+            "local.tif",
+            "./local.tif",
+            "//server/share/local.tif",
+            "\\\\server\\share\\local.tif",
+            "/\\server\\share\\local.tif",
+            "\\/server/share/local.tif",
+            "C:local.tif",
+            "https://example.com/local.tif",
+            "file:///tmp/local.tif",
+        ] {
+            assert!(!is_local_file(not), "{not}");
+        }
+        assert!(!is_local_file(&dir.join("local.png").display().to_string()));
+        // Written again while open (another image, another file): its header is read again, not
+        // the one kept.
+        std::fs::remove_file(&path).unwrap();
+        std::fs::write(&path, cog::example(256, 128)).unwrap();
+        let info = info_blocking(&url).unwrap();
+        let sizes: Vec<u32> = info.layout.levels.iter().map(|l| l.width).collect();
+        assert_eq!(sizes, vec![256, 128]);
+        // A read of a tile still in flight from before the rewrite (another header) isn't joined:
+        // given the old read's stale tile, the new reader reads the tile again from the file.
+        let key = (url.clone(), 0usize, 0u32);
+        let (old_tx, old_rx) = std::sync::mpsc::channel();
+        tiles()
+            .lock()
+            .unwrap()
+            .map
+            .insert(key.clone(), TileState::Loading(vec![Box::new(move |r| old_tx.send(r).unwrap())], crate::address::Reach::Local, 0));
+        let (new_tx, new_rx) = std::sync::mpsc::channel();
+        get_tile(info.clone(), url.clone(), 0, 0, Box::new(move |r| new_tx.send(r).unwrap()));
+        let Some(TileState::Loading(waiting, ..)) = tiles().lock().unwrap().map.remove(&key) else { panic!("the old read must remain") };
+        let stale: Bands = Arc::new(vec![vec![999.0; 128 * 128]].into());
+        for then in waiting {
+            then(Ok(stale.clone()));
+        }
+        assert_eq!(old_rx.recv().unwrap().unwrap().bands[0][0], 999.0);
+        let fresh = new_rx.recv_timeout(Duration::from_secs(5)).unwrap().unwrap();
+        assert_eq!(fresh.bands[0][1], 1.0, "pixel (1, 0) of the file, not the stale tile");
+        forget_local_file(&url);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn overflowing_byte_range_returns_error() {
+        let _turn = crate::cache::turn();
+        crate::cache::set_fetcher(|url, _done| panic!("unexpected fetch for overflowing range: {url}"));
+        let (tx, rx) = std::sync::mpsc::channel();
+        read("https://example.invalid/a.tif", u64::MAX, 16, crate::address::Reach::Public, Box::new(move |r| tx.send(r).unwrap()));
+        let err = rx.recv_timeout(Duration::from_secs(5)).unwrap().unwrap_err();
+        assert!(err.contains("overflows"), "{err}");
     }
 }

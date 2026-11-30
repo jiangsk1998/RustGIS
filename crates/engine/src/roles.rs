@@ -197,31 +197,31 @@ fn object(id: &str, value: &Value, depth: usize, config_depth: usize, registered
                 let clean = sql_secrets_removed(s);
                 (clean != s).then_some(Value::String(clean))
             })
-        } else if ADDRESS.contains(&k.as_str()) || address_like(v) {
-            if v.is_object() && registered && (role == Some(Role::Configuration) || CONFIG.contains(&k.as_str())) {
-                object("", v, depth, config_depth + 1, true, report)
-            } else {
-                // String leaves are cleaned below; opaque shapes keep their meaning.
-                unchecked |= match v {
-                    Value::Object(_) => suspicious(v),
-                    Value::Array(a) => a.iter().any(|v| !v.is_string() && suspicious(v)),
-                    _ => false,
-                };
-                match query_name
-                    .zip(v.as_str())
-                    .map(|(name, s)| crate::render::rustgis_tiles::logins::without_query_parameter(s, name))
-                    .filter(|stripped| Some(stripped.as_str()) != v.as_str())
-                {
-                    // The same object names its login parameter, registered or not.
-                    Some(stripped) => {
-                        report.withheld = report.withheld.saturating_add(1);
-                        Some(address(&Value::String(stripped.clone()), report).unwrap_or(Value::String(stripped)))
-                    }
-                    None => address(v, report),
-                }
+        } else if registered && (role == Some(Role::Configuration) || CONFIG.contains(&k.as_str())) && (v.is_object() || v.is_array()) {
+            match v {
+                Value::Object(_) => object("", v, depth, config_depth + 1, true, report),
+                Value::Array(a) => config_array(a, depth, config_depth + 1, report),
+                _ => None,
             }
-        } else if registered && (role == Some(Role::Configuration) || CONFIG.contains(&k.as_str())) && v.is_object() {
-            object("", v, depth, config_depth + 1, true, report)
+        } else if ADDRESS.contains(&k.as_str()) || address_like(v) {
+            // String leaves are cleaned below; opaque shapes keep their meaning.
+            unchecked |= match v {
+                Value::Object(_) => suspicious(v),
+                Value::Array(a) => a.iter().any(|v| !v.is_string() && suspicious(v)),
+                _ => false,
+            };
+            match query_name
+                .zip(v.as_str())
+                .map(|(name, s)| crate::render::rustgis_tiles::logins::without_query_parameter(s, name))
+                .filter(|stripped| Some(stripped.as_str()) != v.as_str())
+            {
+                // The same object names its login parameter, registered or not.
+                Some(stripped) => {
+                    report.withheld = report.withheld.saturating_add(1);
+                    Some(address(&Value::String(stripped.clone()), report).unwrap_or(Value::String(stripped)))
+                }
+                None => address(v, report),
+            }
         } else {
             unchecked |= suspicious(v);
             None
@@ -237,6 +237,36 @@ fn object(id: &str, value: &Value, depth: usize, config_depth: usize, registered
         report.unchecked = report.unchecked.saturating_add(1);
     }
     replacement.map(Value::Object)
+}
+
+/// Cleans a structured configuration array (for example `legend` entries of strings and objects)
+/// within the shared configuration depth bound.
+fn config_array(a: &[Value], depth: usize, config_depth: usize, report: &mut Report) -> Option<Value> {
+    if config_depth >= 8 {
+        return invalid(&Value::Array(a.to_vec()), report);
+    }
+    let mut changed = None;
+    let mut unchecked = false;
+    for (i, item) in a.iter().enumerate() {
+        let clean = match item {
+            Value::Object(_) => object("", item, depth, config_depth + 1, true, report),
+            Value::String(_) if address_like(item) => address(item, report),
+            Value::Array(inner) => config_array(inner, depth, config_depth + 1, report),
+            _ => {
+                unchecked |= suspicious(item);
+                None
+            }
+        };
+        if let Some(clean) = clean.filter(|clean| clean != item)
+            && let Some(slot) = changed.get_or_insert_with(|| a.to_vec()).get_mut(i)
+        {
+            *slot = clean;
+        }
+    }
+    if unchecked {
+        report.unchecked = report.unchecked.saturating_add(1);
+    }
+    changed.map(Value::Array)
 }
 
 /// Recognition precedes parsing, including malformed wrappers and differently cased prefixes.
@@ -256,6 +286,9 @@ fn address_like(v: &Value) -> bool {
                 "postgres:",
                 "postgresql:",
                 "pg:",
+                "mysql:",
+                "mariadb:",
+                "mssql:",
             ]
             .iter()
             .any(|p| s.get(..p.len()).is_some_and(|s| s.eq_ignore_ascii_case(p)))
@@ -385,7 +418,9 @@ fn document(kind: Document, v: &Value, depth: usize, report: &mut Report) -> Opt
     let Some(text) = v.as_str().filter(|s| s.len() as u64 <= crate::project::max_bytes()) else { return invalid(v, report) };
     // One this RustGIS wouldn't read, or would rewrite without what it doesn't know, stays as
     // written. Only project and map readers read format 2 and refuse a document for what it
-    // requires; the others keep format 1's bound and don't look at `requires`.
+    // requires; for the others it is a format past `FORMAT` (also 2 now). A task's and a model's
+    // readers do look at `requires`, so their cleaned copies keep it (`task_document` puts it and
+    // `format` back; `model_document` keeps its envelope).
     if crate::project::kept_as_written(text, matches!(kind, Document::Project | Document::Map)) {
         report.unchecked = report.unchecked.saturating_add(1);
         return None;
@@ -399,7 +434,7 @@ fn document(kind: Document, v: &Value, depth: usize, report: &mut Report) -> Opt
                 text_document::<rustgis_map::Map>(text, depth)
             }
         }
-        Document::Task => text_document::<crate::project::Task>(text, depth),
+        Document::Task => task_document(text, depth),
         Document::Presentation => text_document::<rustgis_map::presentation::Presentation>(text, depth),
         Document::Notebook => crate::cmd::notebook::durable_document(text, depth),
         Document::Model => model_document(text, depth),
@@ -420,6 +455,34 @@ fn text_document<T: DeserializeOwned + Serialize + Durable>(text: &str, depth: u
     durable::output_owned_changed(parsed, depth, |value, changed| {
         if changed { serde_json::to_string(value).map_err(|e| e.to_string()) } else { Ok(text.into()) }
     })
+}
+
+/// A task document is cleaned through the typed task, as it always was (a key the task doesn't
+/// have is not kept), and then `format` and `requires` are put back from the document: `task.import`
+/// reads them (it refuses a newer format and what `requires` lists that this RustGIS doesn't know),
+/// and the typed copy has neither. Neither is a place for a credential, so a document whose header
+/// holds one is withheld whole (`[parameters withheld]`, which no replay reads as a task), as a
+/// document that doesn't read is; dropping only the header would let a replay skip the check.
+fn task_document(text: &str, depth: usize) -> Result<(String, Report), String> {
+    let original: Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
+    let header = ["format", "requires"];
+    if header.iter().filter_map(|key| original.get(key)).any(suspicious) {
+        let report = Report { withheld: 1, ..Report::default() };
+        return Ok((WITHHELD.into(), report));
+    }
+    let (clean, report) = text_document::<crate::project::Task>(text, depth)?;
+    if clean == text {
+        return Ok((clean, report));
+    }
+    let mut rewritten: Value = serde_json::from_str(&clean).map_err(|e| e.to_string())?;
+    if let (Some(from), Some(to)) = (original.as_object(), rewritten.as_object_mut()) {
+        for key in header {
+            if let Some(value) = from.get(key) {
+                to.insert(key.into(), value.clone());
+            }
+        }
+    }
+    Ok((rewritten.to_string(), report))
 }
 
 /// Model import has two envelopes; keeps the envelope's other fields and cleans only its model.
@@ -468,7 +531,8 @@ pub(crate) fn script(source: &str, depth: usize) -> (Option<String>, Report) {
             }
             Some(Err(_)) if suspicious(&Value::String(line.into())) => {
                 report.withheld = report.withheld.saturating_add(1);
-                let id = line.trim_start().split(char::is_whitespace).next().unwrap_or("");
+                // The id as Run reads it (`id {json}`, `id= {json}` or `id={json}`).
+                let id = crate::split_script_id(line.trim_start()).0;
                 let public_id = identifier(id, &mut report);
                 Some(format!("{} {WITHHELD}{ending}", public_id.as_deref().unwrap_or(id)))
             }

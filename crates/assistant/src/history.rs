@@ -83,7 +83,7 @@ pub fn title(turns: &[Turn]) -> Option<String> {
     let text = turns
         .iter()
         .filter_map(|t| match t {
-            Turn::User(text) => Some(user_text(text)),
+            Turn::User(text, _) => Some(user_text(text)),
             _ => None,
         })
         .find(|text| !text.trim().is_empty())?;
@@ -120,7 +120,7 @@ pub fn transcript(turns: &[Turn]) -> Vec<Entry> {
     let mut out = Vec::new();
     for (i, turn) in turns.iter().enumerate() {
         match turn {
-            Turn::User(text) => out.push(Entry::User(user_text(text).to_string())),
+            Turn::User(text, _) => out.push(Entry::User(user_text(text).to_string())),
             Turn::Assistant { text, calls, .. } => {
                 if !text.trim().is_empty() {
                     out.push(Entry::Assistant(text.trim().to_string()));

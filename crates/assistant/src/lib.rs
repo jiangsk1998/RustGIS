@@ -15,6 +15,7 @@
 
 pub mod acp;
 pub mod agent;
+pub mod attach;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod audit;
 pub mod chatgpt;
@@ -37,5 +38,5 @@ pub mod skills;
 mod tests;
 pub mod tools;
 
-pub use agent::{Agent, Entry, Step};
+pub use agent::{Agent, Asking, Entry, Step};
 pub use provider::{Api, Config, HttpRequest, HttpResponse, Note, PRESETS, Preset};

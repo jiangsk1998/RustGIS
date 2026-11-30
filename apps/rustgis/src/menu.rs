@@ -38,7 +38,7 @@ pub enum Action {
     Cut,
     Copy,
     Paste,
-    /// Selects all of a focused text field (⌘A, as egui reads it).
+    /// Presses ⌘A: a focused text field or select.all takes it.
     SelectAll,
     /// Closes the window: the save prompt asks first.
     CloseWindow,
@@ -145,6 +145,7 @@ const MENUS: &[(&str, &[Entry])] = &[
             Item("HuaGIS Help", Command("ui.learn", ""), None),
             Item("Keyboard Shortcuts", Command("ui.shortcuts", ""), None),
             Separator,
+            Item("Report a Problem", Command("ui.reportProblem", ""), None),
             Item("Report an Issue", Command("ui.learn", r#"{"url":"https://github.com/opengeos/RustGIS/issues/new/choose"}"#), None),
         ],
     ),
@@ -199,11 +200,18 @@ fn shortcut(app: &RustGisApp, action: Action, fixed: Option<(Key, bool)>) -> Opt
     app.shortcuts_of(command).into_iter().find(|k| k.modifiers.command && !matches!(k.logical_key, Key::Z | Key::Y))
 }
 
-/// The app's own items, in order, with their shortcuts now.
+/// Whether an item's command belongs to an extension that is off: the menus leave it out.
+fn hidden(app: &RustGisApp, action: Action) -> bool {
+    matches!(action, Command(id, _) if app.command_hidden(id))
+}
+
+/// The app's own items shown now, in order, with their shortcuts.
 fn own_items(app: &RustGisApp) -> impl Iterator<Item = (String, &'static str, Action, Option<KeyboardShortcut>)> + '_ {
     MENUS.iter().enumerate().flat_map(move |(m, (_, rows))| {
         rows.iter().enumerate().filter_map(move |(r, row)| match *row {
-            Item(label, action, fixed) => Some((format!("rustgis.{m}.{r}"), label, action, shortcut(app, action, fixed))),
+            Item(label, action, fixed) if !hidden(app, action) => {
+                Some((format!("rustgis.{m}.{r}"), label, action, shortcut(app, action, fixed)))
+            }
             _ => None,
         })
     })
@@ -353,6 +361,7 @@ impl MenuBar {
             let sub = Submenu::new(label(lang, title), true);
             for row in *rows {
                 match *row {
+                    Item(_, action, _) if hidden(app, action) => {}
                     Item(..) => {
                         let (id, text, action, shortcut) = own.next().ok_or("the menu's items are out of step")?;
                         let enabled = enabled_now(app, action, false);
@@ -418,7 +427,8 @@ pub fn clipboard_text() -> Option<String> {
 }
 
 /// The key combinations the menu bar keeps: its items' fixed ones and macOS's own (Hide, Hide
-/// Others, Minimize). A shortcut on one would never reach the app.
+/// Others, Minimize). A shortcut on one would never reach the app, except the menu's own
+/// commands whose keys it forwards ([`forwarded`]).
 pub fn reserved() -> Vec<KeyboardShortcut> {
     let cmd = |m: Modifiers, key: Key| KeyboardShortcut::new(Modifiers::COMMAND | m, key);
     let mut keys: Vec<KeyboardShortcut> = MENUS
@@ -431,6 +441,22 @@ pub fn reserved() -> Vec<KeyboardShortcut> {
         .collect();
     keys.extend([cmd(Modifiers::NONE, Key::H), cmd(Modifiers::ALT, Key::H), cmd(Modifiers::NONE, Key::M)]);
     keys
+}
+
+/// Fixed menu keys sent back as key events: they may keep their own command in the keymap,
+/// while a focused text field still takes them first. Other commands cannot take these keys.
+pub fn forwarded() -> Vec<(KeyboardShortcut, &'static str)> {
+    MENUS
+        .iter()
+        .flat_map(|(_, rows)| rows.iter())
+        .filter_map(|row| match *row {
+            Item(_, SelectAll, Some((key, shift))) => Some((
+                KeyboardShortcut::new(if shift { Modifiers::COMMAND | Modifiers::SHIFT } else { Modifiers::COMMAND }, key),
+                "select.all",
+            )),
+            _ => None,
+        })
+        .collect()
 }
 
 /// Whether a native panel (a file dialog) has the keys rather than the app's window.
@@ -487,10 +513,14 @@ mod tests {
     use rustgis_engine::{Project, Session};
 
     /// Every item runs a command that exists, with parameters that parse; a fixed shortcut isn't
-    /// one the keymap gives another command; every shortcut shown has ⌘ and a key code.
+    /// one the keymap gives another command (Select All forwards its own); every shortcut shown
+    /// has ⌘ and a key code.
     #[test]
     fn items_name_commands_that_exist() {
         let mut app = RustGisApp::new(Session::new(Project::default()));
+        app.ui.reserved_shortcuts = reserved();
+        app.ui.forwarded_shortcuts = forwarded();
+        let mut app = app.with_services(Default::default());
         // Those that open a native file dialog, quit or go online aren't run here.
         const NOT_RUN: &[&str] = &["ui.open", "ui.save", "ui.saveAs", "ui.addData", "ui.quit", "ui.checkUpdate"];
         let mut seen = 0;
@@ -521,7 +551,13 @@ mod tests {
                 if let Some((key, shift)) = fixed {
                     let k = KeyboardShortcut::new(if shift { Modifiers::COMMAND | Modifiers::SHIFT } else { Modifiers::COMMAND }, key);
                     let taken = app.shortcut_command(k);
-                    assert!(taken.is_none(), "{label}: the keymap gives {key:?} to {taken:?}");
+                    if action == SelectAll {
+                        // The menu forwards ⌘A as a key event: the text field or select.all takes
+                        // it, just as when typed. This binding is intentional, not a collision.
+                        assert_eq!(taken.as_deref(), Some("select.all"), "{label}: its forwarded key");
+                    } else {
+                        assert!(taken.is_none(), "{label}: the keymap gives {key:?} to {taken:?}");
+                    }
                 }
             }
         }
@@ -542,6 +578,19 @@ mod tests {
         // A command whose shortcut has no ⌘ (Home zooms to the full extent) shows none.
         assert_eq!(k(Command("map.zoomFull", "")), None);
         assert_eq!(command_of(Command("ui.tab", r#"{"tab":"Settings"}"#)).map(|c| c.1["tab"].clone()), Some(Value::from("Settings")));
+    }
+
+    /// The AI Assistant's item leaves the menus while its extension is off, and the bar is built
+    /// again for it.
+    #[test]
+    fn the_items_of_an_extension_that_is_off_are_left_out() {
+        let mut app = RustGisApp::new(Session::new(Project::default()));
+        let offered = |app: &RustGisApp| own_items(app).any(|(_, label, ..)| label == "AI Assistant");
+        assert!(offered(&app));
+        let before = signature(&app);
+        assert!(app.run("extension.disable", serde_json::json!({"id": "assistant"})).is_ok());
+        assert!(!offered(&app));
+        assert_ne!(signature(&app), before);
     }
 
     const UNDO: Action = Keys { command: "edit.undo", fallback: (Key::Z, false) };
