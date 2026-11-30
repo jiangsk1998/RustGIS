@@ -41,6 +41,9 @@ type Prefs = Arc<Mutex<std::collections::HashMap<String, String>>>;
 /// One launch of the desktop app: the sample, with the recovery folder `dir` (holding the run
 /// marker) and the preferences `prefs`.
 fn launch(dir: &Path, prefs: &Prefs) -> egui_kittest::Harness<'static, RustGisApp> {
+    // The dialogs below are looked up by their English labels, so each launch starts in English
+    // whatever the system's language (an unset preference follows the system).
+    prefs.lock().unwrap().entry("language".to_string()).or_insert_with(|| "en".to_string());
     let (load, save) = (prefs.clone(), prefs.clone());
     let services = Services {
         load_pref: Some(Box::new(move |k| load.lock().unwrap().get(k).cloned())),
