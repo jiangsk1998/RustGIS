@@ -61,6 +61,12 @@ mod labelpane;
 mod layerchooser;
 mod layerprops;
 mod layoutview;
+#[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
+mod licensingui;
+/// The start-up license prompt: the desktop shell calls this once after `with_services`, so a
+/// copy without a usable license says so and shows the way to activate (tests never call it).
+#[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
+pub use licensingui::startup_prompt;
 #[cfg(not(target_arch = "wasm32"))]
 mod localagents;
 mod mapgpu;
@@ -1228,6 +1234,9 @@ pub struct RustGisApp {
     pub extensions: extensionsui::ExtensionsState,
     /// Help › Check for Updates.
     pub update: update::UpdateState,
+    /// Settings › License: the Keygate software license (desktop only).
+    #[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
+    pub license: licensingui::LicenseState,
     pub reports: reportpane::ReportState,
     pub docs: docpanes::DocState,
     /// The AI Assistant's conversation and settings.
@@ -1545,6 +1554,8 @@ impl RustGisApp {
             plugins: pluginsui::PluginsState::default(),
             extensions: extensionsui::ExtensionsState::default(),
             update: update::UpdateState::default(),
+            #[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
+            license: licensingui::LicenseState::default(),
             reports: reportpane::ReportState::default(),
             docs: docpanes::DocState::default(),
             assistant: assistantpane::AssistantState::default(),
@@ -1612,6 +1623,9 @@ impl RustGisApp {
         i18n::set_current(self.chosen_lang());
         // After the language, so a notice about the saved value is in it.
         threadsui::load(&mut self);
+        // After the language too: a refusal would be shown in it.
+        #[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
+        licensingui::load(&mut self);
         // A stored value that is neither `auto` nor a known worldview means `auto`; `china`, as
         // earlier versions saved it, is China's view. One this version doesn't know (from a newer
         // RustGIS) is said, and stays saved until another is chosen.
@@ -3647,6 +3661,8 @@ impl RustGisApp {
             "ui.commandSearch" => self.ui.command_search = Some(String::new()),
             "ui.about" => self.ui.about = true,
             "ui.checkUpdate" => self.update.check(),
+            #[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
+            "ui.license" => self.license.open = true,
             // The MCP relay for `rustgis-cli mcp --attach`: starts a loopback listener off until
             // asked. Running the command again reports its address; the app owns its lifetime.
             #[cfg(not(target_arch = "wasm32"))]
@@ -6366,6 +6382,8 @@ impl RustGisApp {
         extensionsui::show(self, &ctx);
         plugindialog::show(self, &ctx);
         update::show(self, &ctx);
+        #[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
+        licensingui::show(self, &ctx);
         showme::tick(self, &ctx);
         chrome::command_search(self, &ctx);
         shortcutui::show(self, &ctx);

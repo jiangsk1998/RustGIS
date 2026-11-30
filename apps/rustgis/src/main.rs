@@ -691,6 +691,9 @@ fn main() -> eframe::Result {
     {
         app.session.notify(text, error);
     }
+    // Settings › License: a copy without a usable license says so (never blocking) and shows the
+    // window with the way to activate. Tests and the command line never call this.
+    rustgis_ui_egui::startup_prompt(&mut app);
     for e in open_files(&mut app, &files) {
         eprintln!("rustgis: {e}");
     }

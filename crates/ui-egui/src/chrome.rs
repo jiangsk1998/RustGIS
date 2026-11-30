@@ -897,6 +897,8 @@ pub(crate) const UI_COMMANDS: &[(&str, &str, &str)] = &[
     ("ui.traceEdges", "Trace", "Edit › Features"),
     ("ui.exportMap", "Export Map…", "Publish › Output"),
     ("ui.checkUpdate", "Check for Updates…", "Help › Help"),
+    #[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
+    ("ui.license", "License…", "Settings › License"),
 ];
 
 /// Command Search's interactive entry points. These collect input without changing the engine API.

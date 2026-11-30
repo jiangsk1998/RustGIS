@@ -5166,6 +5166,7 @@ dependencies = [
  "log",
  "pollster",
  "rfd",
+ "ring",
  "rustgis-assistant",
  "rustgis-engine",
  "rustgis-plugins",
@@ -5175,6 +5176,7 @@ dependencies = [
  "sha2 0.11.1",
  "sys-locale",
  "tempfile",
+ "ureq",
  "web-time",
 ]
 

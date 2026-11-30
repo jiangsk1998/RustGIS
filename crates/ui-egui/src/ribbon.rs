@@ -3739,6 +3739,11 @@ fn settings_tab(app: &mut RustGisApp, ui: &mut Ui) {
     if app.services.recovery.is_some() {
         group(ui, "Autosave", |ui| autosave_menu(app, ui));
     }
+    // The Keygate software license (desktop only).
+    #[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
+    group(ui, "License", |ui| {
+        big(ui, app, "lock", "License", "Activate and manage this copy's license.", "ui.license", Value::Null, false, false);
+    });
 }
 
 /// A thread setting's name: "Automatic (8)", with the threads it gives, or the number.

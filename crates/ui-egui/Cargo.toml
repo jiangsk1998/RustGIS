@@ -32,6 +32,10 @@ image = { workspace = true, features = ["gif", "jpeg", "webp"] }
 # The system's file dialogs. `rfd` has no Android or iOS backend: `filedialog.rs` stands in there.
 [target.'cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))'.dependencies]
 rfd = { workspace = true }
+# Settings › License: the Keygate client checks the offline token's Ed25519 signature and asks
+# the license server over HTTPS (the same native client the plugins use). Desktop only.
+ring = "0.17"
+ureq = { version = "3", default-features = false, features = ["rustls", "platform-verifier", "gzip"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 # Help › Check for Updates checks a downloaded installer against the release's SHA256SUMS.
