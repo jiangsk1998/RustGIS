@@ -64,6 +64,7 @@ pub fn built_in() -> Vec<Skill> {
         include_str!("../skills/photo-interpretation/SKILL.md"),
         include_str!("../skills/result-projection/SKILL.md"),
         include_str!("../skills/tb-passthrough/SKILL.md"),
+        include_str!("../skills/road-extraction/SKILL.md"),
     ]
     .iter()
     .filter_map(|text| parse(text).ok())

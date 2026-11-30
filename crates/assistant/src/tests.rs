@@ -3427,7 +3427,8 @@ fn skills_load_on_demand() {
             "tb-segmentation-v4",
             "photo-interpretation",
             "result-projection",
-            "tb-passthrough"
+            "tb-passthrough",
+            "road-extraction"
         ]
     );
     assert!(built.iter().all(|s| !s.description.is_empty() && s.body.starts_with('#')));
