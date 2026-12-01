@@ -6,8 +6,23 @@ on:
   # Build-only trial run, started by the Release dry run workflow (or by hand)
   # before a tag is cut. Uploads to the GitHub Release are gated on the
   # `release` event, so it builds the same packages and keeps them as workflow
-  # artifacts only.
+  # artifacts only. `platform` builds one of them, for a quick check of a single
+  # package; `all` builds everything.
   workflow_dispatch:
+    inputs:
+      platform:
+        description: Package to build
+        type: choice
+        required: true
+        default: all
+        options:
+          - all
+          - Linux x64
+          - Linux arm64
+          - Windows x64
+          - Windows arm64
+          - macOS Apple Silicon
+          - macOS Intel
 
 # Read-only by default; only the release-only publish job can write.
 permissions:
@@ -21,29 +36,46 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # The platforms live here, in one place. `workflow_dispatch` may pick one, so a trial run of
+  # the macOS package doesn't wait for the other five; `build` expands what this passes on.
+  plan:
+    name: Plan
+    runs-on: ubuntu-22.04
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+    steps:
+      - id: pick
+        shell: bash
+        env:
+          PLATFORM: ${{ inputs.platform || 'all' }}
+        run: |
+          # Snapdragon and other ARM64 PCs (#1143): native, not under x64 emulation. Windows
+          # arm64 is built for its target by name: Git Bash on this runner says x86_64, so
+          # package.sh would name (and mark) the packages x64 from `uname -m`.
+          all='[
+            {"name":"Linux x64","os":"ubuntu-22.04"},
+            {"name":"Linux arm64","os":"ubuntu-22.04-arm"},
+            {"name":"Windows x64","os":"windows-latest"},
+            {"name":"Windows arm64","os":"windows-11-arm","target":"aarch64-pc-windows-msvc"},
+            {"name":"macOS Apple Silicon","os":"macos-latest"},
+            {"name":"macOS Intel","os":"macos-15-intel"}
+          ]'
+          if [ "$PLATFORM" = all ]; then
+            picked="$all"
+          else
+            picked="$(printf '%s' "$all" | jq -c --arg name "$PLATFORM" '[.[] | select(.name == $name)]')"
+            [ "$(printf '%s' "$picked" | jq length)" -eq 1 ] \
+              || { echo "::error::Unknown platform '$PLATFORM'"; exit 1; }
+          fi
+          printf 'matrix={"include":%s}\n' "$picked" >> "$GITHUB_OUTPUT"
+
   build:
     name: Build ${{ matrix.name }}
+    needs: plan
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - name: Linux x64
-            os: ubuntu-22.04
-          - name: Linux arm64
-            os: ubuntu-22.04-arm
-          - name: Windows x64
-            os: windows-latest
-          # Snapdragon and other ARM64 PCs (#1143): native, not under x64 emulation. Built for
-          # its target by name: Git Bash on this runner says x86_64, so package.sh would name
-          # (and mark) the packages x64 from `uname -m`.
-          - name: Windows arm64
-            os: windows-11-arm
-            target: aarch64-pc-windows-msvc
-          - name: macOS Apple Silicon
-            os: macos-latest
-          - name: macOS Intel
-            os: macos-15-intel
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -275,6 +307,7 @@ jobs:
 
   web:
     name: Web app
+    if: github.event_name == 'release' || inputs.platform == 'all'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -318,6 +351,7 @@ jobs:
   # code and data from other projects listed in xtask/src/notices.rs.
   notices:
     name: Third-party notices
+    if: github.event_name == 'release' || inputs.platform == 'all'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -334,6 +368,9 @@ jobs:
   checksums:
     name: Checksums
     needs: [build, web, notices]
+    # A one-package trial run keeps only the build's artifacts: the checksum file has nothing
+    # to sum without the web app and notices beside it.
+    if: always() && (github.event_name == 'release' || inputs.platform == 'all') && needs.build.result == 'success' && needs.web.result == 'success' && needs.notices.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
