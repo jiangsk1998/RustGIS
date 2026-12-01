@@ -393,7 +393,7 @@ pub struct ServiceLayer {
     /// service's GetLegendGraphic, then its default style's picture; a WMTS layer's default
     /// style's, each for its scales. None when the service gives none.
     pub legends: Vec<Legend>,
-    /// The legend pictures its default style offers that RustGIS can't show: in a format other
+    /// The legend pictures its default style offers that HuaGIS can't show: in a format other
     /// than PNG or JPEG, or at an address other than the web's (an `ftp:` one). A WMS style's
     /// `LegendURL`s are the one legend in other formats or sizes (WMS 1.3.0 §7.2.4.6.4), so a WMS
     /// layer keeps the first it can show and loses nothing while it has one: its count is 1 when
@@ -1267,7 +1267,7 @@ fn wms_candidates(crs: &[String]) -> Vec<Candidate> {
 /// Mercator itself (`mercator`), else the first. `None` for a layer offered in Web Mercator
 /// alone (its address stays as it was) or in nothing usable. In WMS 1.3.0 a bounding box follows
 /// the system's axes as EPSG defines them ([`crate::raster::crs::epsg_north_first`]); for a system whose
-/// order RustGIS doesn't know, as the layer's own `BoundingBox` in it is written (else latitude
+/// order HuaGIS doesn't know, as the layer's own `BoundingBox` in it is written (else latitude
 /// first in a geographic system other than CRS:84).
 fn wms_native<'a, 'i>(
     layer: &Node<'a, 'i>,
@@ -1799,7 +1799,7 @@ fn wfs(url: &str, root: &Node) -> Service {
         note_past_read_limit(&mut service, left, "feature types", limit);
         note_copied_addresses(&mut service, per_layer, limit);
     }
-    // Types whose own systems RustGIS doesn't read, and the first of those systems.
+    // Types whose own systems HuaGIS doesn't read, and the first of those systems.
     let mut unread: (usize, Option<String>) = (0, None);
     for ft in children(&list, "FeatureType").take(limit) {
         let Some(name) = child_text(&ft, "Name") else { continue };
@@ -1824,15 +1824,15 @@ fn wfs(url: &str, root: &Node) -> Service {
         let crs84 = ft.children().any(|c| {
             c.is_element() && matches!(local(&c), "DefaultCRS" | "OtherCRS" | "DefaultSRS" | "OtherSRS" | "SRS") && is_crs84(&text_of(&c))
         });
-        // The type's own system first, when it is a projected one RustGIS reads (#2032): asked
+        // The type's own system first, when it is a projected one HuaGIS reads (#2032): asked
         // as `EPSG:<code>`, east first at the servers tried, and its answer judged against the
-        // type's bounds (`place_answer`). A system RustGIS doesn't read is asked as above, and said.
+        // type's bounds (`place_answer`). A system HuaGIS doesn't read is asked as above, and said.
         let default =
             ft.children().find(|c| c.is_element() && matches!(local(c), "DefaultCRS" | "DefaultSRS" | "SRS")).map(|c| text_of(&c));
         // By its canonical code: an alias (`EPSG:102100`) is asked as the system's own (3857), as
         // ArcGIS's `outSR` is.
         let own = default.as_deref().and_then(projected_system).map(|(_, crs)| format!("EPSG:{}", crs.epsg()));
-        // Said too: a projected one RustGIS reads but by a name it can't ask a server in (an
+        // Said too: a projected one HuaGIS reads but by a name it can't ask a server in (an
         // `ESRI:` code, a WKT); a geographic one is asked as longitude/latitude anyway.
         if own.is_none()
             && let Some(d) = default.as_deref().map(str::trim)
@@ -1875,7 +1875,7 @@ fn wfs(url: &str, root: &Node) -> Service {
     if let (n, Some(first)) = unread {
         let which = if n == 1 { "1 feature type is".to_string() } else { format!("{n} feature types are") };
         service.notes.push(format!(
-            "{which} asked for in longitude/latitude, converted by the server: RustGIS can't ask for {} own system ({}{})",
+            "{which} asked for in longitude/latitude, converted by the server: HuaGIS can't ask for {} own system ({}{})",
             if n == 1 { "its" } else { "their" },
             if n == 1 { "" } else { "the first: " },
             clip_code(&first)
@@ -1973,7 +1973,7 @@ pub struct CoverageInfo {
     pub format: String,
     pub axes: Option<(String, String)>,
     pub bbox: Option<[f64; 4]>,
-    /// The coverage's own system, when it is a projected one RustGIS reads: it is asked for in
+    /// The coverage's own system, when it is a projected one HuaGIS reads: it is asked for in
     /// it, and resampled once, by the map (#2032).
     pub native: Option<CoverageSystem>,
 }
@@ -2292,7 +2292,7 @@ fn grid_labels(root: &Node, env: [&str; 2], north_first: bool) -> Option<(String
 
 /// The projected system a WCS GetCoverage address asks its coverage in, when the address says
 /// one (WCS 2.0's `OUTPUTCRS`, WCS 1.0's `RESPONSE_CRS`, else its `CRS`): a GeoTIFF answer that
-/// doesn't say its system is read in it. `None` for longitude/latitude, a system RustGIS doesn't
+/// doesn't say its system is read in it. `None` for longitude/latitude, a system HuaGIS doesn't
 /// read, and any other address.
 pub fn coverage_request_system(url: &str) -> Option<crate::raster::Crs> {
     let is = |key: &str, value: &str| query_value(url, key).is_some_and(|v| v.eq_ignore_ascii_case(value));
@@ -2399,7 +2399,7 @@ pub fn coverage_size(area: [f64; 4]) -> (u32, u32) {
 }
 
 /// The GetCoverage request of a coverage over a longitude/latitude `area`, as a GeoTIFF in the
-/// coverage's own system when it is a projected one RustGIS reads ([`CoverageInfo::native`]):
+/// coverage's own system when it is a projected one HuaGIS reads ([`CoverageInfo::native`]):
 /// the area's box there, within the coverage's envelope, and no conversion by the server (#2032).
 /// Otherwise, or when the area has no place there, in EPSG:4326 (the server reprojects; WCS 2.0
 /// through its CRS extension). Scaled to fit [`COVERAGE_MAX_PIXELS`].
@@ -2702,7 +2702,7 @@ fn arcgis_extent(e: &serde_json::Value) -> Option<[f64; 4]> {
             let (e, n) = merc_to_lonlat(x1, y1);
             lonlat_box(w.max(-180.0), s.max(-85.06), e.min(180.0), n.min(85.06))
         }
-        // Another system RustGIS reads: its box converted, its edges followed.
+        // Another system HuaGIS reads: its box converted, its edges followed.
         _ => {
             let crs = crate::filegdb::crs_of_code(u32::try_from(wkid).ok()?)?;
             let b = crs.to(crate::raster::Crs::LonLat).ok()?.extent(&rustgis_geom::Extent { min_x: x0, min_y: y0, max_x: x1, max_y: y1 });
@@ -2750,7 +2750,7 @@ fn arcgis(url: &str, v: &serde_json::Value) -> Result<Service, String> {
     // Feature layers (FeatureServer, and a MapServer's layers): queried as GeoJSON, so only from a
     // service that allows queries: "Query", or "Data" on a MapServer (a cached basemap's
     // capabilities are often just "Map,Tilemap").
-    // The service's own system, when it is a projected one RustGIS reads (#2032): its layers are
+    // The service's own system, when it is a projected one HuaGIS reads (#2032): its layers are
     // asked in it, by its EPSG code (3857 for 102100), else in longitude/latitude.
     let wkids: Vec<u32> = [
         "/spatialReference/latestWkid",
@@ -2764,7 +2764,7 @@ fn arcgis(url: &str, v: &serde_json::Value) -> Result<Service, String> {
     .collect();
     let own = wkids.iter().find_map(|&w| crate::filegdb::crs_of_code(w));
     let out_sr = own.and_then(own_system).map_or(4326, |c| u32::from(c.epsg()));
-    // Said when its features are asked in 4326 though its system is projected (a code RustGIS
+    // Said when its features are asked in 4326 though its system is projected (a code HuaGIS
     // doesn't read, one without an EPSG code to ask by, or projected WKT only).
     let asked_own = own.and_then(own_system).is_some() || own.is_some_and(|c| c == crate::raster::Crs::LonLat || c.is_geographic());
     let unread_system = wkids.first().map(u32::to_string).or_else(|| {
@@ -2810,7 +2810,7 @@ fn arcgis(url: &str, v: &serde_json::Value) -> Result<Service, String> {
         }
         if let (true, Some(wkid)) = (listed, unread_system) {
             service.notes.push(format!(
-                "its layers' features are asked for in longitude/latitude, converted by the server: RustGIS can't ask for its coordinate system ({wkid})"
+                "its layers' features are asked for in longitude/latitude, converted by the server: HuaGIS can't ask for its coordinate system ({wkid})"
             ));
         }
     };
@@ -3522,7 +3522,7 @@ pub const PAGED_FEATURES_CEILING: usize = 1_000_000;
 /// Most features read from a collection that comes in pages: on the desktop, as many as a quarter
 /// of the computer's memory holds at 20 KB each (about 100,000 for every 8 GB, the pages read
 /// included), from [`PAGED_FEATURES_FLOOR`] up to [`PAGED_FEATURES_CEILING`] (#1318).
-/// Less once RustGIS holds more than half the memory, never below the floor ([`crate::memory::planned`], #2431).
+/// Less once HuaGIS holds more than half the memory, never below the floor ([`crate::memory::planned`], #2431).
 pub fn max_paged_features() -> usize {
     crate::memory::planned(PAGED_FEATURES_FLOOR, PAGED_FEATURES_CEILING, 20 << 10)
 }
@@ -3548,7 +3548,7 @@ pub const DECODED_CEILING: usize = 3 << 30;
 /// Most memory, in bytes, an ArcGIS layer's protocol buffer pages may take once read: on the
 /// desktop a quarter of the computer's memory, from [`DECODED_FLOOR`] up to [`DECODED_CEILING`].
 /// The download budget doesn't bound it: a vertex takes 1 to 3 bytes in a page and 16 read.
-/// Less once RustGIS holds more than half the memory, never below the floor ([`crate::memory::planned`], #2431).
+/// Less once HuaGIS holds more than half the memory, never below the floor ([`crate::memory::planned`], #2431).
 pub fn max_decoded_bytes() -> usize {
     crate::memory::planned(DECODED_FLOOR, DECODED_CEILING, 1)
 }
@@ -4996,7 +4996,7 @@ impl Pages {
                         ),
                     ));
                 }
-                // One it names that RustGIS can't use (a code, a WKT): read as asked too (as a
+                // One it names that HuaGIS can't use (a code, a WKT): read as asked too (as a
                 // GeoJSON answer's is), and its message says so.
                 for mut note in std::mem::replace(&mut report.messages, crate::loss::Notes::new()) {
                     if let Some(said) = note.text.strip_suffix("; coordinates are read as longitude/latitude") {
@@ -5324,7 +5324,7 @@ fn turn_axes(v: &mut serde_json::Value) -> Option<()> {
     Some(())
 }
 
-/// A projected system a service's features may be asked for in: one RustGIS reads, not in
+/// A projected system a service's features may be asked for in: one HuaGIS reads, not in
 /// degrees, with an EPSG code to name it by (Web Mercator's is 3857).
 fn own_system(crs: crate::raster::Crs) -> Option<crate::raster::Crs> {
     (crs != crate::raster::Crs::LonLat && !crs.is_geographic() && crs.epsg() != 0).then_some(crs)
@@ -5351,7 +5351,7 @@ fn projected_system(code: &str) -> Option<(u32, crate::raster::Crs)> {
 
 /// The projected system an [`Offer::Features`] address asks its answer in: a WFS GetFeature's
 /// `SRSNAME`, or an ArcGIS layer query's `outSR` (a number). `None` for longitude/latitude, a
-/// system RustGIS doesn't read and any other address: the answer is then read in the system its
+/// system HuaGIS doesn't read and any other address: the answer is then read in the system its
 /// own `crs` member names (longitude/latitude without one), latitude-first positions turned round
 /// as [`fix_axes`] judges them.
 pub fn asked_system(url: &str) -> Option<crate::raster::Crs> {
@@ -5376,7 +5376,7 @@ enum Placed {
     /// In longitude/latitude: the server didn't answer in the system asked for.
     LonLat,
     /// It can't tell (no bounds, no positions, or they fit neither): in the system the answer
-    /// names when RustGIS reads it, else as asked (and said, see [`place_answer`]).
+    /// names when HuaGIS reads it, else as asked (and said, see [`place_answer`]).
     Unknown,
 }
 
@@ -5411,7 +5411,7 @@ fn inside(extent: [f64; 4], b: [f64; 4]) -> bool {
 }
 
 /// What a page with positions says of its system: the one it names (`None`: none, or one by a
-/// code RustGIS can't use, both read in the system asked for when it is projected), and, naming
+/// code HuaGIS can't use, both read in the system asked for when it is projected), and, naming
 /// none, whether its positions are in degrees (when a projected system was asked for). `None` for
 /// a page without positions.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -5443,7 +5443,7 @@ fn placed_as(ds: &crate::Dataset, losses: &crate::esripbf::Losses, projected_ask
 }
 
 /// Whether a feature type's default system `d` (trimmed, not CRS84), not asked for in its own
-/// system, is to be said: a projected one RustGIS can't ask a server for (a code it doesn't read,
+/// system, is to be said: a projected one HuaGIS can't ask a server for (a code it doesn't read,
 /// an `ESRI:` code, PROJ or WKT text). A geographic one is asked as longitude/latitude anyway, and
 /// a blank one says nothing. Only a name by code is parsed: a WKT or PROJ text from the server
 /// would be kept in the process's table of systems defined by files.
@@ -5459,7 +5459,7 @@ fn unread_default(d: &str) -> bool {
 }
 
 /// A WFS GetFeature address asking for its features in a projected system ([`asked_system`]),
-/// asked in `EPSG:4326` instead, as before RustGIS asked a type in its own system: for a server
+/// asked in `EPSG:4326` instead, as before HuaGIS asked a type in its own system: for a server
 /// that refuses the system it lists. `None` for any other address.
 pub fn wfs_lonlat_fallback(url: &str) -> Option<String> {
     let is = |key: &str, value: &str| query_value(url, key).is_some_and(|v| v.eq_ignore_ascii_case(value));
@@ -5509,9 +5509,9 @@ enum Named {
     Asked,
     /// Longitude/latitude.
     LonLat,
-    /// Another system RustGIS reads: the answer is read in it.
+    /// Another system HuaGIS reads: the answer is read in it.
     Other,
-    /// One RustGIS doesn't read (as `EPSG:999999`, or an `ESRI:` code).
+    /// One HuaGIS doesn't read (as `EPSG:999999`, or an `ESRI:` code).
     Unread,
 }
 
@@ -5548,7 +5548,7 @@ pub enum Assumed {
     /// It named no system, and its positions couldn't be checked against the layer's bounds: read
     /// in the system asked for.
     Unnamed,
-    /// It named a system RustGIS doesn't read (or `null`): read in the system asked for.
+    /// It named a system HuaGIS doesn't read (or `null`): read in the system asked for.
     Unread,
     /// It named a system other than longitude/latitude over positions in degrees: read in
     /// longitude/latitude.
@@ -5580,7 +5580,7 @@ impl Assumed {
                 "{n} service answer(s) named no coordinate system and couldn't be checked against their layer's bounds: read in the system they were asked for"
             }
             Assumed::Unread => {
-                "{n} service answer(s) named a coordinate system RustGIS doesn't read: read in the system they were asked for"
+                "{n} service answer(s) named a coordinate system HuaGIS doesn't read: read in the system they were asked for"
             }
             Assumed::InDegrees => {
                 "{n} service answer(s) named a coordinate system other than longitude/latitude, but their positions are in degrees: read in longitude/latitude"
@@ -5600,17 +5600,17 @@ impl Assumed {
 
 /// A service's GeoJSON answer to `url` made ready to read: in the projected system `url` asks it
 /// in ([`asked_system`]), with a `crs` member naming that system (as a server may leave it out,
-/// or name it by a code RustGIS doesn't read) and its positions east first; else as
+/// or name it by a code HuaGIS doesn't read) and its positions east first; else as
 /// [`fix_axes`] turns it; as it came when there is nothing to change.
 ///
 /// The data decide. Positions within degrees' range are longitude/latitude (a server that didn't
 /// answer in the system asked for), read as such. Others are judged against the layer's
 /// longitude/latitude `bounds` from the capabilities in the asked system: positions north first
 /// are turned round (as a server may write them for a system EPSG defines north first). An answer
-/// naming another system RustGIS reads is read in it; with no bounds, or positions that fit none
+/// naming another system HuaGIS reads is read in it; with no bounds, or positions that fit none
 /// of them, it is read as it names itself, else as asked.
 ///
-/// What it assumed is given back to be said: a system named that RustGIS doesn't read, or none
+/// What it assumed is given back to be said: a system named that HuaGIS doesn't read, or none
 /// where the positions can't be checked, read as asked; a system named against what the positions
 /// show. Positions turned round because the layer's bounds show them north first aren't said:
 /// the bounds decide it, as they do for [`fix_axes`].
@@ -5625,7 +5625,7 @@ pub fn place_answer(bytes: Vec<u8>, url: &str, bounds: Option<[f64; 4]>) -> (Vec
     let Some(crs) = asked_system(url) else { return (fix_axes(&bytes, bounds).unwrap_or(bytes), None) };
     let Some((extent, top)) = scan_answer(&bytes) else { return (bytes, None) };
     let named = named(top.crs.as_ref(), crs);
-    // Named in another system RustGIS reads: read in it, unless its positions are in degrees
+    // Named in another system HuaGIS reads: read in it, unless its positions are in degrees
     // (judged without the bounds, which are for the system asked for).
     let at = placed(extent, if named == Named::Other { None } else { bounds }, crs);
     // The reader takes a `crs` member from a collection only: a lone feature or geometry in the
@@ -5647,7 +5647,7 @@ pub fn place_answer(bytes: Vec<u8>, url: &str, bounds: Option<[f64; 4]>) -> (Vec
         (Placed::LonLat, Named::Absent) => (lonlat(bytes, false), Some(Assumed::DegreesUnnamed)),
         // Read as it names itself; positions out of degrees' range are said (none: nothing to say).
         (Placed::Unknown, Named::LonLat) => (lonlat(bytes, false), extent.map(|_| Assumed::NotDegrees)),
-        // Named as asked, by a code RustGIS doesn't read, or as another system, but in degrees:
+        // Named as asked, by a code HuaGIS doesn't read, or as another system, but in degrees:
         // read as such, without the member.
         (Placed::LonLat, _) => (lonlat(bytes, true), Some(Assumed::InDegrees)),
         // Read in the system it names: a lone feature or geometry is put in a collection keeping
@@ -5966,7 +5966,7 @@ mod tests {
             matches!(&s.layers[0].offer, Offer::Features { url } if url == "https://x.org/arcgis/rest/services/A/FeatureServer/0/query?where=1%3D1&outFields=*&returnGeometry=true&outSR=3857&f=geojson")
         );
         assert!(!s.notes.iter().any(|n| n.contains("coordinate system")), "{:?}", s.notes);
-        // A full extent in another system RustGIS reads is its bounds, converted (Bern in LV95).
+        // A full extent in another system HuaGIS reads is its bounds, converted (Bern in LV95).
         let lv95 = fs.replace(
             r#""fullExtent": {"xmin": -1000000, "ymin": 0, "xmax": 1000000, "ymax": 1000000, "spatialReference": {"wkid": 102100, "latestWkid": 3857}}"#,
             r#""fullExtent": {"xmin": 2550000, "ymin": 1150000, "xmax": 2650000, "ymax": 1250000, "spatialReference": {"wkid": 2056}}"#,
@@ -5975,12 +5975,12 @@ mod tests {
         let bern = parse("https://x.org/arcgis/rest/services/A/FeatureServer", lv95.as_bytes()).unwrap();
         let [w, so, e, n] = bern.layers[0].bbox.unwrap();
         assert!(w < 7.44 && e > 7.44 && so < 46.95 && n > 46.95 && e - w < 2.0 && n - so < 1.5, "{:?}", bern.layers[0].bbox);
-        // In longitude/latitude, or a system RustGIS doesn't read (said): asked in EPSG:4326.
+        // In longitude/latitude, or a system HuaGIS doesn't read (said): asked in EPSG:4326.
         // A system given only as WKT has no code to ask for it by: said too.
         for (sr, note) in [
             (r#"{"wkid": 4326}"#, None),
             (r#"{"wkid": 999999}"#, Some("999999")),
-            // An ESRI code RustGIS reads, with no EPSG code to ask a server by.
+            // An ESRI code HuaGIS reads, with no EPSG code to ask a server by.
             (r#"{"wkid": 102033}"#, Some("102033")),
             (r#"{"wkt": "PROJCS[\"Local\"]"}"#, Some("WKT only")),
             (r#"{"wkid": 0, "wkt": "PROJCS[\"Local\"]"}"#, Some("WKT only")),
@@ -5992,7 +5992,7 @@ mod tests {
             let other = fs.replace(r#"{"wkid": 102100, "latestWkid": 3857}"#, sr);
             let s = parse("https://x.org/arcgis/rest/services/A/FeatureServer", other.as_bytes()).unwrap();
             assert!(matches!(&s.layers[0].offer, Offer::Features { url } if url.contains("&outSR=4326&")), "{sr}: {:?}", s.layers[0].offer);
-            let said: Vec<&String> = s.notes.iter().filter(|n| n.contains("RustGIS can't ask for its coordinate system")).collect();
+            let said: Vec<&String> = s.notes.iter().filter(|n| n.contains("HuaGIS can't ask for its coordinate system")).collect();
             match note {
                 Some(code) => assert!(said.len() == 1 && said[0].ends_with(&format!("({code})")), "{sr}: {:?}", s.notes),
                 None => assert!(said.is_empty(), "{sr}: {:?}", s.notes),
@@ -6275,7 +6275,7 @@ mod tests {
             "{:?}",
             s.layers[0].offer
         );
-        // WFS 2.0 whose type is in a projected system RustGIS reads: asked in it (#2032).
+        // WFS 2.0 whose type is in a projected system HuaGIS reads: asked in it (#2032).
         let v20 = r#"<WFS_Capabilities version="2.0.0"><FeatureTypeList><FeatureType><Name>a</Name><DefaultCRS>urn:ogc:def:crs:EPSG::25832</DefaultCRS><OtherCRS>urn:ogc:def:crs:OGC:1.3:CRS84</OtherCRS></FeatureType></FeatureTypeList></WFS_Capabilities>"#;
         let s = parse("https://x.org/wfs", v20.as_bytes()).unwrap();
         assert!(
@@ -6284,10 +6284,10 @@ mod tests {
             s.layers[0].offer
         );
         assert!(s.notes.is_empty(), "{:?}", s.notes);
-        // Offering CRS84, in a geographic system or one RustGIS doesn't read: asked in CRS84,
+        // Offering CRS84, in a geographic system or one HuaGIS doesn't read: asked in CRS84,
         // longitude first by definition, as before; the one it doesn't read is said.
         for (default, note) in
-            // An ESRI code RustGIS reads, but no server is asked by: said too.
+            // An ESRI code HuaGIS reads, but no server is asked by: said too.
             [
                 ("urn:ogc:def:crs:EPSG::4258", false),
                 ("urn:ogc:def:crs:EPSG::999999", true),
@@ -6312,7 +6312,7 @@ mod tests {
         assert_eq!(
             s.notes,
             [
-                "1 feature type is asked for in longitude/latitude, converted by the server: RustGIS can't ask for its own system (urn:ogc:def:crs:EPSG::999999)"
+                "1 feature type is asked for in longitude/latitude, converted by the server: HuaGIS can't ask for its own system (urn:ogc:def:crs:EPSG::999999)"
             ]
         );
         // An alias of Web Mercator: asked by its own code, as ArcGIS's `outSR` is.
@@ -6489,7 +6489,7 @@ mod tests {
         // North first: turned round and named.
         let turned = collection(&member("urn:ogc:def:crs:EPSG::2056"), 1_200_000.0, 2_600_000.0);
         assert_eq!(read(&place(&turned, wfs, bern)), (lv95, 2_600_000.0, 1_200_000.0));
-        // Named by a code RustGIS doesn't read, or `null`: named as asked.
+        // Named by a code HuaGIS doesn't read, or `null`: named as asked.
         for odd in [member("EPSG:999999"), r#""crs":null,"#.to_string()] {
             let text = collection(&odd, 2_600_000.0, 1_200_000.0);
             assert_eq!(read(&place(&text, wfs, bern)), (lv95, 2_600_000.0, 1_200_000.0), "{odd}");
@@ -6540,7 +6540,7 @@ mod tests {
         assert_eq!(read(&place(&bern_3857, &mercator, poles)), (crate::raster::Crs::WebMercator, 828_000.0, 5_934_000.0));
         let north_first = collection("", 5_934_000.0, 828_000.0);
         assert_eq!(read(&place(&north_first, &mercator, poles)), (crate::raster::Crs::WebMercator, 828_000.0, 5_934_000.0));
-        // Named in another system RustGIS reads: read in it.
+        // Named in another system HuaGIS reads: read in it.
         let other = collection(&member("EPSG:21781"), 600_000.0, 200_000.0);
         assert_eq!(place(&other, wfs, bern), other.as_bytes());
         assert_eq!(note(&other, wfs, bern), None);
@@ -6753,7 +6753,7 @@ mod tests {
         let wgs84 = query.replace("outSR=2056", "outSR=4326");
         let (ds, note) = read_two(&wgs84, (Some(4326), 744, 4695), (None, 750, 4700));
         assert_eq!((ds.features.len(), ds.coord_crs()), (2, lonlat), "{note:?}");
-        // A page naming a code RustGIS can't use, asked in LV95: held in it, and said so.
+        // A page naming a code HuaGIS can't use, asked in LV95: held in it, and said so.
         let mut step = begin_with_pbf(query, 100);
         let (ds, report) = loop {
             match step {
@@ -9539,10 +9539,10 @@ mod tests {
         assert!(parse("x", &[0xff]).is_err());
     }
 
-    /// A coverage in a projected system RustGIS reads is asked for in it (#2032): WCS 2.0 by its
+    /// A coverage in a projected system HuaGIS reads is asked for in it (#2032): WCS 2.0 by its
     /// axis labels in either order (or EPSG's order without names), with no CRS asked for, and
     /// WCS 1.0 by its native CRS; the area's box there stays within its envelope. A geographic
-    /// coverage, one RustGIS doesn't read, or one without axis labels is asked in EPSG:4326 as before.
+    /// coverage, one HuaGIS doesn't read, or one without axis labels is asked in EPSG:4326 as before.
     #[test]
     fn wcs_coverages_are_asked_for_in_their_own_system() {
         let c2 = Coverage {

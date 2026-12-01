@@ -588,7 +588,7 @@ fn prelude(dir: &Path, database: Option<&Database>, confined: bool) -> Result<St
 /// own commands (`.shell` among them): the user's SQL and every path and name are quoted
 /// ([`literal`], [`ident`]), so none can start one. A doubled quote closes and reopens the quote.
 /// What DuckDB would read as a quote or a comment that this doesn't follow (`--`, `/*`, `$$`, a
-/// backtick, `E'…'`) is refused outside quotes too: the scripts RustGIS writes use none of them.
+/// backtick, `E'…'`) is refused outside quotes too: the scripts HuaGIS writes use none of them.
 fn breaks_only_in_quotes(script: &str) -> bool {
     let mut quote = None;
     let mut before = ' ';
@@ -730,7 +730,7 @@ fn type_crs(ty: &str) -> Option<&str> {
 }
 
 /// The system a result's geometry is kept in rather than converted to longitude/latitude: the one
-/// given or the one its type says, when RustGIS reads its EPSG code (as the GeoParquet DuckDB
+/// given or the one its type says, when HuaGIS reads its EPSG code (as the GeoParquet DuckDB
 /// writes says it, [`select`]). `None` for longitude/latitude or one it can't read.
 fn own_system(columns: &[Column], crs: Option<&str>) -> Option<crate::raster::Crs> {
     let ty = columns.iter().find(|c| is_geometry(&c.ty)).and_then(|c| type_crs(&c.ty));
@@ -929,7 +929,7 @@ fn run_selected_in(dir: &Path, q: &Query<'_>, confined: bool, selected: Option<F
     run_kept_in(dir, q, confined, selected, true)
 }
 
-/// As [`run_selected_in`]; with `keep`, a result in a system RustGIS reads is kept in it, and run
+/// As [`run_selected_in`]; with `keep`, a result in a system HuaGIS reads is kept in it, and run
 /// again in longitude/latitude, as before, when its file doesn't read back in it or the run fails
 /// on a DuckDB too old to give a geometry its system.
 fn run_kept_in(dir: &Path, q: &Query<'_>, confined: bool, selected: Option<Family>, keep: bool) -> Result<Output> {
@@ -1573,7 +1573,7 @@ mod tests {
         assert!(s.contains("CAST(\"s\" AS TIMESTAMP) AS \"s\""), "{s}");
         assert!(s.contains(", \"n\",") && s.contains("ST_AsText(\"g2\")"), "{s}");
         assert!(s.contains(&format!("(ST_HasZ(\"geom\"::GEOMETRY) OR ST_HasM(\"geom\"::GEOMETRY)) AS {ZM}")), "{s}");
-        // A geometry that says its coordinate system is kept in it when RustGIS reads it, and
+        // A geometry that says its coordinate system is kept in it when HuaGIS reads it, and
         // converted when not; one given is given to it, or converted from.
         let typed = cols(&[("g", "GEOMETRY('EPSG:3857')")]);
         assert_eq!(own_system(&typed, None), Some(crate::raster::Crs::WebMercator));
@@ -1745,7 +1745,7 @@ mod tests {
         let (crs, c, e) = first(&run_in(&cache, &q, false).unwrap().parts[0].path);
         assert_eq!((crs, c), (crate::raster::Crs::from_epsg(2056).unwrap(), rustgis_geom::Coord::new(2_600_000.0, 1_200_000.0)));
         assert!((e.min_x - 7.4386).abs() < 1e-3 && (e.min_y - 46.9511).abs() < 1e-3, "{e:?}");
-        // One given in longitude/latitude, or by a code RustGIS doesn't read, comes out in
+        // One given in longitude/latitude, or by a code HuaGIS doesn't read, comes out in
         // longitude/latitude, as before.
         let q = Query { sql: "SELECT ST_Point(10, 20) AS g", crs: Some("EPSG:4326"), ..Query::default() };
         assert_eq!(first(&run_in(&cache, &q, false).unwrap().parts[0].path).0, crate::raster::Crs::LonLat);

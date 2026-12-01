@@ -72,7 +72,7 @@ fn a_bug_in_a_command_is_said_as_one_with_its_details_kept() {
     let mut s = Session::new(Project::default());
     s.registry.commands.push(crate::CommandSpec::new("test.bug", "Bug", "Test", |_, _| panic!("the test's bug")));
     let error = s.run("test.bug", &json!({})).unwrap_err();
-    assert!(error.contains("failed unexpectedly, a bug in RustGIS (incident "), "{error}");
+    assert!(error.contains("failed unexpectedly, a bug in HuaGIS (incident "), "{error}");
     let id = rustgis_data::incident::named_in(&error).expect("a reference").to_string();
     // Messages keeps what a report needs: the reference, the panic's message and its place.
     let record = s.diagnostics.records().into_iter().rev().find(|r| r.message.contains(&id)).expect("the failure in Messages");

@@ -45,7 +45,7 @@ const DECODED_CEILING: usize = 3 << 30;
 
 /// Most bytes of text and geometry one row group's read may decode into owned values, whatever the
 /// view: on the desktop a quarter of the computer's memory, from [`DECODED_FLOOR`] up to
-/// [`DECODED_CEILING`]; less once RustGIS holds more than half of it ([`crate::memory::planned`], #2431).
+/// [`DECODED_CEILING`]; less once HuaGIS holds more than half of it ([`crate::memory::planned`], #2431).
 /// A file's sizes don't bound it: one long dictionary entry used by every row is copied for each.
 fn max_decoded_bytes() -> u64 {
     u64::try_from(crate::memory::planned(DECODED_FLOOR, DECODED_CEILING, 1)).unwrap_or(u64::MAX)
@@ -406,7 +406,7 @@ impl ParquetSource {
             match src.peek_zm() {
                 Some(true) => src.info.drop_zm(None),
                 Some(false) => {}
-                None => src.info.notes.push("couldn't tell whether it has Z or M values, which RustGIS doesn't keep"),
+                None => src.info.notes.push("couldn't tell whether it has Z or M values, which HuaGIS doesn't keep"),
             }
         }
         if src.info.geometry_type == GeometryType::None {
@@ -2500,7 +2500,7 @@ pub fn write_in(ds: &crate::Dataset, crs: Crs) -> Result<Vec<u8>> {
 
 /// The GeoParquet `crs` (PROJJSON) of a system other than longitude/latitude, which GeoParquet
 /// takes when a column has none. Only a system with an EPSG code: its PROJJSON carries the code,
-/// which every release of RustGIS reads ([`crs_code`]), where one without would be read as
+/// which every release of HuaGIS reads ([`crs_code`]), where one without would be read as
 /// longitude/latitude. `None` for one without a code, or one terrio-crs can't write.
 pub(crate) fn projjson(crs: Crs) -> Option<serde_json::Value> {
     let code = u32::from(crs.epsg());
@@ -2516,7 +2516,7 @@ pub(crate) fn projjson(crs: Crs) -> Option<serde_json::Value> {
 pub(crate) fn projjson_refusal(crs: Crs) -> String {
     match crs.epsg() {
         0 => "it has no EPSG code; give the system as an EPSG code".to_string(),
-        code => format!("RustGIS can't write a PROJJSON definition of EPSG:{code}"),
+        code => format!("HuaGIS can't write a PROJJSON definition of EPSG:{code}"),
     }
 }
 

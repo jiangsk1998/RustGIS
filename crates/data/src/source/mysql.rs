@@ -4,7 +4,7 @@
 //! HuaGIS talks to the server itself (the pure-Rust `mysql` client, TLS through rustls), so
 //! nothing else needs installing. Extent queries use the column's spatial index
 //! (`MBRIntersects`); geometry comes as WKB, longitude first (MySQL's geographic coordinate
-//! systems are latitude first unless asked), kept in the table's own system; RustGIS converts it
+//! systems are latitude first unless asked), kept in the table's own system; HuaGIS converts it
 //! to longitude/latitude itself where that is needed (a view's box), since MariaDB has no
 //! `ST_Transform`. A capped read returns an evenly spread sample,
 //! numbered on the server (window functions: MySQL 8 or MariaDB 10.2 and later), so only the rows
@@ -942,7 +942,7 @@ impl MysqlSource {
     /// A row read as a feature: the id, the geometry (as the table holds it, in its own system)
     /// and the fields, in the order of the select, with the geometry's box in longitude/latitude
     /// (`None` for one with no place there, [`Reproject::read`]). `None` without an id or a
-    /// geometry RustGIS reads. A value of a date field that isn't a date RustGIS holds is null, counted in `unread` ([`Batch::unread_dates`]).
+    /// geometry HuaGIS reads. A value of a date field that isn't a date HuaGIS holds is null, counted in `unread` ([`Batch::unread_dates`]).
     fn row_feature(&self, r: &mysql::Row, unread: &mut Vec<usize>) -> Option<(Feature, Option<Extent>)> {
         let id = id_of(at(r, 0))?;
         let geometry = match at(r, 1) {

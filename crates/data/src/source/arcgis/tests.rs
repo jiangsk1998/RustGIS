@@ -645,8 +645,8 @@ fn a_layer_matching_nothing_may_answer_with_no_bytes() {
     assert!(b.complete && b.features.is_empty());
 }
 
-/// A layer in a system RustGIS reads is asked for and held in it (`outSR` its code), each feature
-/// as the service sends it, and a view still takes the features it holds; one in a system RustGIS
+/// A layer in a system HuaGIS reads is asked for and held in it (`outSR` its code), each feature
+/// as the service sends it, and a view still takes the features it holds; one in a system HuaGIS
 /// can't read is asked for in longitude/latitude, as before.
 #[test]
 fn a_layer_is_read_in_its_own_system() {
@@ -685,7 +685,7 @@ fn a_layer_is_read_in_its_own_system() {
         assert_eq!(src.coord_crs(), crate::raster::Crs::LonLat, "{host}");
         assert_eq!(ids(&read(&src, Request { extent: Some(small_view()), limit: 1000, own: None }).unwrap()), want, "{host}");
     }
-    // A code RustGIS doesn't read: longitude/latitude, as before.
+    // A code HuaGIS doesn't read: longitude/latitude, as before.
     let description = r#"{"name":"Points","objectIdField":"OBJECTID","maxRecordCount":30,"supportedQueryFormats":"PBF","geometryType":"esriGeometryPoint",
         "useStandardizedQueries":true,"advancedQueryCapabilities":{"supportsPagination":true},"extent":{"spatialReference":{"wkid":999999}}}"#;
     let (query, asked) = service("unknown-system.test", 30, true, Some(description));

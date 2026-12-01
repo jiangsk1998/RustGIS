@@ -1403,7 +1403,7 @@ fn marker_symbols_of_several_layers_carry_over_as_marks_turned_by_their_field() 
     assert!(report.notes.iter().any(|n| n.text.contains("data-defined")), "{:?}", report.notes);
 }
 
-const SVG_LIBRARY: &str = "SVG markers whose file isn't beside the project or style (or is one of QGIS's own SVG library, which RustGIS doesn't include), drawn as circles";
+const SVG_LIBRARY: &str = "SVG markers whose file isn't beside the project or style (or is one of QGIS's own SVG library, which HuaGIS doesn't include), drawn as circles";
 
 /// An SVG marker layer showing `file`, 4 mm wide, with `extra` settings.
 fn svg_marker(file: &str, extra: &str) -> String {
@@ -1467,7 +1467,7 @@ fn svg_markers_draw_their_file_read_once_from_the_style_folder() {
             <Option value="3" type="int" name="type"/></Option></Option></Option></data_defined_properties></layer>"#,
         )
     };
-    let expression = "SVG markers whose image comes from a field or an expression, which RustGIS doesn't evaluate, drawn as circles";
+    let expression = "SVG markers whose image comes from a field or an expression, which HuaGIS doesn't evaluate, drawn as circles";
     for qml in [marker_qml("1", &by_expression("")), line(&by_expression(""))] {
         let mut report = Report::default();
         super::read_style(&qml, "Pins", "", &mut svg_reader(""), &mut report).unwrap();
@@ -1513,13 +1513,13 @@ fn svg_markers_rustgis_cant_draw_are_circles_in_their_colour_and_say_why() {
         (
             "https://example.invalid/a.svg",
             "/styles",
-            "SVG markers whose image is at a web address, which RustGIS doesn't fetch, drawn as circles",
+            "SVG markers whose image is at a web address, which HuaGIS doesn't fetch, drawn as circles",
         ),
-        ("//host/share/a.svg", "/styles", "SVG markers whose image is on a network share, which RustGIS doesn't open, drawn as circles"),
+        ("//host/share/a.svg", "/styles", "SVG markers whose image is on a network share, which HuaGIS doesn't open, drawn as circles"),
         (
             "attachment:///a.svg",
             "/styles",
-            "SVG markers whose image is kept inside the .qgz project, which RustGIS doesn't read it from, drawn as circles",
+            "SVG markers whose image is kept inside the .qgz project, which HuaGIS doesn't read it from, drawn as circles",
         ),
         (
             "C:a.svg",
@@ -1832,7 +1832,7 @@ fn raster_image_markers_read_a_file_address_as_the_file_it_names() {
     assert!(asked.borrow().is_empty(), "{:?}", asked.borrow());
     assert_eq!(
         report.notes.iter().map(|n| n.text.as_str()).collect::<Vec<_>>(),
-        ["raster image markers whose image is a relative file name with `://` in it, which RustGIS doesn't read, drawn as circles"]
+        ["raster image markers whose image is a relative file name with `://` in it, which HuaGIS doesn't read, drawn as circles"]
     );
     // A relative name that starts with a separator isn't joined to a project at a drive's root into a share
     // (`.//host/share` from `/` is `//host/share`), though a project that is itself on a share reads its own.
@@ -1852,7 +1852,7 @@ fn raster_image_markers_read_a_file_address_as_the_file_it_names() {
             assert!(asked.borrow().is_empty(), "{file} from {dir}: {:?}", asked.borrow());
             assert_eq!(
                 report.notes.iter().map(|n| n.text.as_str()).collect::<Vec<_>>(),
-                ["raster image markers whose image is on a network share, which RustGIS doesn't open, drawn as circles"],
+                ["raster image markers whose image is on a network share, which HuaGIS doesn't open, drawn as circles"],
                 "{file} from {dir}"
             );
         } else {
@@ -1908,7 +1908,7 @@ fn a_raster_image_from_an_expression_is_noted_as_one_not_as_no_image() {
         <Option name="type" value="3" type="int"/></Option></Option></Option></data_defined_properties></layer>"#
         )
     };
-    let from = "raster image markers whose image comes from a field or an expression, which RustGIS doesn't evaluate, drawn as circles";
+    let from = "raster image markers whose image comes from a field or an expression, which HuaGIS doesn't evaluate, drawn as circles";
     let generic = "data-defined symbol settings (from fields or expressions)";
     let mut read = |_: &str, _: Option<&SvgColours>| Ok(("QUJD".to_string(), 1.0, false));
     let mut report = Report::default();
@@ -1954,7 +1954,7 @@ fn raster_image_markers_that_cant_be_drawn_are_circles_saying_why() {
         ("", "raster image markers with no image, drawn as circles"),
         (
             "https://example.invalid/pin.png",
-            "raster image markers whose image is at a web address, which RustGIS doesn't fetch, drawn as circles",
+            "raster image markers whose image is at a web address, which HuaGIS doesn't fetch, drawn as circles",
         ),
         ("pins/a.png", "raster image markers whose image file is relative to a folder the import wasn't given, drawn as circles"),
         (
@@ -1963,28 +1963,28 @@ fn raster_image_markers_that_cant_be_drawn_are_circles_saying_why() {
         ),
         (
             "attachment:///abc_a.png",
-            "raster image markers whose image is kept inside the .qgz project, which RustGIS doesn't read it from, drawn as circles",
+            "raster image markers whose image is kept inside the .qgz project, which HuaGIS doesn't read it from, drawn as circles",
         ),
-        ("\\\\host\\share\\a.png", "raster image markers whose image is on a network share, which RustGIS doesn't open, drawn as circles"),
-        ("//host/share/a.png", "raster image markers whose image is on a network share, which RustGIS doesn't open, drawn as circles"),
+        ("\\\\host\\share\\a.png", "raster image markers whose image is on a network share, which HuaGIS doesn't open, drawn as circles"),
+        ("//host/share/a.png", "raster image markers whose image is on a network share, which HuaGIS doesn't open, drawn as circles"),
         // A web address written after `file:` is still one, whatever else its form looks like.
         (
             "file://https://example.invalid/a.png",
-            "raster image markers whose image is at a web address, which RustGIS doesn't fetch, drawn as circles",
+            "raster image markers whose image is at a web address, which HuaGIS doesn't fetch, drawn as circles",
         ),
         (
             "file:https://example.invalid/a.png",
-            "raster image markers whose image is at a web address, which RustGIS doesn't fetch, drawn as circles",
+            "raster image markers whose image is at a web address, which HuaGIS doesn't fetch, drawn as circles",
         ),
-        ("file://host/share/a.png", "raster image markers whose image is on a network share, which RustGIS doesn't open, drawn as circles"),
+        ("file://host/share/a.png", "raster image markers whose image is on a network share, which HuaGIS doesn't open, drawn as circles"),
         // A share written so that decoding leaves a space before it, which `absolute` would trim.
         (
             "file:%20%2F%2Fhost/share/a.png",
-            "raster image markers whose image is on a network share, which RustGIS doesn't open, drawn as circles",
+            "raster image markers whose image is on a network share, which HuaGIS doesn't open, drawn as circles",
         ),
         (
             "file:%09%5C%5Chost%5Cshare%5Ca.png",
-            "raster image markers whose image is on a network share, which RustGIS doesn't open, drawn as circles",
+            "raster image markers whose image is on a network share, which HuaGIS doesn't open, drawn as circles",
         ),
         ("/data/gone.png", "raster image markers whose image file doesn't open, drawn as circles"),
     ];
@@ -3479,7 +3479,7 @@ fn the_corpus_bookmarks_relations_and_time_settings_read_as_qgis_wrote_them() {
     }
 }
 
-/// Each provider's project in the corpus reads into the source RustGIS opens it from, as QGIS 4.2.3
+/// Each provider's project in the corpus reads into the source HuaGIS opens it from, as QGIS 4.2.3
 /// wrote it (the files needn't be there).
 #[test]
 fn the_corpus_sources_read_as_qgis_wrote_them() {
@@ -3540,7 +3540,7 @@ fn the_corpus_sources_read_as_qgis_wrote_them() {
     assert_eq!(sources, [filtered, (file(gpkg, Some("points"), None), None)]);
     let Source::Virtual { query, from: None, filter: None } = one("virtual-grouped") else { panic!() };
     assert_eq!(query, "SELECT kind, count(*) AS n FROM pts GROUP BY kind");
-    // Web services: each as the service and the layer RustGIS's service commands name (#882 10b).
+    // Web services: each as the service and the layer HuaGIS's service commands name (#882 10b).
     let none = super::WebOptions::default();
     let wfs = |layer: &str, ogc_api: bool, url: &str, filter: Option<Result<String, String>>| Source::Wfs {
         url: url.into(),
@@ -3610,7 +3610,7 @@ fn a_virtual_layer_on_another_layer_takes_its_filter_too() {
     let p2 = read_project(&qgs, "/d", &mut report).unwrap();
     let Source::File { subset, .. } = &p2.layers.iter().find(|l| l.id == "top").unwrap().source else { panic!() };
     assert_eq!(subset.as_deref(), Some("(value > 2) AND (n < 9)"));
-    // A filter past any RustGIS reads isn't kept, noted.
+    // A filter past any HuaGIS reads isn't kept, noted.
     let long = format!("value > {}", "9".repeat(rustgis_data::query::MAX_LEN));
     let qgs = format!(
         "<qgis><projectlayers>{}{}</projectlayers></qgis>",
@@ -3626,7 +3626,7 @@ fn a_virtual_layer_on_another_layer_takes_its_filter_too() {
     let v3 = p3.layers.iter().find(|l| l.id == "v").unwrap();
     assert!(matches!(&v3.source, Source::File { subset: None, .. }) && v3.definition_query.is_none(), "{:?}", v3.source);
     assert!(report.notes.iter().any(|n| n.layer == "v" && n.text.contains("too long to read")), "{:?}", report.notes);
-    // A base layer's filter past any RustGIS reads is left behind, not copied: the virtual
+    // A base layer's filter past any HuaGIS reads is left behind, not copied: the virtual
     // layer's own filter is kept, and each layer that selects from it says so.
     let base_long = format!("./a.gpkg|layername=a|subset=value &gt; {}", "9".repeat(rustgis_data::query::MAX_LEN));
     let qgs = format!(

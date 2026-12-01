@@ -750,7 +750,7 @@ fn citygml(z: i32) -> String {
 }
 
 /// An independently encoded ISO WKB point in a minimal GeoPackage. Do not use the 2D
-/// RustGIS exporter: it cannot produce the height whose loss this pair exercises.
+/// HuaGIS exporter: it cannot produce the height whose loss this pair exercises.
 fn gpkg(dir: &std::path::Path, z: bool) -> Vec<u8> {
     std::fs::create_dir_all(dir).unwrap();
     let path = dir.join(if z { "xyz.gpkg" } else { "xy.gpkg" });
@@ -913,7 +913,7 @@ fn read(dir: &std::path::Path, file: &str, content: &[u8], beside: &[(&str, Vec<
     let path = dir.join(file);
     let short_cells = content == include_bytes!("../../testdata/reading-losses/book-short.xlsb");
     if file.ends_with(".gdb") {
-        // The archive is fixture storage only: RustGIS opens the extracted folder. Its ZIP
+        // The archive is fixture storage only: HuaGIS opens the extracted folder. Its ZIP
         // importer deliberately refuses FileGDB folders, so do not test that refusal as a loss.
         std::fs::create_dir_all(&path)?;
         for (name, bytes) in rustgis_engine::data::zip::read(content).map_err(std::io::Error::other)? {

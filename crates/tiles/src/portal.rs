@@ -479,7 +479,7 @@ impl Portal {
     }
 
     /// The datasets in a search's answer (read within `reach`, as its fetch observed it, which the
-    /// resources' own addresses are judged by), with the resources RustGIS can add; datasets
+    /// resources' own addresses are judged by), with the resources HuaGIS can add; datasets
     /// without one are left out, as are those outside `bbox` when they say where they are.
     /// `refused` notes the addresses (resources and pictures) left out for reaching past `reach`,
     /// for the caller to say.
@@ -1270,7 +1270,7 @@ impl Portal {
     }
 
     /// The files a dataset's listing ([`Dataset::listing`], fetched from `from` and read within
-    /// `reach`, which the files' addresses are judged by) offers: those RustGIS adds, named by
+    /// `reach`, which the files' addresses are judged by) offers: those HuaGIS adds, named by
     /// their path in the dataset.
     /// `refused` notes the files left out for reaching past `reach`, for the caller to say.
     pub fn parse_listing(&self, from: &str, reach: Reach, refused: &mut Refused, bytes: &[u8]) -> Result<Vec<Resource>, String> {

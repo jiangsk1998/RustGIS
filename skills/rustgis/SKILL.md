@@ -14,10 +14,10 @@ which project the user wants to operate on **before** starting the server.
 
 | User's goal | Entry point |
 | --- | --- |
-| Install RustGIS or make its CLI available to the agent | Read [install-from-agent](references/install-from-agent.md); detect the user's platform, install the app and CLI, verify the CLI, then register MCP. |
-| Manage the map already open in the desktop app | Start **MCP Relay** in the app's Command Search (Ctrl+K), confirm the status bar shows it, then register `rustgis-cli mcp --attach`. |
-| Work in a separate headless project | Register `rustgis-cli mcp --sample`, `--project file.rgis`, or repeatable `--data file.geojson`. This is the agent's own project, not the desktop app. |
-| Use the browser app | Open <https://web.rustgis.app>. The desktop loopback relay is not a browser-management interface. |
+| Install HuaGIS or make its CLI available to the agent | Read [install-from-agent](references/install-from-agent.md); detect the user's platform, install the app and CLI, verify the CLI, then register MCP. |
+| Manage the map already open in the desktop app | Start **MCP Relay** in the app's Command Search (Ctrl+K), confirm the status bar shows it, then register `huagis-cli mcp --attach`. |
+| Work in a separate headless project | Register `huagis-cli mcp --sample`, `--project file.rgis`, or repeatable `--data file.geojson`. This is the agent's own project, not the desktop app. |
+| Use the browser app | Open <https://web.huagis.app>. The desktop loopback relay is not a browser-management interface. |
 
 **For the open app, `--attach` (or MCP over HTTP) is mandatory.** Do not silently fall back to a
 private project if the relay is unavailable. Do not combine `--attach` with
@@ -46,7 +46,7 @@ private project if the relay is unavailable. Do not combine `--attach` with
 
    The MCP client launches the stdio process; do not start it yourself. Add
    `--yes` only when the user's task authorizes file/network access. A client
-   that speaks MCP over HTTP can connect without `rustgis-cli mcp`: see the
+   that speaks MCP over HTTP can connect without `huagis-cli mcp`: see the
    install reference.
 4. Call `list_layers` and `view_map` to establish that this is the user's open
    map before changing it. If connection fails, check that the app is still
@@ -80,7 +80,7 @@ port, start the app command with `ui.mcpRelay {"port": 9000}` and use
 
 - File and network commands, and commands that plugins add, **still require
   `--yes` when attached**, just as in a private server, unless the user ticked
-  **Let your Agents Control RustGIS**, which allows them for attached agents
+  **Let your Agents Control HuaGIS**, which allows them for attached agents
   even without `--yes`. Do not ask for either to get around a refusal.
 - Installing, removing and listing plugins, scripts, tasks, models and the GeoLibre runner are
   reserved to the user, though `search_commands` lists them; `--yes` does not
@@ -92,7 +92,7 @@ port, start the app command with `ui.mcpRelay {"port": 9000}` and use
   saving to a path (`project.saveAs`, or `project.save` with one) makes that
   file their open project. For a copy, use `project.package` with a `.rgispkg`
   path, which leaves it where it is. Inspect first and preserve their work.
-- **Full access** is a separate box under **Let your Agents Control RustGIS**
+- **Full access** is a separate box under **Let your Agents Control HuaGIS**
   that the user ticks for that session. It lifts every refusal above for
   `--attach` and HTTP agents, so it is more than a refused undo or project
   change needs: ask the user to do that step in the app instead. Ask for Full

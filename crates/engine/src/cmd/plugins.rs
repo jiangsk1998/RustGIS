@@ -501,7 +501,7 @@ fn map_crs(m: &rustgis_map::Map) -> Result<rustgis_data::raster::Crs, String> {
                 .and_then(|n| n.parse::<u32>().ok())
                 .or_else(|| rustgis_data::raster::crs::vn2000_epsg(&label).map(u32::from))
                 .and_then(Crs::from_epsg);
-            epsg.ok_or_else(|| format!("{label} isn't a coordinate system RustGIS can name in GeoJSON; use an EPSG code"))
+            epsg.ok_or_else(|| format!("{label} isn't a coordinate system HuaGIS can name in GeoJSON; use an EPSG code"))
         }
     }
 }
@@ -628,7 +628,7 @@ impl Bridge<'_> {
         if let Some(crs) = target {
             // Only a system `host.addLayer` can read back is named, so a round trip works.
             if crs.epsg() == 0 {
-                return Err(format!("crs: {} isn't a coordinate system RustGIS can name in GeoJSON; use an EPSG code", crs.label()));
+                return Err(format!("crs: {} isn't a coordinate system HuaGIS can name in GeoJSON; use an EPSG code", crs.label()));
             }
             if crs.is_geocentric() {
                 return Err(format!(
@@ -699,7 +699,7 @@ impl Bridge<'_> {
         Ok(json!({"layer": id, "skipped": report.skipped}))
     }
 
-    /// Runs a command a plugin asked for, as the plugin may: a RustGIS command's bug is said as
+    /// Runs a command a plugin asked for, as the plugin may: a HuaGIS command's bug is said as
     /// one, with its incident reference.
     fn command(&mut self, id: &str, params: &Value) -> CmdResult {
         if id.starts_with(rustgis_plugins::PREFIX) {
@@ -757,7 +757,7 @@ impl Bridge<'_> {
             super::workflows::steps_of(s, |s| s.invoke(op, crate::policy::Txn::Shared))
         })
         .unwrap_or_else(|payload| {
-            // A RustGIS command the plugin ran hit a bug: said as ours, with its reference.
+            // A HuaGIS command the plugin ran hit a bug: said as ours, with its reference.
             let incident = rustgis_data::incident::caught(payload.as_ref());
             Err(rustgis_data::incident::message(label, false, &incident.id))
         });

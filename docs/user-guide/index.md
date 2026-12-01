@@ -132,7 +132,7 @@ latest message; a message no command said shows its own time and source (such as
 
 A message that reports lost data is laid out like a compiler's: its severity and
 [loss code](loss-codes.md) (`Warning [changed.truncated] data changed`), the message, then
-**What happened** and **What to do** for that code. Both are built into RustGIS, so
+**What happened** and **What to do** for that code. Both are built into HuaGIS, so
 they read offline; **More in the guide** opens the code's entry. **Undo to before this** takes
 the project back to before that command, and the changes after it, while Undo still reaches it. Expand **Technical
 details** for failed requests: their address, method, observed HTTP status and duration when
@@ -164,9 +164,9 @@ Review copied diagnostics for private layer names or file paths before sharing t
 ### Report a Problem
 
 **Help › Report a Problem** (also in the Messages pane, and the Help menu on macOS) shows, in
-one window, what a bug report needs from this session: the RustGIS version, the system, the
+one window, what a bug report needs from this session: the HuaGIS version, the system, the
 graphics the map is drawn with, whether the last run closed normally, each bug met this session
-with its incident reference and where in RustGIS it happened, the last 50 commands from the
+with its incident reference and where in HuaGIS it happened, the last 50 commands from the
 [session log](workspace.md#session-log) as Script pane lines that run them again, and the whole Messages history. A command that
 failed says its error; one whose parameters were cut or had a secret taken out, or that a script
 can't run, says so in a comment. Logins and secrets are removed as in Messages, with the same
@@ -202,13 +202,13 @@ Extensions are optional parts of HuaGIS that you turn on or off. Unlike a
 [plugin](../plugins.md), an extension ships with HuaGIS: there is nothing to download or install.
 **Plugins › Extensions** opens the Extensions window, which lists each extension with a switch,
 what it adds and where it shows. An extension with a tab of its own adds that tab after Help
-(before plugins' own tabs) while it is on; one without a tab adds its buttons to RustGIS's own
+(before plugins' own tabs) while it is on; one without a tab adds its buttons to HuaGIS's own
 tabs, or a group to the Plugins tab.
 
 | Extension | Default | Adds |
 | --- | --- | --- |
 | **Imagery** (`imagery`) | Off | The Imagery tab: Ortho Mapping, Reality Mapping, Alignment (Georeference), Image Analysis, Image Classification (with Deep Learning Tools), Imagery Sharing, Mensuration and Imagery Tools (Indices, Pixel Editor), and their commands (`imagery.*`, `dl.*`, and the `raster.*` commands those groups run). Process (clip and resample a raster), Mosaic Rasters, Project Raster and Polygons to Raster aren't part of it and always run |
-| **AI Assistant** (`assistant`) | On | The [AI Assistant](assistant.md) pane, with its buttons in Analyze › AI and View › Windows (`ui.pane.assistant`). The [MCP server](../mcp.md) (`rustgis-cli mcp`, and the desktop app's MCP Relay) and `rustgis-cli ask` aren't part of it and run either way |
+| **AI Assistant** (`assistant`) | On | The [AI Assistant](assistant.md) pane, with its buttons in Analyze › AI and View › Windows (`ui.pane.assistant`). The [MCP server](../mcp.md) (`huagis-cli mcp`, and the desktop app's MCP Relay) and `huagis-cli ask` aren't part of it and run either way |
 
 While an extension is off, its tab, its pane, its buttons, its Workflows pane sections and its
 commands in Command Search, the Keyboard Shortcuts editor, the Quick Access Toolbar and the AI

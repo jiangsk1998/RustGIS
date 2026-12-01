@@ -104,7 +104,7 @@ pub fn samples_floor() -> usize {
 /// Most samples (pixels × bands) held in memory: on the desktop, as many as a quarter of the
 /// computer's memory holds at 8 bytes each (a sample takes 4, and reading briefly needs about
 /// twice that), from [`samples_floor`] up to [`SAMPLES_CEILING`] (#1291 step 2, #1318).
-/// Less once RustGIS holds more than half the memory, never below the floor ([`crate::memory::planned`], #2431).
+/// Less once HuaGIS holds more than half the memory, never below the floor ([`crate::memory::planned`], #2431).
 pub fn max_samples() -> usize {
     crate::memory::planned(samples_floor(), SAMPLES_CEILING, 8)
 }

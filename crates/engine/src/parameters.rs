@@ -170,7 +170,7 @@ mod tests {
             panic!("synthetic loss rollback");
         });
         let error = result.unwrap_err();
-        assert!(error.starts_with("Loss rollback failed unexpectedly, a bug in RustGIS (incident "), "{error}");
+        assert!(error.starts_with("Loss rollback failed unexpectedly, a bug in HuaGIS (incident "), "{error}");
         assert!(error.contains("the project is as it was before"), "{error}");
         assert_eq!(session.project.name, name);
         let notices = session.notices_since(mark);

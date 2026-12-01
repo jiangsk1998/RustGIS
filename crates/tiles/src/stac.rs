@@ -1115,7 +1115,7 @@ impl Item {
         let cut = href.chars().count() > 200;
         let shown: String = href.chars().take(200).chain(cut.then_some('…')).collect();
         Err(format!(
-            "{}: asset '{}' is at {shown} ({what}); RustGIS adds assets by their web or s3:// address",
+            "{}: asset '{}' is at {shown} ({what}); HuaGIS adds assets by their web or s3:// address",
             self.id,
             key.chars().take(200).collect::<String>()
         ))

@@ -1665,13 +1665,13 @@ fn store_parts(
 }
 
 /// The files or parts a series reads in one go: a batch of requests in flight together, between
-/// two looks at Cancel (opengeos/RustGIS#2282).
+/// two looks at Cancel (huagis/HuaGIS#2282).
 #[cfg(not(target_arch = "wasm32"))]
 const SERIES_BATCH: usize = 64;
 
 /// `zarr.series`: a variable's values along its time dimension at the cell holding a point,
 /// reading only the chunks that hold that cell. A script or the assistant waits for it here; the
-/// desktop app reads it on a thread of its own with [`series_start`] (opengeos/RustGIS#2282).
+/// desktop app reads it on a thread of its own with [`series_start`] (huagis/HuaGIS#2282).
 fn series(s: &mut Session, p: &Value) -> CmdResult {
     #[cfg(target_arch = "wasm32")]
     {
@@ -1693,7 +1693,7 @@ fn series(s: &mut Session, p: &Value) -> CmdResult {
 /// A point's series, prepared on the session (the point and period checked, the store and its
 /// variable chosen) and read anywhere with [`SeriesRun::run`]: the desktop app reads it on a
 /// thread of its own, with the steps read and Cancel, so a long series doesn't hold the window
-/// (opengeos/RustGIS#2282).
+/// (huagis/HuaGIS#2282).
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Clone, Debug)]
 pub struct SeriesRun {
@@ -1875,7 +1875,7 @@ pub fn series_start(s: &Session, p: &Value) -> Result<SeriesRun, String> {
     Ok(SeriesRun { lon, lat, src, start, end, anonymous })
 }
 
-// --- A summary over time (opengeos/RustGIS#556) ----------------------------------------------------
+// --- A summary over time (huagis/HuaGIS#556) ----------------------------------------------------
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use super::cube::Stat;

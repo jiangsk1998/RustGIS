@@ -211,10 +211,10 @@ fn a_compound_system_is_read_by_its_horizontal_part() {
     let other = inner.replace("EPSG:25832", "EPSG:25833");
     let err = read("model.gml", &model("EPSG:25832", &building("b1", &other)), None).unwrap_err().to_string();
     assert!(err.contains("different coordinate systems (EPSG:25832 and EPSG:25833)"), "{err}");
-    // One RustGIS doesn't know beside a known one: said as unknown, not as another system.
+    // One HuaGIS doesn't know beside a known one: said as unknown, not as another system.
     let unknown = inner.replace("EPSG:25832", "EPSG:999999");
     let err = read("model.gml", &model("EPSG:25832", &building("b1", &unknown)), None).unwrap_err().to_string();
-    assert!(err.contains("a coordinate system RustGIS doesn't know (EPSG:999999 beside EPSG:25832)"), "{err}");
+    assert!(err.contains("a coordinate system HuaGIS doesn't know (EPSG:999999 beside EPSG:25832)"), "{err}");
     assert!(err.contains("give the coordinate system (crs)") && !err.contains("different coordinate systems"), "{err}");
     // Given one, it is read in it.
     assert!(read("model.gml", &model("EPSG:25832", &building("b1", &unknown)), Some(Crs::Epsg(25832))).is_ok());

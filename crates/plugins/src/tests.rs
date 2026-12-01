@@ -361,7 +361,7 @@ fn command_timeouts_are_bounded() {
     assert!(e.contains("timeout of 86401 seconds"), "{e}");
 }
 
-/// A command names the sign-in its data needs (#2378): one RustGIS keeps, or none.
+/// A command names the sign-in its data needs (#2378): one HuaGIS keeps, or none.
 #[test]
 fn command_login_is_one_rustgis_keeps() {
     use crate::Login;

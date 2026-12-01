@@ -502,7 +502,7 @@ mod tests {
         .unwrap();
         poll(&mut app);
         let words = "control characters left out of the words searched for: 1".to_string();
-        let links = "2 links point to addresses RustGIS won't fetch for a catalogue on the web and are left out".to_string();
+        let links = "2 links point to addresses HuaGIS won't fetch for a catalogue on the web and are left out".to_string();
         assert_eq!((app.ui.csw.records.len(), &app.ui.csw.notes), (1, &vec![words.clone(), links.clone()]));
         search(&mut app, 21);
         poll(&mut app);

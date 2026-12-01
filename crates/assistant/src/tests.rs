@@ -3425,7 +3425,7 @@ fn a_retried_summary_is_still_a_summary() {
 #[test]
 fn every_note_template_is_listed_for_translation() {
     // Each template written in the source is in NOTE_TEMPLATES (which the interface's catalogs
-    // are checked against); "{text}" carries text RustGIS doesn't write itself.
+    // are checked against); "{text}" carries text HuaGIS doesn't write itself.
     for source in [include_str!("agent.rs"), include_str!("provider.rs"), include_str!("compact.rs"), include_str!("attach.rs")] {
         for start in ["Note::new(", "Note::with("] {
             for piece in source.split(start).skip(1) {

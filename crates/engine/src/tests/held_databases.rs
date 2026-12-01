@@ -78,7 +78,7 @@ fn postgis_lv95_live() {
     let rustgis_data::Geometry::Point(want) = want else { panic!() };
     assert!((x - want.x).abs() < 1e-6 && (y - want.y).abs() < 1e-6, "{x} {y} vs {want:?}");
 
-    // Held in longitude/latitude, as a project saved before RustGIS kept a table's own
+    // Held in longitude/latitude, as a project saved before HuaGIS kept a table's own
     // coordinates holds it: saved through the server's conversion, as before.
     s.run("pg.discardEdits", &json!({"layer": "T"})).unwrap();
     {
@@ -205,7 +205,7 @@ fn a_geopackage_edit_session_works_in_the_tables_own_system() {
     assert_eq!(r["saved"], true, "{r}");
     assert_eq!(blob(1), bern, "still the stored geometry");
 
-    // Held in longitude/latitude, as a project saved before RustGIS kept a table's own
+    // Held in longitude/latitude, as a project saved before HuaGIS kept a table's own
     // coordinates holds it: saved as before.
     {
         let l = s.map_mut().layer_mut(id).unwrap();

@@ -106,8 +106,8 @@ ones from, with the coordinate system (such as `EPSG:2263`) and the separator (c
 the columns again); `info.fileColumns` lists them for scripts. Add Data finds them itself
 (columns named like longitude/latitude, including GTFS `stop_lon`/`stop_lat`, easting/northing or
 geometry, and EWKT's `SRID=`). With no projected coordinate system or explicit column choices,
-RustGIS compares complete longitude/latitude and X/Y pairs regardless of column order.
-X/Y includes planar aliases such as easting/northing. RustGIS counts in-range, non-0,0 positions
+HuaGIS compares complete longitude/latitude and X/Y pairs regardless of column order.
+X/Y includes planar aliases such as easting/northing. HuaGIS counts in-range, non-0,0 positions
 for each pair, preferring longitude/latitude when the counts are equal and nonzero.
 That pair is used for the whole file. Automatic detection keeps X/Y and longitude/latitude
 separate. If it finds candidate names for both axes but no matching pair or WKT column,
@@ -211,7 +211,7 @@ layer; a layer read in place keeps none of the view it reads either.
 
 Coordinate systems are read and transformed as PROJ 9.9.0 does, through terrio-crs. A few EPSG
 and ESRI codes PROJ 9.9.0 dropped or can't compute (EPSG:3752 and 22700, ESRI:10820 and 65162)
-keep the definitions RustGIS read them by before, so they don't follow PROJ exactly. A project
+keep the definitions HuaGIS read them by before, so they don't follow PROJ exactly. A project
 saved by an earlier release keeps the definition it saved for a layer in an ESRI code, so that
 layer is placed as it was then (ESRI:102144 246 m from PROJ 9.9.0, for one); the same code read
 from a file now is placed as PROJ places it.
@@ -339,11 +339,11 @@ When [GDAL](https://gdal.org) is installed (its `ogr2ogr` and `ogrinfo` programs
 or the folder holding them in `RUSTGIS_GDAL_BIN`; GDAL 3.8 or later), the desktop app also opens
 the vector formats GDAL reads: DWG, MapInfo TAB, OpenStreetMap XML, File Geodatabases HuaGIS
 can't read itself (compressed ones, or ones with raster fields)
-and more. RustGIS doesn't link to GDAL: each layer is converted once, by `ogr2ogr`, into a
+and more. HuaGIS doesn't link to GDAL: each layer is converted once, by `ogr2ogr`, into a
 FlatGeobuf with a spatial index in the layer's own coordinate system (in WGS 84, with a notice,
-when RustGIS can't read that system), kept in the cache folder
-(`~/.cache/rustgis/gdal` on Linux, `~/Library/Caches/RustGIS/gdal` on macOS,
-`%LOCALAPPDATA%\RustGIS\cache\gdal` on Windows, or `RUSTGIS_GDAL_CACHE`). Adding the file again
+when HuaGIS can't read that system), kept in the cache folder
+(`~/.cache/huagis/gdal` on Linux, `~/Library/Caches/HuaGIS/gdal` on macOS,
+`%LOCALAPPDATA%\HuaGIS\cache\gdal` on Windows, or `RUSTGIS_GDAL_CACHE`). Adding the file again
 reuses the conversion and its layer listing until the file's path, size or modification time
 changes (for a File Geodatabase folder, HuaGIS checks its files too). Missing or unreadable
 cached listings are rebuilt; **Reload** always reads the source afresh. The first listing skips
@@ -533,7 +533,7 @@ back to it. In **Home › Add › Add Data › Database…**, give a PostgreSQL 
   A table whose geometries are of several types loads each type as its own layer (points on top), each up to that many.
   A **condition** (an SQL expression on its columns, such as `population > 10000`) loads only the
   rows it keeps. The layer is an ordinary layer in memory, so every editing tool works on it.
-  It keeps the table's own coordinates when RustGIS knows its SRID, and edits are written back
+  It keeps the table's own coordinates when HuaGIS knows its SRID, and edits are written back
   in that SRID; a row whose geometry isn't edited keeps it as the table holds it.
 
 - **Edit › Manage Edits › Save to PostGIS…** (`pg.saveEdits`), there while a layer is loaded for
@@ -582,7 +582,7 @@ feature table of an existing local `.gpkg` for editing. Choose its table with **
 when the file has several. The table needs one `INTEGER PRIMARY KEY`. At most 100,000 rows
 are loaded; **Most rows** can lower that limit. Whole numbers may use comma-grouped thousands
 (for example, `1,000`); fractional values are rejected. The layer keeps the table's own
-coordinates (its `srs_id`), and edits are written back in them. RustGIS does not
+coordinates (its `srs_id`), and edits are written back in them. HuaGIS does not
 directly edit rows outside that load, including rows with unreadable geometry. File-owned
 triggers can change other rows.
 
@@ -757,7 +757,7 @@ authorize Windows identity. Reconnect with **Home › Add › Add Data › Datab
 
 A SQL Server database that holds an Esri enterprise geodatabase is read through the same SQL
 Server connection, and browsed the way ArcGIS Pro's Catalog shows it. There is no separate kind
-of connection: RustGIS looks for the geodatabase's catalog tables when the connection is browsed
+of connection: HuaGIS looks for the geodatabase's catalog tables when the connection is browsed
 or a table is opened. A database without them browses and reads exactly as described above. Only
 SQL Server geodatabases are read; PostgreSQL and Oracle ones are not, yet. Geodatabase layers and
 tables are read-only, versioned or not: nothing is edited or written back.
@@ -801,7 +801,7 @@ database, user, sign-in method and version, and the `mssql://` address they make
 another platform is refused with its platform named.
 
 ```sh
-rustgis-cli run --cmd 'connection.readSde={"path":"utility.sde"}'
+huagis-cli run --cmd 'connection.readSde={"path":"utility.sde"}'
 ```
 
 A saved connection's **Test** result names the geodatabase's release ("Enterprise geodatabase
@@ -826,11 +826,11 @@ more than 10,000 items lists the first 10,000 and says so.
 `db.schema.table`, and a registered table by its name:
 
 ```sh
-rustgis-cli run --cmd 'layer.addDatabase={"database":"mssql://gis@gis-db/utility","password":"…","layer":"Mains"}'
+huagis-cli run --cmd 'layer.addDatabase={"database":"mssql://gis@gis-db/utility","password":"…","layer":"Mains"}'
 ```
 
 Without `layer`, every feature class and other spatial table is added, and a notice counts the
-registered tables left for you to add by name. A class stored in a format RustGIS doesn't read
+registered tables left for you to add by name. A class stored in a format HuaGIS doesn't read
 (SDEBINARY: its table has no geometry or geography column) is left out. A class whose registered
 shape column isn't such a column, but whose table has another, is added and read from that
 column. One notice for each kind counts the classes and names the first few; when nothing can
@@ -1701,7 +1701,7 @@ Tools** (each class's mean summed from the rows of the file under the training p
 from the whole raster) work a block of tiles at a time at the file's full resolution, as does
 **Process**'s resample. A result of up to 120 million pixels is held, as any other (a
 resample's, 120 million values of all its bands); a larger one is written to a tiled GeoTIFF in
-the project's results folder beside it (`Survey.rgis.data` for `Survey.rgis`), or in RustGIS's
+the project's results folder beside it (`Survey.rgis.data` for `Survey.rgis`), or in HuaGIS's
 own folder for a project not saved yet, and the new layer reads it in place; a notice says where
 it is. A resample's file holds its means as 32-bit floats, every band. A chain that remaps or
 thresholds after a step over neighbours, or has a slope in percent before its last step, a

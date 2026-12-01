@@ -137,11 +137,11 @@ fn plugin_strings_use_the_plugins_translations() {
     let pkg = plugins::Package::from_zip(&plugins::testing::package("i18n-fallback", &[])).unwrap();
     plugins::load(pkg, "test").unwrap();
     let de = Lang::from_code("de").unwrap();
-    // Not in HuaGIS's catalog: the plugin's `i18n` has it.
+    // Not in RustGIS's catalog: the plugin's `i18n` has it.
     assert_eq!(tr(de, "Hello"), "Hallo");
     assert_eq!(tr(Lang::EN, "Hello"), "Hello");
     assert_eq!(tr(Lang::from_code("fr").unwrap(), "Hello"), "Hello");
-    // HuaGIS's own catalog comes first.
+    // RustGIS's own catalog comes first.
     assert_eq!(tr(de, "Open"), de.0.lookup("", "Open", false).unwrap_or("Open"));
     plugins::unload("i18n-fallback");
 }
@@ -312,7 +312,7 @@ fn registry_process_plugin_notes_are_in_every_catalog() {
             "Not available for {platform}",
             "the web app",
             "{name} has no package for {platform}. It is available for: {platforms}.",
-            "{name} runs as a program on your computer: it needs the desktop app or huagis-cli.",
+            "{name} runs as a program on your computer: it needs the desktop app or rustgis-cli.",
             "Installing it downloads Python {version} and the packages it needs from the internet.",
         ] {
             let tr = m.get(key).unwrap_or_else(|| panic!("{}: missing {key:?}", l.code));
@@ -363,7 +363,7 @@ fn context_lookup_fallback_macros_and_formatted_values() {
         name: "Test",
         english: "Test",
         script: Script::Alphabetic,
-        source: "Open\tDefault\nverb\tOpen\tÖffnen\nstate\tOpen\tOffen\ncount\t{n} open\t{n} offen\nrtl\tOpen\tباز HuaGIS\n",
+        source: "Open\tDefault\nverb\tOpen\tÖffnen\nstate\tOpen\tOffen\ncount\t{n} open\t{n} offen\nrtl\tOpen\tباز RustGIS\n",
         catalog: OnceLock::new(),
         letters: OnceLock::new(),
         visual: OnceLock::new(),
@@ -379,8 +379,8 @@ fn context_lookup_fallback_macros_and_formatted_values() {
     // Restore the thread-local language even if an assertion panics.
     let result = std::panic::catch_unwind(|| {
         assert_eq!(tl!("Open", context = "verb"), "Öffnen");
-        assert_eq!(tl_raw!("Open", context = "rtl"), "باز HuaGIS");
-        assert_eq!(tl!("Open", context = "rtl"), rtl::visual("باز HuaGIS"));
+        assert_eq!(tl_raw!("Open", context = "rtl"), "باز RustGIS");
+        assert_eq!(tl!("Open", context = "rtl"), rtl::visual("باز RustGIS"));
         assert_eq!(fmt_context("count", "{n} open", &[("n", "{literal}")]), "{literal} offen");
     });
     set_current(previous);

@@ -258,7 +258,7 @@ fn first_layer(s: &mut Session, url: &str, kind: &str) -> Result<String, String>
         .ok_or_else(|| crate::sources::message_with_address(url, "the service lists no layer HuaGIS can add"))
 }
 
-/// Says how many addresses a portal's answer gave that were left out for pointing where RustGIS
+/// Says how many addresses a portal's answer gave that were left out for pointing where HuaGIS
 /// won't fetch for it (into the local network from an answer read from the internet, or a
 /// forbidden address from any answer), with the first and why.
 pub fn refused_notice(refused: &portal::Refused) -> Option<String> {

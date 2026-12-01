@@ -2452,7 +2452,7 @@ fn browse_lists_thousands_of_plugins_quickly() {
                 "sha256": sha, "size": 123_456, "permissions": ["edit"]})
         })
         .collect();
-    let entries = registry::parse(&json!({"plugins": list}).to_string(), "https://plugins.rustgis.app/registry.json").unwrap();
+    let entries = registry::parse(&json!({"plugins": list}).to_string(), "https://plugins.huagis.app/registry.json").unwrap();
     assert_eq!(entries.len(), 5000);
     let mut h = harness();
     for _ in 0..4 {
@@ -2491,7 +2491,7 @@ fn browse_lists_thousands_of_plugins_quickly() {
             .iter()
             .map(|n| json!({"id": n.to_lowercase(), "name": n, "version": "1.0.0", "package": "https://packages.example.com/x.rgplugin", "sha256": sha}))
             .collect();
-        registry::parse(&json!({"plugins": list}).to_string(), "https://plugins.rustgis.app/registry.json").unwrap()
+        registry::parse(&json!({"plugins": list}).to_string(), "https://plugins.huagis.app/registry.json").unwrap()
     };
     h.state_mut().plugins.set_registry(Some(Ok(two("Alpha", "Beta"))));
     h.step();
@@ -2650,7 +2650,7 @@ fn connections_persist_and_import_once() {
     assert!(empty.session.connections.connections.is_empty(), "an empty saved list must not import again");
 }
 
-/// Saved data sources from a newer RustGIS (#1405): rows, fields and lists this version can't read
+/// Saved data sources from a newer HuaGIS (#1405): rows, fields and lists this version can't read
 /// are said at start and survive recording a recent source; a preference that can't be read at
 /// all stays byte for byte.
 #[test]
@@ -2698,7 +2698,7 @@ fn saved_sources_from_a_newer_version_survive_recording_a_recent_one() {
     }
 }
 
-/// Saved connections from a newer RustGIS (#1405): a preference of a newer version is said, isn't
+/// Saved connections from a newer HuaGIS (#1405): a preference of a newer version is said, isn't
 /// used and stays byte for byte through other changes to the preferences, recording a recent
 /// source among them; rows and fields this version can't read survive a connection made here.
 #[test]
@@ -2736,7 +2736,7 @@ fn connections_from_a_newer_version_survive_other_changes() {
         let added = app.run("connection.new", json!({"kind": "wms", "name": "New", "address": "https://n.example/wms"}));
         let stored = store.lock().unwrap()["connections"].clone();
         if text == newer {
-            assert!(added.unwrap_err().contains("newer RustGIS"));
+            assert!(added.unwrap_err().contains("newer HuaGIS"));
             assert!(app.session.connections.connections.is_empty());
             assert_eq!(stored, text, "a newer version's connections stay as they were");
         } else {
@@ -3197,7 +3197,7 @@ fn delimited_text_dialog_lists_the_picked_files_columns() {
     assert_eq!(h.state().dialogs.open, Some("addCsv"));
     assert_eq!(h.state().dialogs.list, ["name", "east", "north"]);
     assert_eq!(h.state().dialogs.mode, ";", "the separator found");
-    assert!(h.state().dialogs.a.is_empty(), "east isn't a name RustGIS finds by itself");
+    assert!(h.state().dialogs.a.is_empty(), "east isn't a name HuaGIS finds by itself");
     {
         let d = &mut h.state_mut().dialogs;
         (d.a, d.b, d.text) = ("east".into(), "north".into(), "EPSG:2263".into());
@@ -3767,7 +3767,7 @@ fn a_service_layer_from_the_app_comes_in_with_its_services_symbology() {
 }
 
 /// An ArcGIS layer added from the app whose description couldn't be read, or whose query asks for
-/// a window of its own and so reads none, keeps RustGIS's own symbol and says why (#2152).
+/// a window of its own and so reads none, keeps HuaGIS's own symbol and says why (#2152).
 #[test]
 fn a_service_layer_from_the_app_says_why_its_services_symbology_didnt_come_in() {
     use ogc_server::{Route, Server, arcgis_page};
@@ -3777,7 +3777,7 @@ fn a_service_layer_from_the_app_says_why_its_services_symbology_didnt_come_in() 
     let server = Server::new(vec![Route::new(&format!("{layer}/query"), &arcgis_page(&[0, 1], false))]);
     let mut h = harness();
     h.step();
-    let cases = [("Broken", "", "which RustGIS couldn't read ("), ("Window", "&resultRecordCount=5", "not read for an address")];
+    let cases = [("Broken", "", "which HuaGIS couldn't read ("), ("Window", "&resultRecordCount=5", "not read for an address")];
     for (name, query, why) in cases {
         let url = format!("{}{layer}/query?where=1%3D1&outFields=*&f=geojson{query}", server.base);
         h.state_mut().run("ui.addUrl", json!({"url": url, "name": name, "service": true})).unwrap();
@@ -4794,7 +4794,7 @@ fn dialogs_can_be_moved() {
     assert!((after.left_top() - (before.left_top() + (to - from))).length() < 2.0, "{before:?} → {after:?}");
 }
 
-/// "Let your Agents Control RustGIS", in the AI Assistant settings: ticking it starts the relay,
+/// "Let your Agents Control HuaGIS", in the AI Assistant settings: ticking it starts the relay,
 /// lets attached agents use files and the network, shows what an agent needs to connect and is
 /// remembered; unticking it stops the relay.
 #[cfg(not(target_arch = "wasm32"))]
@@ -4827,7 +4827,7 @@ fn letting_agents_control_rustgis_starts_the_relay_and_shows_how_to_connect() {
     h.step();
     assert!(h.state().relay.is_none(), "off until the user turns it on");
     assert!(h.query_by_label("Add this MCP server to your agent:").is_none(), "nothing to connect to while it's off");
-    // Whether the default port is free decides which path the box takes here: a RustGIS already
+    // Whether the default port is free decides which path the box takes here: a HuaGIS already
     // open on this machine may hold it.
     let free = std::net::TcpListener::bind(("127.0.0.1", rustgis_ui_egui::rustgis_assistant::relay::DEFAULT_PORT)).is_ok();
     h.get_by_label("Let your Agents Control HuaGIS").click();

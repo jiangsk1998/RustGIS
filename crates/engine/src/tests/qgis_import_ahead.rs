@@ -367,7 +367,7 @@ fn an_import_whose_connections_cant_all_be_saved_saves_none() {
     let mut s = Session::new(Project::default());
     let read = crate::cmd::reads::read_ahead(&mut s, "project.importQgis", &p).unwrap();
     let done = read.run(&Control::new()).unwrap();
-    // Connections from a newer RustGIS, kept whole: none can be added.
+    // Connections from a newer HuaGIS, kept whole: none can be added.
     let newer = r#"{"version": 2, "next": 4, "connections": []}"#;
     s.connections = crate::connections::Connections::from_json(newer);
     let maps = s.project.maps.len();

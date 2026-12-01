@@ -1,6 +1,6 @@
 //! Services asked for in their own coordinate system (#2032 C2f-3b, C2f-3c): a WFS type in its
 //! default system and an ArcGIS layer in its service's, held in it as they come, with the
-//! longitude/latitude request kept where the system isn't one RustGIS reads.
+//! longitude/latitude request kept where the system isn't one HuaGIS reads.
 
 use super::ogc_server::{Route, Server, arcgis_layer};
 use crate::{Project, Session};
@@ -19,7 +19,7 @@ fn notices(s: &Session) -> Vec<String> {
 
 /// A WFS 1.1 type in LV95 is asked for in it and held in it, whether its answer names the system
 /// or not, and turned round when written north first; a server answering in degrees anyway is
-/// read so, and said; a type in a system RustGIS doesn't read is asked in CRS84 as before.
+/// read so, and said; a type in a system HuaGIS doesn't read is asked in CRS84 as before.
 #[test]
 fn a_wfs_type_is_asked_for_in_its_own_system() {
     let point = |x: f64, y: f64, member: &str| {
@@ -60,7 +60,7 @@ fn a_wfs_type_is_asked_for_in_its_own_system() {
     );
     // Read in a system other than the one asked for: an assumption, coded.
     assert_eq!(s.notices.iter().map(|n| n.loss()).collect::<Vec<_>>(), [Some(rustgis_data::loss::LossCode::AssumedCrs)]);
-    // A system RustGIS doesn't read: in CRS84, as before.
+    // A system HuaGIS doesn't read: in CRS84, as before.
     let text = caps("/lonlat", "urn:ogc:def:crs:EPSG::999999");
     s.run("service.add", &json!({"url": format!("{}/lonlat", server.base), "layer": "towns", "text": text, "name": "Unread"})).unwrap();
     assert_eq!(first_point(&s, "Unread"), (Crs::LonLat, 7.44, 46.95));

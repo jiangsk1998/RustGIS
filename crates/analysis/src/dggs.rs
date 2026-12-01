@@ -1,4 +1,4 @@
-//! Grids of cells with global ids (opengeos/RustGIS#551): Generate Tessellation and Aggregate
+//! Grids of cells with global ids (huagis/HuaGIS#551): Generate Tessellation and Aggregate
 //! Points to Grid, in four systems.
 //!
 //! - **A5** ([a5geo.org](https://a5geo.org)): pentagons, all of one area at a resolution, so a

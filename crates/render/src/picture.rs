@@ -47,7 +47,7 @@ pub const SVG_DEPTH: u32 = svg::DEPTH;
 pub const MARKER_PIXELS_SIDE: u32 = 2048;
 /// The most pixels of different picture markers' images a run decodes, about 5 s of decoding;
 /// with [`RUN_MARKER_BYTES`], past either, a new one is drawn as a circle. A run is the process,
-/// until RustGIS restarts, as the images it keeps ([`Picture`]) are. A cap per image
+/// until HuaGIS restarts, as the images it keeps ([`Picture`]) are. A cap per image
 /// alone isn't enough: a run keeps [`rustgis_map::symbology::MAX_PICTURES`] images, and that many
 /// at [`MARKER_PIXELS`] take some 80 s. Each image is decoded once for the whole run, on whichever
 /// thread meets it first, and kept ([`Store`]): none is decoded again, however many threads, frames
@@ -139,17 +139,17 @@ macro_rules! refusal_phrases {
 }
 
 refusal_phrases! {
-    NotAnImage => "isn't a PNG, JPEG or SVG RustGIS reads",
+    NotAnImage => "isn't a PNG, JPEG or SVG HuaGIS reads",
     TooManyBytes => "is longer than 2 MiB as base64",
     TooManyPixels => "has more pixels than 2048 × 2048",
     TooMuchToDraw => "is an SVG with more to draw than a 2048 × 2048 image",
-    SvgTooMuchToRead => "is an SVG whose style sheets, element attributes, namespaces or entities take more to read than RustGIS allows",
+    SvgTooMuchToRead => "is an SVG whose style sheets, element attributes, namespaces or entities take more to read than HuaGIS allows",
     SvgTooNested => "is an SVG with more than 40,000 XML nodes or nested deeper than 64 levels",
-    SvgUnknownRadius => "is an SVG with a radius whose size RustGIS can't know (in em or ex, or in % of a size in em or ex, or of a nested size in % over 100%)",
+    SvgUnknownRadius => "is an SVG with a radius whose size HuaGIS can't know (in em or ex, or in % of a size in em or ex, or of a nested size in % over 100%)",
     SvgTooSmall => "is an SVG too small to draw",
     SvgNotUtf8 => "is an SVG that isn't UTF-8 text",
-    SvgUndrawn => "is an SVG with filters, text, images, animation or links to other files, which RustGIS doesn't draw in marker images",
-    PastRunPixels => "is past what RustGIS decodes of marker images until it restarts (256 megapixels, 128 MiB)",
+    SvgUndrawn => "is an SVG with filters, text, images, animation or links to other files, which HuaGIS doesn't draw in marker images",
+    PastRunPixels => "is past what HuaGIS decodes of marker images until it restarts (256 megapixels, 128 MiB)",
 }
 
 /// Decoded pictures (with the base64 they came from, compared on every hit so pictures whose
@@ -338,7 +338,7 @@ fn svg_in(store: &mut Store, id: u128, bytes: &[u8]) -> Marker {
     let tree = text.map_err(|_| SvgNotUtf8).and_then(|text| svg::read(text, room, &mut matched).map_err(MarkerRefusal::from));
     let matching_charge = if matched > 0 { store.budget.take(matched, 0, limits) } else { Ok(()) };
     // Refused for the run by its matching, past the run's pixels, which are never given back, it
-    // stays refused until RustGIS restarts, and is kept: reading it again would only match it again.
+    // stays refused until HuaGIS restarts, and is kept: reading it again would only match it again.
     let keep_refusal = matching_charge.is_err() || matches!(tree, Err(PastRunPixels));
     // An SVG refused for itself keeps its cause, even when its matching's charge finds the run
     // at its end: only one that would be drawn is then refused for the run (the charge is met
@@ -924,7 +924,7 @@ mod tests {
         assert!(MarkerRefusal::TooManyPixels.what().contains(&format!("{side} × {side}")));
         let run = format!("({} megapixels, {} MiB)", RUN_MARKER_PIXELS / 1_000_000, RUN_MARKER_BYTES >> 20);
         assert!(MarkerRefusal::PastRunPixels.what().contains(&run));
-        assert_eq!(MarkerRefusal::NotAnImage.whose(), "whose image isn't a PNG, JPEG or SVG RustGIS reads");
+        assert_eq!(MarkerRefusal::NotAnImage.whose(), "whose image isn't a PNG, JPEG or SVG HuaGIS reads");
         assert!(MarkerRefusal::TooMuchToDraw.what().contains(&format!("a {side} × {side} image")));
         let mib = format!("longer than {} MiB as base64", rustgis_map::symbology::MAX_PICTURE_BYTES >> 20);
         assert!(MarkerRefusal::TooManyBytes.what().contains(&mib));

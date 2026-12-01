@@ -101,9 +101,9 @@ impl Drop for Threads {
     }
 }
 
-/// `huagis-cli` beside the app (or the original `huagis-cli` in development builds).
+/// `huagis-cli` beside the app (or the original `rustgis-cli` in development builds).
 fn cli() -> Option<PathBuf> {
-    let names: [&str; 2] = if cfg!(windows) { ["huagis-cli.exe", "huagis-cli.exe"] } else { ["huagis-cli", "huagis-cli"] };
+    let names: [&str; 2] = if cfg!(windows) { ["huagis-cli.exe", "rustgis-cli.exe"] } else { ["huagis-cli", "rustgis-cli"] };
     let exe = std::env::current_exe().ok()?;
     names.iter().map(|name| exe.with_file_name(name)).find(|p| p.is_file())
 }

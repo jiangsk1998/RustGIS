@@ -151,7 +151,7 @@ Repeat `--allow` to accept the losses a job expects, by kind (`dropped`, `change
 or `assumed`) or by code:
 
 ```sh
-rustgis-cli run --strict --allow dropped.ring --data storms.rss \
+huagis-cli run --strict --allow dropped.ring --data storms.rss \
   --cmd 'share.exportMap={"path":"storms.png"}'
 ```
 
@@ -163,11 +163,11 @@ An `--allow` that names no kind or code is refused with status 2, as is `--allow
 Each code has an entry in [Data loss codes](user-guide/loss-codes.md): what it means, where it is
 said and what to do about it. A strict run's message gives the address of each code's entry.
 
-`rustgis-cli explain CODE` says what a code means and what to do, from the text built into
-RustGIS, so it works offline; `rustgis-cli explain` lists every code:
+`huagis-cli explain CODE` says what a code means and what to do, from the text built into
+HuaGIS, so it works offline; `huagis-cli explain` lists every code:
 
 ```sh
-rustgis-cli explain changed.rounded
+huagis-cli explain changed.rounded
 ```
 
 Not every loss has a code yet: losses still reported without one don't stop a strict run.
@@ -179,13 +179,13 @@ then the model answers and acts on the project through commands; `--save` keeps 
 
 ```sh
 export ANTHROPIC_API_KEY=…            # or OPENAI_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY, …
-rustgis-cli ask --sample "Which 5 countries have the largest GDP?"
-rustgis-cli ask --sample "Buffer the cities by 200 km and label them" --save buffered.rgis
-rustgis-cli ask --data parcels.geojson --provider ollama --model qwen3:8b "Summarise the fields"
-rustgis-cli ask --sample --image reference.png "Style the countries like this map"
-rustgis-cli ask --models --provider openai          # the provider's models
-rustgis-cli ask --login                             # sign in with ChatGPT to use your ChatGPT plan
-rustgis-cli ask --sample --provider chatgpt "Zoom to Tokyo"
+huagis-cli ask --sample "Which 5 countries have the largest GDP?"
+huagis-cli ask --sample "Buffer the cities by 200 km and label them" --save buffered.rgis
+huagis-cli ask --data parcels.geojson --provider ollama --model qwen3:8b "Summarise the fields"
+huagis-cli ask --sample --image reference.png "Style the countries like this map"
+huagis-cli ask --models --provider openai          # the provider's models
+huagis-cli ask --login                             # sign in with ChatGPT to use your ChatGPT plan
+huagis-cli ask --sample --provider chatgpt "Zoom to Tokyo"
 ```
 
 The provider is `--provider` (`anthropic`, `openai`, `chatgpt`, `gemini`, `openrouter`, `ollama`, `custom`, `requesty`, `trustedrouter`, `opper`, `mistral`, `ollama-cloud`),

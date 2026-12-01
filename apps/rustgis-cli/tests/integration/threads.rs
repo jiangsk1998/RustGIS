@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use std::process::Command;
 
 fn cli(args: &[&str]) -> std::process::Output {
-    Command::new(env!("CARGO_BIN_EXE_rustgis-cli")).args(["run", "--no-plugins"]).args(args).output().unwrap()
+    Command::new(env!("CARGO_BIN_EXE_huagis-cli")).args(["run", "--no-plugins"]).args(args).output().unwrap()
 }
 
 #[test]

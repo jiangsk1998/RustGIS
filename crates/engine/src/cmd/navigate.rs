@@ -932,7 +932,7 @@ pub(crate) fn typed_place(map: &Map, p: &Value, moving: bool) -> Result<(Coord, 
     Ok((Coord::new(lon, lat), notice))
 }
 
-/// A place in every form RustGIS writes one (#1042): longitude and latitude, in decimal degrees
+/// A place in every form HuaGIS writes one (#1042): longitude and latitude, in decimal degrees
 /// and in degrees, minutes and seconds as the status bar shows them; UTM, or UPS from 84° N
 /// and south of 80° S, with the easting and northing (`grid` says which: `utm` and `ups` each hold
 /// only their own); and MGRS spaced as the readout writes it and in one word, to `digits` digits
@@ -1480,8 +1480,8 @@ pub(crate) fn bookmarks_file(map: &Map) -> Result<Vec<u8>, String> {
 fn import_bookmarks(s: &mut Session, p: &Value) -> CmdResult {
     let text = super::items::read_text(p)?;
     crate::project::check_format(&text, "bookmarks file")?;
-    let v: Value = serde_json::from_str(&text).map_err(|e| format!("not a RustGIS bookmarks file: {e}"))?;
-    let list = v.get("bookmarks").and_then(Value::as_array).ok_or("not a RustGIS bookmarks file: no bookmarks")?;
+    let v: Value = serde_json::from_str(&text).map_err(|e| format!("not a HuaGIS bookmarks file: {e}"))?;
+    let list = v.get("bookmarks").and_then(Value::as_array).ok_or("not a HuaGIS bookmarks file: no bookmarks")?;
     let m = s.map_mut();
     let mut names = Vec::new();
     // The map's bookmarks by name (the first of any that differ only in case, as found before),

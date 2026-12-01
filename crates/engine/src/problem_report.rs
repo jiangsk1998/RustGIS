@@ -1,5 +1,5 @@
 //! What a bug report needs from this session, as one text the user reads before sharing it: the
-//! RustGIS and computer it ran on, the bugs it met ([`rustgis_data::incident`]), the last commands
+//! HuaGIS and computer it ran on, the bugs it met ([`rustgis_data::incident`]), the last commands
 //! as Script pane lines to run again, and the Messages history. Logins and secrets are taken out:
 //! the free text by [`Session::redacted`], a command's parameters as the session log kept them
 //! (secrets already out) with addresses and active logins scrubbed, and Messages as the history
@@ -58,7 +58,7 @@ impl Session {
     /// the newest incidents or putting all of it out.
     fn report_head(&self, about: &About) -> String {
         let redacted = |text: &str| Self::redacted(text).into_string();
-        let mut out = String::from("RustGIS diagnostics\n");
+        let mut out = String::from("HuaGIS diagnostics\n");
         let _ = writeln!(out, "Version: {}", env!("CARGO_PKG_VERSION"));
         let _ = writeln!(out, "System: {} {}", std::env::consts::OS, std::env::consts::ARCH);
         if !about.front_end.is_empty() {
@@ -82,7 +82,7 @@ impl Session {
         for incident in &incidents {
             // The reference and version as they are (the reference is six hexadecimal digits), so a
             // message past the redaction's bound, which puts all of it out, doesn't take them too.
-            let _ = writeln!(out, "\nIncident {} in RustGIS {}", incident.id, env!("CARGO_PKG_VERSION"));
+            let _ = writeln!(out, "\nIncident {} in HuaGIS {}", incident.id, env!("CARGO_PKG_VERSION"));
             let _ = writeln!(out, "{}", redacted(&incident.message));
             if let Some(at) = &incident.location {
                 let _ = writeln!(out, "at {}", redacted(at));
@@ -157,7 +157,7 @@ fn scrubbed_values(params: &serde_json::Value) -> serde_json::Value {
 }
 
 /// Where a new bug report starts: the repository's bug report form.
-pub const NEW_ISSUE: &str = "https://github.com/opengeos/RustGIS/issues/new";
+pub const NEW_ISSUE: &str = "https://github.com/huagis/HuaGIS/issues/new";
 
 /// A new bug report on GitHub, its form filled in with the version and the system and graphics
 /// (`about`), which go to GitHub as the form opens; its logs field asks for the report to be
@@ -256,7 +256,7 @@ mod tests {
             })
             .collect();
         let report = s.problem_report(&About::default());
-        assert!(report.starts_with("RustGIS diagnostics\nVersion: "), "{report}");
+        assert!(report.starts_with("HuaGIS diagnostics\nVersion: "), "{report}");
         for id in &ids {
             assert!(report.contains(&format!("Incident {id}")), "{id}");
         }

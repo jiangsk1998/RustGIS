@@ -183,7 +183,7 @@ impl PickerDelegate {
                     Err(i18n::fmt("{name} wasn't saved: no place was chosen for it.", &[("name", &name)]))
                 } else {
                     // The picker has copied the file where the user chose. A project saved where
-                    // RustGIS may write it back names that place first, for Save to write to.
+                    // HuaGIS may write it back names that place first, for Save to write to.
                     if let Some(document) =
                         urls.first().filter(|_| project).and_then(|url| scoped(url, || writable_bookmark(url)).flatten())
                     {
@@ -459,7 +459,7 @@ fn write_document(document: &str, bytes: &[u8]) -> Result<Option<String>, String
         };
         written.map(|()| if stale.as_bool() { bookmark(&url) } else { None })
     });
-    written.unwrap_or_else(|| Err(i18n::fmt("the system no longer lets RustGIS reach it", &[])))
+    written.unwrap_or_else(|| Err(i18n::fmt("the system no longer lets HuaGIS reach it", &[])))
 }
 
 /// A document's file name, without anything that would put it outside the folder it is copied
@@ -755,7 +755,7 @@ define_class!(
     // SAFETY: NSObject has no subclassing requirements, and this class doesn't implement Drop.
     #[unsafe(super(NSObject))]
     #[thread_kind = MainThreadOnly]
-    #[name = "RustGISMemoryObserver"]
+    #[name = "HuaGISMemoryObserver"]
     #[ivars = Arc<Shared>]
     struct MemoryObserver;
 
@@ -1357,7 +1357,7 @@ impl Platform for Ios {
     fn enter_text(&self, entry: &TextEntry) -> Result<(), String> {
         // One opened while another is open replaces it, which closes first.
         self.close_entry();
-        let window = key_window(self.mtm).ok_or_else(|| i18n::fmt("RustGIS has no window to type in yet.", &[]))?;
+        let window = key_window(self.mtm).ok_or_else(|| i18n::fmt("HuaGIS has no window to type in yet.", &[]))?;
         let height = || self.keyboard.ivars().height.get();
         let opened = entry::Entry::open(self.mtm, self.shared.clone(), &window, entry, &height)?;
         self.entry.replace(Some(opened));

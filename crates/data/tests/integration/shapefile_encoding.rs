@@ -77,7 +77,7 @@ fn named_parts(field: &[u8], text: &[u8], ldid: u8, cpg: Option<&[u8]>, rows: us
 }
 
 /// Why text was read as UTF-8, as the notes of text that isn't UTF-8 end.
-const NO_OTHER_ENCODING: &str = "no .cpg file names another encoding RustGIS reads (a .cpg file containing 950 names Big5)";
+const NO_OTHER_ENCODING: &str = "no .cpg file names another encoding HuaGIS reads (a .cpg file containing 950 names Big5)";
 
 /// The end of a notice of text that isn't valid in `encoding`: UTF-8 is read when no `.cpg` names
 /// another, so it says that; another encoding was declared, so it names it.
@@ -327,7 +327,7 @@ fn language_drivers_dbase_lacks_decode_text_without_cpg_in_all_readers() {
     }
 }
 
-/// A language driver whose code page RustGIS can't decode (DOS 863, French Canadian) is named in
+/// A language driver whose code page HuaGIS can't decode (DOS 863, French Canadian) is named in
 /// the note, and the text read as UTF-8.
 #[test]
 fn undecodable_dbf_code_page_is_named_in_the_utf8_fallback() {
@@ -628,7 +628,7 @@ const UNSUPPORTED_LDIDS: &[(u8, &str)] = &[
     (0x97, "10029, Mac Central European"),
 ];
 
-/// An encoding RustGIS falls back to is said as assumed: a code page it can't use. A `.cpg` it
+/// An encoding HuaGIS falls back to is said as assumed: a code page it can't use. A `.cpg` it
 /// can't use is assumed only when there is no code page (`ldid` 0) to give the encoding instead.
 fn encoding_assumed(notes: &rustgis_data::loss::Notes, ldid: u8) {
     for note in notes.iter().filter(|n| n.contains("; using ")) {

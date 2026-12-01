@@ -28,7 +28,7 @@ pub struct Extension {
     /// The caption of its own ribbon tab (`extension:<id>`), or `None` for one without a tab:
     /// its buttons are at `place`, or in a group on the Plugins tab.
     pub tab: Option<&'static str>,
-    /// Where its buttons are, for one that adds them to RustGIS's own tabs (`Tab › Group`).
+    /// Where its buttons are, for one that adds them to HuaGIS's own tabs (`Tab › Group`).
     pub place: Option<&'static str>,
     /// Whether the desktop and web apps start with it on until the user says otherwise.
     pub default_on: bool,
@@ -72,8 +72,8 @@ pub const IMAGERY: Extension = Extension {
 };
 
 /// The AI Assistant: the chat pane, its buttons and the local agents it starts. The MCP server
-/// (`rustgis-cli mcp` and the desktop app's MCP Relay), for agents the user runs, and
-/// `rustgis-cli ask` are no part of it.
+/// (`huagis-cli mcp` and the desktop app's MCP Relay), for agents the user runs, and
+/// `huagis-cli ask` are no part of it.
 pub const ASSISTANT: Extension = Extension {
     id: "assistant",
     name: "AI Assistant",

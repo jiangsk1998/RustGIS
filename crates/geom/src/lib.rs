@@ -508,7 +508,7 @@ pub fn ring_area_is_ambiguous(ring: &[Coord]) -> bool {
 /// How many times a lon/lat ring that never reaches a pole winds around one: each step of
 /// longitude taken the short way round (within ±180°; an edge of a whole turn, within [`NEAR_DEG`]
 /// (about 11 m), as [`ring_lon_steps`] reads it), summed, in whole turns. A ring cut at ±180° and closed along the pole, the form
-/// RustGIS takes for a polygon around a pole, reaches the pole and gives 0; so does any ring whose
+/// HuaGIS takes for a polygon around a pole, reaches the pole and gives 0; so does any ring whose
 /// steps cancel. A loop such as a parallel written all the way round (`[0, 80]`, `[30, 80]`, …,
 /// `[330, 80]`) gives ±1, and the analysis plane, which reads longitude and latitude as x and y,
 /// sees it as a line with no area. 0 for a ring with fewer than three vertices, a coordinate that

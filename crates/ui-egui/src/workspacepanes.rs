@@ -35,7 +35,7 @@ pub struct WorkspaceState {
     /// The Time Series pane's Zarr layer, and the series read at points (`zarr.series`), newest last.
     pub series_layer: String,
     pub series: Vec<Value>,
-    /// A point's series being read on its thread (opengeos/RustGIS#2282).
+    /// A point's series being read on its thread (huagis/HuaGIS#2282).
     #[cfg(not(target_arch = "wasm32"))]
     pub series_reading: Option<SeriesReading>,
     /// The Time Series pane's summary over time (#556): the statistic, its threshold, the period
@@ -494,7 +494,7 @@ pub struct Reducing {
     pub result: std::sync::Arc<std::sync::Mutex<Option<Result<(Vec<u8>, rustgis_engine::data::loss::Notes), String>>>>,
 }
 
-/// A point's series read on a thread of its own (opengeos/RustGIS#2282): the steps read and
+/// A point's series read on a thread of its own (huagis/HuaGIS#2282): the steps read and
 /// Cancel, and the series with what reading it said once it ends.
 #[cfg(not(target_arch = "wasm32"))]
 pub struct SeriesReading {
@@ -1396,7 +1396,7 @@ mod tests {
         h.run_steps(2);
     }
 
-    /// The Time Series pane reads a point's series off the frame (opengeos/RustGIS#2282): while a
+    /// The Time Series pane reads a point's series off the frame (huagis/HuaGIS#2282): while a
     /// slow store holds its chunks the frames go on, with the progress and Cancel in the chart's
     /// place; Cancel adds nothing and says so; and a series read to its end is what `zarr.series`
     /// gives a script.

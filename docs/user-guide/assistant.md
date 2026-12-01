@@ -71,12 +71,12 @@ gave it too. Turning it off stops a request that is running (what it had already
 Undo as usual; a request already under way may still finish at the provider, a ChatGPT one after
 renewing its sign-in, and its reply is dropped), the agent threads it started and a ChatGPT
 sign-in under way, and says so in a notice. The
-conversation is kept until RustGIS closes and is there when you turn the extension on again. Its
+conversation is kept until HuaGIS closes and is there when you turn the extension on again. Its
 settings, saved keys and sign-in are kept too. The desktop and web apps remember the choice.
 
-It doesn't cover agents and requests of your own: `rustgis-cli ask`, the
-[MCP server](../mcp.md) (`rustgis-cli mcp`) and the desktop app's **MCP Relay** command run
-either way. If agents were allowed to control RustGIS they still can, as the status bar shows;
+It doesn't cover agents and requests of your own: `huagis-cli ask`, the
+[MCP server](../mcp.md) (`huagis-cli mcp`) and the desktop app's **MCP Relay** command run
+either way. If agents were allowed to control HuaGIS they still can, as the status bar shows;
 click it there to stop them.
 
 ## Attaching pictures
@@ -86,7 +86,7 @@ looks wrong, a photo of a sketch. Click the picture button beside **Send** and c
 or WebP files, or, on a computer, paste a picture into the message box. Each shows above the box
 with its size until you send the message or take it off with **×**; a message can be pictures
 alone. A message takes up to four pictures, each a file of up to 20 MiB and 8,192 pixels a side.
-From the command line, add `--image FILE` to `rustgis-cli ask`, up to four times.
+From the command line, add `--image FILE` to `huagis-cli ask`, up to four times.
 
 Before it is sent, a picture is turned upright when the photo says it was taken on its side, drawn
 at most 1,568 pixels on its longest side, and saved again as a JPEG (a PNG when it has transparent
@@ -111,7 +111,7 @@ Click the model name or the gear to open the settings. The assistant works with:
 | OpenAI | OpenAI's own API, from the makers of GPT. API requests aren't used for training by default; abuse monitoring logs may be kept up to 30 days, with legal and safety exceptions. | `gpt-5.5` | [platform.openai.com](https://platform.openai.com/api-keys), or `OPENAI_API_KEY` |
 | ChatGPT (sign in) | OpenAI's models, billed to your ChatGPT plan. On a personal plan, ChatGPT's "Improve the model" setting decides whether requests are used for training; Business, Enterprise and Edu plans aren't trained on by default. | the first model in your account’s current catalog | none: **Continue with ChatGPT** to use your ChatGPT plan (desktop app and command line) |
 | Google Gemini | Google's own API. With a free key, Google may use requests to improve its products and people may read them; a Cloud project with billing turns that off. In the EEA, Switzerland and the UK, paid-service data terms also cover free use. | `gemini-3.8-flash` | [aistudio.google.com](https://aistudio.google.com/apikey), or `GEMINI_API_KEY` / `GOOGLE_API_KEY` |
-| OpenRouter | A US gateway to hundreds of models. OpenRouter doesn't keep request content by default. With Private routing on (the default), RustGIS asks it to skip endpoints that may train on requests. | `openrouter/auto` | [openrouter.ai](https://openrouter.ai/keys), or `OPENROUTER_API_KEY` |
+| OpenRouter | A US gateway to hundreds of models. OpenRouter doesn't keep request content by default. With Private routing on (the default), HuaGIS asks it to skip endpoints that may train on requests. | `openrouter/auto` | [openrouter.ai](https://openrouter.ai/keys), or `OPENROUTER_API_KEY` |
 | Ollama (local) | Models you run with Ollama on this computer or a server of your own. Requests go to the server at the chosen address; its models and configuration determine any onward use. | `qwen3` | none; the server from `OLLAMA_BASE_URL` (default `http://localhost:11434`). Signed in with `ollama signin`, it also runs the `:cloud` models it lists |
 | OpenAI-compatible | Any service or local server that speaks OpenAI's API. What happens to requests is up to the service at the chosen address. | — | LM Studio, vLLM, llama.cpp…: `OPENAI_COMPATIBLE_BASE_URL` (default `http://localhost:1234/v1`), with an optional `OPENAI_COMPATIBLE_API_KEY` |
 | Requesty | A UK gateway to hundreds of models, which can move to another service when one fails. It logs requests up to 30 days by default; you can turn that off for each key. Some upstreams train on requests on paid plans too; Requesty may also train on free-plan requests. | `anthropic/claude-sonnet-5-5` | [app.requesty.ai](https://app.requesty.ai/api-keys), or `REQUESTY_API_KEY`; for the EU, set the **Address** to `https://router.eu.requesty.ai/v1` |
@@ -443,7 +443,7 @@ Plain HTTP is only used for servers on your computer or local network.
 
 In the web app, the browser calls the provider directly. Anthropic, OpenAI, Gemini,
 OpenRouter, Requesty, TrustedRouter, Opper and Mistral accept that; a local Ollama server must allow the page's origin
-(`OLLAMA_ORIGINS=https://web.rustgis.app ollama serve`). Ollama Cloud refuses requests from
+(`OLLAMA_ORIGINS=https://web.huagis.app ollama serve`). Ollama Cloud refuses requests from
 web pages, so the web app doesn't list it: use its models there through a local Ollama server
 signed in with `ollama signin`.
 

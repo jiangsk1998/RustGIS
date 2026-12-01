@@ -662,7 +662,7 @@ mod native {
                 .tls_config(rustgis_data::http::tls_config())
                 .http_status_as_error(false)
                 .timeout_global(Some(REQUEST_TIMEOUT))
-                .user_agent(concat!("RustGIS/", env!("CARGO_PKG_VERSION"), " (+https://rustgis.app)"))
+                .user_agent(concat!("HuaGIS/", env!("CARGO_PKG_VERSION"), " (+https://huagis.app)"))
                 .proxy(None)
                 .max_redirects(0)
                 .max_idle_connections(0)

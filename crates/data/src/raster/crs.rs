@@ -11,14 +11,14 @@ use serde::{Deserialize, Serialize};
 
 /// The PROJ definition of an EPSG code, as GDAL 3.13.3 writes it (`OSRExportToProj4`, with its
 /// `+towgs84`) from terrio-crs's EPSG catalog (PROJ 9.9.0, EPSG v13.102), or of a code the catalog
-/// can't compute that RustGIS read before ([`UNCOMPUTED_EPSG`]). `None` for a code neither has, or
+/// can't compute that HuaGIS read before ([`UNCOMPUTED_EPSG`]). `None` for a code neither has, or
 /// one of heights alone. terrio-crs transforms a catalog code from the catalog itself
 /// ([`Crs::transformer`]).
 pub fn epsg_proj4(code: u16) -> Option<&'static str> {
     catalog_proj4(code).or_else(|| UNCOMPUTED_EPSG.iter().find(|&&(c, _)| c == code).map(|&(_, def)| def))
 }
 
-/// EPSG codes RustGIS read before (by PostGIS's `spatial_ref_sys` definitions) whose method PROJ
+/// EPSG codes HuaGIS read before (by PostGIS's `spatial_ref_sys` definitions) whose method PROJ
 /// 9.9.0 can't write as a PROJ string, and terrio-crs's catalog doesn't compute: data written with
 /// them still opens where it did.
 const UNCOMPUTED_EPSG: &[(u16, &str)] = &[
@@ -88,11 +88,11 @@ fn epsg_catalog_codes() -> &'static [u32] {
 
 /// Whether the EPSG system `code` is written north (or latitude) first, as EPSG defines its axes:
 /// WMS 1.3.0 (§6.7.3.3) and WMTS 1.0.0 write a bounding box and a tile matrix's `TopLeftCorner` in
-/// that order, where RustGIS's coordinates are east first. `Some(true)` for a system whose first
-/// axis is a northing or a latitude (EPSG:3035, 31467, 4326), `Some(false)` for another RustGIS
-/// knows, and `None` for one whose order isn't known: a code RustGIS doesn't know, or a first axis
-/// pointing south or west that RustGIS doesn't turn so (`+axis=`), whose coordinates swapping
-/// can't put in its order. A system whose `+axis=` RustGIS applies (Krovak, EPSG:5513 and 8352;
+/// that order, where HuaGIS's coordinates are east first. `Some(true)` for a system whose first
+/// axis is a northing or a latitude (EPSG:3035, 31467, 4326), `Some(false)` for another HuaGIS
+/// knows, and `None` for one whose order isn't known: a code HuaGIS doesn't know, or a first axis
+/// pointing south or west that HuaGIS doesn't turn so (`+axis=`), whose coordinates swapping
+/// can't put in its order. A system whose `+axis=` HuaGIS applies (Krovak, EPSG:5513 and 8352;
 /// the southern African Lo grids) has its coordinates in its own order already, as are polar
 /// stereographic systems' easting and northing pointing along meridians (EPSG:3413).
 pub(crate) fn epsg_north_first(code: u16) -> Option<bool> {
@@ -110,7 +110,7 @@ pub(crate) fn epsg_north_first(code: u16) -> Option<bool> {
 /// [`epsg_north_first`], worked out.
 fn north_first_of(code: u16) -> Option<bool> {
     let Ok(sr) = terrio_crs::SpatialRef::from_epsg(u32::from(code)) else {
-        // A code the catalog doesn't compute, which RustGIS still reads (EPSG:3752, 22700): east
+        // A code the catalog doesn't compute, which HuaGIS still reads (EPSG:3752, 22700): east
         // first, as EPSG defines both.
         return epsg_proj4(code).map(|_| false);
     };
@@ -150,7 +150,7 @@ pub fn unusable_epsg(code: u32) -> String {
     format!("the coordinate system EPSG:{code} isn't supported")
 }
 
-/// Whether a bare number (`102033`) is read as ESRI's code: it isn't one RustGIS reads as EPSG's
+/// Whether a bare number (`102033`) is read as ESRI's code: it isn't one HuaGIS reads as EPSG's
 /// (`2056`, and Web Mercator's `102100`), and ESRI has it. [`Crs::parse`], the coordinate system
 /// boxes and their lists all read a bare number by this.
 pub fn bare_number_is_esri(code: u32) -> bool {
@@ -159,13 +159,13 @@ pub fn bare_number_is_esri(code: u32) -> bool {
 
 /// The PROJ definition of one of Esri's projected coordinate systems (`ESRI:102033`, South
 /// America Albers), as GDAL 3.13.3 writes it from terrio-crs's catalog of them (PROJ 9.9.0's ESRI
-/// authority), else of one the catalog lacks that RustGIS read before ([`UNCOMPUTED_ESRI`]).
+/// authority), else of one the catalog lacks that HuaGIS read before ([`UNCOMPUTED_ESRI`]).
 /// `None` for a code neither has.
 pub fn esri_proj4(code: u32) -> Option<&'static str> {
     catalog_esri(code).map(|(def, _)| def).or_else(|| UNCOMPUTED_ESRI.iter().find(|&&(c, _)| c == code).map(|&(_, def)| def))
 }
 
-/// ESRI codes RustGIS read before that terrio-crs's catalog lacks: data written with them still
+/// ESRI codes HuaGIS read before that terrio-crs's catalog lacks: data written with them still
 /// opens where it did.
 const UNCOMPUTED_ESRI: &[(u32, &str)] = &[
     // WGS_1984_Agriculture_Canada_Albers and WGS_1984_SIRES_TMQ, which PROJ 9.9.0 no longer has,
@@ -343,7 +343,7 @@ impl TryFrom<SavedCrs> for Crs {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct CustomCrs {
     /// The PROJ definition (`+proj=aea +lat_1=29.5 …`). Empty for a system read from WKT that
-    /// PROJ writes no PROJ string for and RustGIS wrote none for before ([`Self::wkt`]).
+    /// PROJ writes no PROJ string for and HuaGIS wrote none for before ([`Self::wkt`]).
     pub proj4: String,
     /// What to call it: the file's citation, or the projection's name.
     pub label: String,
@@ -1086,7 +1086,7 @@ const MAX_BUILT: usize = 4 * MAX_CUSTOM;
 /// The direct operation between two systems terrio-crs computes (`cs2cs A B`, but never a
 /// ballpark): a transformation between their datums where the registry has one (DHDN to ETRS89,
 /// SAD69 to SIRGAS 2000), none between two systems on the same datum, and through a common datum
-/// otherwise. Where its best transformation needs a grid RustGIS doesn't have, terrio-crs takes the
+/// otherwise. Where its best transformation needs a grid HuaGIS doesn't have, terrio-crs takes the
 /// next, as PROJ does, and the pair is noted for the missing-grid notice, its grids for download
 /// ([`missing_grids_between`]). Where the datums have no transformation between them but a
 /// ballpark, it has none, and the conversion goes through WGS 84.
@@ -1100,14 +1100,14 @@ pub(crate) struct DirectOperation {
     /// than a world projection's other edge, where a place on one edge may come back.
     slack: f64,
     /// The grids its best transformation needs at the middle of the source's area of use that
-    /// RustGIS doesn't have, those it can download.
+    /// HuaGIS doesn't have, those it can download.
     missing: Vec<MissingGrid>,
     /// Its pair's key ([`pair_key`]), what its notes are kept under.
     key: String,
 }
 
 // What it noted and the session hasn't asked for yet is the pair's as it goes (built again when
-// grids arrive), not a system's RustGIS can't name ([`record_warning`]).
+// grids arrive), not a system's HuaGIS can't name ([`record_warning`]).
 impl Drop for DirectOperation {
     fn drop(&mut self) {
         self.flush();
@@ -1290,7 +1290,7 @@ fn build_direct(
 }
 
 /// The datum grids the direct operation from `source` to `target` needs where the source's data
-/// usually are that RustGIS doesn't have and can download, as [`missing_grids`] gives a system's:
+/// usually are that HuaGIS doesn't have and can download, as [`missing_grids`] gives a system's:
 /// none where either is longitude/latitude or Web Mercator (that is the other's own), or there is
 /// no direct operation.
 pub fn missing_grids_between(source: Crs, target: Crs) -> Vec<MissingGrid> {
@@ -1326,14 +1326,14 @@ pub fn grid_generation() -> u64 {
 
 static GRID_GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-/// The folders RustGIS reads datum grids from, in order ([`set_grid_folders`]): none until the app
+/// The folders HuaGIS reads datum grids from, in order ([`set_grid_folders`]): none until the app
 /// sets them, so a library caller or a test lands a place where it does on every computer.
 fn grid_folders() -> &'static std::sync::RwLock<Vec<std::path::PathBuf>> {
     static FOLDERS: std::sync::RwLock<Vec<std::path::PathBuf>> = std::sync::RwLock::new(Vec::new());
     &FOLDERS
 }
 
-/// The folder RustGIS keeps the datum grids it downloads in: the first of its grid folders
+/// The folder HuaGIS keeps the datum grids it downloads in: the first of its grid folders
 /// ([`use_grid_folders`]). `None` before the app sets them, and in the browser, which registers
 /// the grids it fetches ([`register_grid`]).
 pub fn grid_dir() -> Option<std::path::PathBuf> {
@@ -1343,11 +1343,11 @@ pub fn grid_dir() -> Option<std::path::PathBuf> {
     grid_folders().read().unwrap_or_else(|e| e.into_inner()).first().cloned()
 }
 
-/// Whether the first grid folder is RustGIS's own, where downloads are kept: not when there is no
+/// Whether the first grid folder is HuaGIS's own, where downloads are kept: not when there is no
 /// app data folder, so a download never lands in PROJ's.
 static KEEPS_FIRST: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 
-/// Reads datum grids from RustGIS's own folder (`datum-grids` in its app data), where it keeps the
+/// Reads datum grids from HuaGIS's own folder (`datum-grids` in its app data), where it keeps the
 /// ones it downloads, then from those PROJ and terrio-crs use on this computer (`TERRIO_GRID_DIR`,
 /// `PROJ_DATA`, `PROJ_LIB`, PROJ's user folder, terrio's download cache), so grids installed for
 /// PROJ count. Called by the desktop app, the command line and Python as they start; nothing in
@@ -1368,7 +1368,7 @@ pub fn use_grid_folders() {
 
 /// Reads datum grids from `dirs`, in order, the first being where downloaded ones are kept
 /// ([`grid_dir`]), and builds transformers again with them. A grid named by a path in a definition
-/// (`+nadgrids=/data/a.gsb`) stays refused, so a file read can't make RustGIS read others.
+/// (`+nadgrids=/data/a.gsb`) stays refused, so a file read can't make HuaGIS read others.
 pub fn set_grid_folders(dirs: Vec<std::path::PathBuf>) {
     set_folders(dirs, true);
 }
@@ -1386,7 +1386,7 @@ fn set_folders(dirs: Vec<std::path::PathBuf>, keeps_first: bool) {
 }
 
 /// Points terrio-crs at the grid folders (none unless the app set some), once a run, with its own
-/// network off: RustGIS fetches grids itself.
+/// network off: HuaGIS fetches grids itself.
 fn grids_set_up() {
     static SET_UP: std::sync::Once = std::sync::Once::new();
     SET_UP.call_once(|| {
@@ -1414,7 +1414,7 @@ pub fn grids_changed() {
     probed().lock().unwrap_or_else(|e| e.into_inner()).clear();
 }
 
-/// A datum grid a system needs that RustGIS doesn't have and can download: its name on PROJ's
+/// A datum grid a system needs that HuaGIS doesn't have and can download: its name on PROJ's
 /// grid server (`us_noaa_conus.tif`, the name it is kept and registered under) and its address.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct MissingGrid {
@@ -1423,7 +1423,7 @@ pub struct MissingGrid {
 }
 
 /// The datum grids `crs`'s most accurate transformation needs where its data usually are (the
-/// middle of its area of use, [`area_of_use`]) that RustGIS doesn't have and can download (PROJ's
+/// middle of its area of use, [`area_of_use`]) that HuaGIS doesn't have and can download (PROJ's
 /// grid server gives the file itself), as terrio-crs lists them (PROJ's
 /// `proj_coordoperation_get_grid_used`). Once those have arrived, ask again: the next operation's
 /// grids come up where the first one doesn't reach. None for a system without a datum
@@ -1433,11 +1433,11 @@ pub fn missing_grids(crs: Crs) -> Vec<MissingGrid> {
     crs.transformer().map(|t| t.missing_grids_at(at)).unwrap_or_default()
 }
 
-/// Whether RustGIS downloads `grid`: one it doesn't have and needs (not optional), the file itself
+/// Whether HuaGIS downloads `grid`: one it doesn't have and needs (not optional), the file itself
 /// on PROJ's grid server (the only server it contacts for them) under an open licence. A
-/// definition read from a file can name any grid PROJ knows: this keeps what it can make RustGIS
+/// definition read from a file can name any grid PROJ knows: this keeps what it can make HuaGIS
 /// fetch to PROJ's own, freely licensed grids. Only its GeoTIFF grids: the server's other files
-/// (deformation models, point lists) aren't grids RustGIS downloads.
+/// (deformation models, point lists) aren't grids HuaGIS downloads.
 fn downloadable(grid: &terrio_crs::GridUse) -> bool {
     !grid.available
         && grid.name.ends_with(".tif")
@@ -2040,7 +2040,7 @@ impl Terrio {
 }
 
 /// What a transformation had to do that changes where places land: a datum transformation that
-/// needs a grid RustGIS doesn't have, so the next one was used (NAD27's to WGS 84 then places
+/// needs a grid HuaGIS doesn't have, so the next one was used (NAD27's to WGS 84 then places
 /// features up to about 10 m off). The flags terrio-crs keeps for a transformer are turned into notes
 /// by [`grid_note`].
 fn record_warning(message: String) {
@@ -2163,7 +2163,7 @@ pub fn rebuild_failures_since(seen: &mut (usize, usize)) -> (usize, Vec<String>)
     (count, shown)
 }
 
-/// Whether a coordinate system RustGIS can't name, one of more than [`MAX_BUILT`] used this run,
+/// Whether a coordinate system HuaGIS can't name, one of more than [`MAX_BUILT`] used this run,
 /// needed a missing datum grid since this was last asked: for the session to say so.
 pub fn take_unnamed_grid_need() -> bool {
     UNNAMED_NEEDS_GRID.swap(false, std::sync::atomic::Ordering::Relaxed)
@@ -2217,7 +2217,7 @@ pub fn definition_and_label(crs: Crs) -> Option<(String, String)> {
 /// ([`needs_a_missing_grid`]), `names` naming them (the app lists a few and counts the rest):
 /// one notice for all of them, with their count.
 pub fn grid_notes_text(count: usize, names: &str) -> String {
-    const TAIL: &str = "the most accurate datum transformation needs a grid RustGIS doesn't have yet, so the next one was used; places may be metres off (NAD27, for one, up to about 10 m off without its grid)";
+    const TAIL: &str = "the most accurate datum transformation needs a grid HuaGIS doesn't have yet, so the next one was used; places may be metres off (NAD27, for one, up to about 10 m off without its grid)";
     match count {
         1 => format!("{names}: {TAIL}"),
         _ => format!("{count} coordinate systems ({names}): {TAIL}"),
@@ -2261,7 +2261,7 @@ fn probed() -> &'static std::sync::Mutex<std::collections::HashSet<String>> {
     PROBED.get_or_init(Default::default)
 }
 
-/// Whether a definition's most accurate datum transformation needs a grid RustGIS doesn't have,
+/// Whether a definition's most accurate datum transformation needs a grid HuaGIS doesn't have,
 /// asked once per definition at a place where it is used (`at`: the middle of an EPSG code's area
 /// of use): terrio-crs notes a missing grid by the first place a transformer takes, which may be
 /// one where the grid doesn't reach (a world map's corner), and then never again. A system
@@ -2446,7 +2446,7 @@ impl Transformer {
         }
     }
 
-    /// The grids its most accurate transformation needs at `at` (longitude/latitude) that RustGIS
+    /// The grids its most accurate transformation needs at `at` (longitude/latitude) that HuaGIS
     /// doesn't have and can download ([`missing_grids`]).
     pub fn missing_grids_at(&self, at: Coord) -> Vec<MissingGrid> {
         let Kind::Terrio(live) = &self.kind else { return Vec::new() };
@@ -2766,7 +2766,7 @@ mod tests {
     /// A system read from WKT is saved with its WKT beside a PROJ string, so a newer release reads
     /// the WKT and an older one, which ignores the field, the PROJ string; a project saved without
     /// the field (by an older release) still opens. Where PROJ writes no PROJ string (South
-    /// Orientated with false offsets), the one RustGIS wrote before is saved.
+    /// Orientated with false offsets), the one HuaGIS wrote before is saved.
     #[test]
     fn a_saved_system_keeps_its_wkt_and_a_proj_string() {
         let lo19 = r#"PROJCS["Lo19 offset",GEOGCS["Hartebeesthoek94",DATUM["Hartebeesthoek94",SPHEROID["WGS 84",6378137,298.257223563],AUTHORITY["EPSG","6148"]],PRIMEM["Greenwich",0],UNIT["degree",0.0174532925199433]],PROJECTION["Transverse_Mercator_South_Orientated"],PARAMETER["latitude_of_origin",0],PARAMETER["central_meridian",19],PARAMETER["scale_factor",1],PARAMETER["false_easting",1000],PARAMETER["false_northing",2000],UNIT["metre",1]]"#;
@@ -3282,7 +3282,7 @@ mod tests {
     fn axis_order_as_epsg_defines_it() {
         // Latitude first; northing first (LAEA and LCC Europe, Gauss-Krüger, SWEREF99 TM, Poland's
         // 1992, Austria's Lambert, ETRS89 UTM (N-E), UPS North and South, RSPS2000), and a code newer than
-        // the table RustGIS kept before (EPSG:10952).
+        // the table HuaGIS kept before (EPSG:10952).
         for code in [4326, 4258, 4269, 3035, 3034, 31466, 31467, 31468, 31469, 3006, 2180, 31287, 3040, 32661, 32761, 5482, 10952] {
             assert_eq!(epsg_north_first(code), Some(true), "EPSG:{code}");
         }
@@ -3300,8 +3300,8 @@ mod tests {
         }
     }
 
-    /// EPSG codes PostGIS's table lacked, which RustGIS read from its own gap table before
-    /// (opengeos/RustGIS#198), from terrio-crs's catalog; the expected coordinates are pyproj's.
+    /// EPSG codes PostGIS's table lacked, which HuaGIS read from its own gap table before
+    /// (huagis/HuaGIS#198), from terrio-crs's catalog; the expected coordinates are pyproj's.
     #[test]
     fn codes_postgis_lacked() {
         // SIRGAS-Chile 2016 / UTM zone 19S: Santiago de Chile.
@@ -3538,7 +3538,7 @@ mod tests {
         assert_eq!(unusable_epsg(28707), "the coordinate system EPSG:28707 isn't supported");
     }
 
-    /// The ESRI codes (opengeos/RustGIS#213) are in order and only projected systems on Earth.
+    /// The ESRI codes (huagis/HuaGIS#213) are in order and only projected systems on Earth.
     #[test]
     fn esri_codes_are_sound() {
         let codes: Vec<u32> = esri_codes().collect();
@@ -3565,7 +3565,7 @@ mod tests {
         // One whose geographic system has a single Helmert gets PROJ's (OSGB 1936, ESRI:102799,
         // as GDAL 3.13.3 and PROJ 9.9.0 write it).
         assert!(esri_proj4(102799).is_some_and(|d| d.contains("+towgs84=446,-99,544,0.945,0.261,0.435,-20.8927 ")));
-        // Tokyo UTM zone 51N, which RustGIS kept itself before terrio-crs had it, as PROJ 9.9.0
+        // Tokyo UTM zone 51N, which HuaGIS kept itself before terrio-crs had it, as PROJ 9.9.0
         // writes it (`projinfo -o PROJ ESRI:102151`).
         assert_eq!(esri_proj4(102151), Some("+proj=utm +zone=51 +ellps=bessel +towgs84=-147.54,507.26,680.47,0,0,0,0 +units=m +no_defs"));
         // Left out: a lunar system, a Hammer–Aitoff PROJ can't write as a string, and codes that
@@ -3575,7 +3575,7 @@ mod tests {
         }
     }
 
-    /// Codes terrio-crs's catalog doesn't compute that RustGIS read before still read, by the
+    /// Codes terrio-crs's catalog doesn't compute that HuaGIS read before still read, by the
     /// definitions they had, and the catalog doesn't have them now (else they'd go).
     #[test]
     fn uncomputed_codes_still_read() {
@@ -3593,11 +3593,11 @@ mod tests {
         }
     }
 
-    /// EPSG:11476 (SIRGAS-Chile 2025 / UTM zone 19S, EPSG v13.102, opengeos/RustGIS#2335) reads
+    /// EPSG:11476 (SIRGAS-Chile 2025 / UTM zone 19S, EPSG v13.102, huagis/HuaGIS#2335) reads
     /// and places points as PROJ 9.9.0 does. Reference: PROJ 9.9.0 (pyproj 3.8.0 built against it,
     /// PROJ_NETWORK=OFF), `Transformer.from_crs("EPSG:4326", "EPSG:11476", always_xy=True)` at
     /// (-70.6, -33.45): (351290.3712547213, 6297679.510189325). Its only transformation to WGS 84
-    /// is time-specific, so PROJ uses a ballpark one, and so does RustGIS.
+    /// is time-specific, so PROJ uses a ballpark one, and so does HuaGIS.
     #[test]
     fn sirgas_chile_2025_places_points_as_proj_9_9_0() {
         let crs = Crs::from_epsg(11476).expect("EPSG:11476");

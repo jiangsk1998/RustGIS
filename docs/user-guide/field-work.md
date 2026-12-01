@@ -66,13 +66,13 @@ connections (PostGIS, MySQL, SQL Server) work on a phone too, as they need no pr
 
 ## Memory
 
-A phone gives an app much less memory than a computer, and ends one that takes too much. RustGIS
+A phone gives an app much less memory than a computer, and ends one that takes too much. HuaGIS
 plans each job from what the system allows and has free at the time (see
 [the limits](analysis.md#analysis-workflows)), so a raster that opens whole on a computer can open
-at a lower resolution on a phone, and a tool's output can be refused there. RustGIS says so either
+at a lower resolution on a phone, and a tool's output can be refused there. HuaGIS says so either
 way; a refused tool says what to change, such as giving a larger cell size or a smaller extent.
 
-When the system warns that memory is short, RustGIS drops the map tiles and drawings it keeps to
+When the system warns that memory is short, HuaGIS drops the map tiles and drawings it keeps to
 draw faster, and says so once. Layers, results and Undo history are kept. Tiles from the web are
 downloaded again when the map needs them, so offline they stay blank until there is a network.
 
@@ -110,7 +110,7 @@ opens the phone's own text box above the keyboard (Android's, or iOS's on an iPh
 paste, suggestions, glide typing and dictation work there. The form shows the value as you type.
 **Done**, the keyboard's Done key (Return on an iPhone, where the box has one line), Android's Back
 or a tap outside the box closes it, as turning an iPhone does: what you typed is kept, and a tap
-opens the box again. Text copied in RustGIS goes on Android's clipboard too, where other apps can
+opens the box again. Text copied in HuaGIS goes on Android's clipboard too, where other apps can
 paste it.
 
 ### Photos

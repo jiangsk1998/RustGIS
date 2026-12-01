@@ -13,7 +13,7 @@
 //!   before them, as Esri writes them and as [`crate::filegdb`] reads them. A ring with no area is
 //!   left out, and said.
 //! - The coordinate system is the answer's (`latestWkid`, `wkid`, else its WKT), read as
-//!   [`crate::filegdb`] reads one; geometry is held in it when RustGIS converts it.
+//!   [`crate::filegdb`] reads one; geometry is held in it when HuaGIS converts it.
 //! - Fields: integers, object ids and dates are integers, dates in milliseconds since 1970 (UTC),
 //!   as the same query gives them as GeoJSON; single and double precision numbers are doubles;
 //!   strings, GUIDs, XML, date-only, time-only and offset timestamps are text, as the service
@@ -123,7 +123,7 @@ pub struct Page {
 pub struct Losses {
     /// Features with a geometry, in an answer naming no coordinate system.
     pub no_crs: bool,
-    /// Features with a geometry, in an answer naming one RustGIS can't use, by a code or a WKT
+    /// Features with a geometry, in an answer naming one HuaGIS can't use, by a code or a WKT
     /// (read as longitude/latitude, and said in the report).
     pub unread_code: bool,
     /// Values that don't fit their field's type.
@@ -139,10 +139,10 @@ pub struct Losses {
     pub with_zm: usize,
     /// Places that convert to beyond longitude/latitude (the answer's system may not fit them).
     pub beyond: usize,
-    /// The coordinate system code an answer with features with a geometry names and RustGIS
+    /// The coordinate system code an answer with features with a geometry names and HuaGIS
     /// can't use, without a WKT (read as longitude/latitude).
     pub unusable_code: Option<u32>,
-    /// Pages joined after the first that named another code RustGIS can't use.
+    /// Pages joined after the first that named another code HuaGIS can't use.
     pub other_unusable: usize,
 }
 
@@ -167,7 +167,7 @@ impl Losses {
         }
     }
 
-    /// The pages that named another code RustGIS can't use, as the notice for the first adds them.
+    /// The pages that named another code HuaGIS can't use, as the notice for the first adds them.
     pub fn others_said(&self) -> String {
         match self.other_unusable {
             0 => String::new(),
@@ -444,7 +444,7 @@ pub fn read_page_within(bytes: &[u8], name: &str, limit: usize) -> Result<Page> 
         ds.geometry_type = layer_type;
     }
     ds.crs = crs;
-    // Held as the answer gives its coordinates, in its own system, when RustGIS converts it.
+    // Held as the answer gives its coordinates, in its own system, when HuaGIS converts it.
     if let Some(c) = crs.filter(|_| to_lonlat.is_some()) {
         ds.held_in = c;
     }

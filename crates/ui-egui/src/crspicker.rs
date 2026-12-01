@@ -146,7 +146,7 @@ fn rows(text: &str, recent: &[String], offer: Offer) -> Vec<Row> {
         if out.len() >= LIMIT + recent.len() {
             break;
         }
-        // A projected system a map can't be drawn in (a method RustGIS can't compute) isn't offered.
+        // A projected system a map can't be drawn in (a method HuaGIS can't compute) isn't offered.
         if map && !map_usable(&code) {
             continue;
         }
@@ -399,7 +399,7 @@ pub(crate) fn remember(recent: &mut Vec<String>, code: &str) -> bool {
     if code.is_empty() {
         return false;
     }
-    // As long as the list was: [`RECENT_MAX`], or a longer one a newer RustGIS saved.
+    // As long as the list was: [`RECENT_MAX`], or a longer one a newer HuaGIS saved.
     let keep = recent.len().max(RECENT_MAX);
     recent.retain(|c| !c.eq_ignore_ascii_case(code));
     recent.insert(0, code.to_string());
@@ -409,7 +409,7 @@ pub(crate) fn remember(recent: &mut Vec<String>, code: &str) -> bool {
 
 /// The recently used codes saved as [`RECENT_PREF`], every distinct line kept (a line repeated in
 /// another case is one system): a code this catalog doesn't
-/// list, and lines past [`RECENT_MAX`] (a newer RustGIS's), are saved again as they were and only
+/// list, and lines past [`RECENT_MAX`] (a newer HuaGIS's), are saved again as they were and only
 /// left out of the lists. The catalog isn't read here, at start-up.
 pub(crate) fn from_pref(value: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
@@ -474,7 +474,7 @@ mod tests {
         }
         assert_eq!(recent.len(), RECENT_MAX);
         assert_eq!(recent[0], "EPSG:32619");
-        // A longer list (a newer RustGIS's) is kept whole and stays as long; ten are listed.
+        // A longer list (a newer HuaGIS's) is kept whole and stays as long; ten are listed.
         let saved: Vec<String> = (0..12).map(|n| format!("EPSG:{}", 32601 + n)).collect();
         let mut longer = from_pref(&saved.join("\n"));
         assert_eq!(longer, saved);

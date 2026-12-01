@@ -1929,7 +1929,7 @@ mod tests {
         let records = history.records();
         assert_eq!(records.iter().map(|r| r.loss).collect::<Vec<_>>(), [Some(code), None]);
         let report = history.report(Filter::All);
-        assert!(report.contains("Loss: dropped.ring (https://rustgis.app/user-guide/loss-codes/#dropped.ring)"), "{report}");
+        assert!(report.contains("Loss: dropped.ring (https://huagis.app/user-guide/loss-codes/#dropped.ring)"), "{report}");
         assert_eq!(report.matches("Loss: ").count(), 1, "{report}");
         assert_eq!(records.iter().filter(|r| Filter::Losses.matches(r)).count(), 1);
     }

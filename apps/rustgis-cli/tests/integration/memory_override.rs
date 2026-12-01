@@ -7,7 +7,7 @@ use std::process::Command;
 /// `gp.env`'s `limits` and the command line's stderr from a fresh CLI process, with the override
 /// set to `memory` or removed.
 fn run(memory: Option<&str>) -> (Value, String) {
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_rustgis-cli"));
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_huagis-cli"));
     cmd.args(["run", "--no-plugins", "--worldview", "default", "--cmd", "gp.env"])
         .env_remove("RUSTGIS_MEMORY_BYTES")
         .env_remove("RUSTGIS_WORLDVIEW");
@@ -48,7 +48,7 @@ fn the_memory_override_sets_the_limits_and_says_so() {
 /// ones with nothing held.
 #[test]
 fn gp_env_says_what_is_held() {
-    let out = Command::new(env!("CARGO_BIN_EXE_rustgis-cli"))
+    let out = Command::new(env!("CARGO_BIN_EXE_huagis-cli"))
         .args(["run", "--no-plugins", "--worldview", "default", "--sample", "--cmd", "gp.env"])
         .env("RUSTGIS_MEMORY_BYTES", "17179869184")
         .env_remove("RUSTGIS_WORLDVIEW")

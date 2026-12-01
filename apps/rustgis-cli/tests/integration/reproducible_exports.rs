@@ -16,7 +16,7 @@ impl Drop for TempDir {
 /// Exports the sample's Cities to `path` with `SOURCE_DATE_EPOCH` set to `epoch`.
 fn export(path: &std::path::Path, epoch: &str) -> std::process::Output {
     let cmd = format!(r#"share.exportLayer={{"layer":"Cities","path":{}}}"#, serde_json::json!(path));
-    Command::new(env!("CARGO_BIN_EXE_rustgis-cli"))
+    Command::new(env!("CARGO_BIN_EXE_huagis-cli"))
         .args(["run", "--no-plugins", "--sample", "--cmd", &cmd])
         .env("SOURCE_DATE_EPOCH", epoch)
         .output()
@@ -25,7 +25,7 @@ fn export(path: &std::path::Path, epoch: &str) -> std::process::Output {
 
 #[test]
 fn a_pinned_time_makes_geopackage_exports_identical() {
-    let dir = TempDir(std::env::temp_dir().join(format!("rustgis-cli-epoch-{}", std::process::id())));
+    let dir = TempDir(std::env::temp_dir().join(format!("huagis-cli-epoch-{}", std::process::id())));
     std::fs::create_dir_all(&dir.0).unwrap();
     let (a, b) = (dir.0.join("a.gpkg"), dir.0.join("b.gpkg"));
     for path in [&a, &b] {

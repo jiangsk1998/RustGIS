@@ -121,7 +121,7 @@ pub(crate) fn publish_work(s: &Session, p: &Value) -> Result<super::exports::Wor
                         field.alias = was.alias.clone();
                     }
                 }
-                // In the system the file is read in, which a layer a project saved before RustGIS
+                // In the system the file is read in, which a layer a project saved before HuaGIS
                 // kept a file's own coordinates (held in longitude/latitude) takes with them.
                 read.held_in = read.coord_crs();
                 read

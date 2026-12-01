@@ -207,7 +207,7 @@ fn header_branding(ui: &mut Ui, app: &mut RustGisApp, right: f32, tokens: &Token
     }
     let (rect, _) = ui.allocate_exact_size(vec2(logo, logo), Sense::hover());
     app.paint_logo(ui, rect);
-    let name = tl!("RustGIS");
+    let name = tl!("HuaGIS");
     let font = semibold(13.0);
     let name_gap = 6.0;
     if right - ui.cursor().min.x - controls >= gutter + name_gap + text_w(ui, name, font.clone()) + spacing {

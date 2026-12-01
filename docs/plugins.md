@@ -204,7 +204,7 @@ cargo build --release --target wasm32-unknown-unknown
   in a group named after the plugin. Groups are listed alphabetically, in whatever order the tools
   come in `plugin.json`; empty levels are skipped. Numbered groups sort as text, so write the
   numbers with leading zeros (`01.`, `02.`, … `10.`) to keep their order.
-- `commands[].icon`: the name of one of RustGIS's own icons (`stats`, `zoom_full`, `bookmark`,
+- `commands[].icon`: the name of one of HuaGIS's own icons (`stats`, `zoom_full`, `bookmark`,
   `buffer`…), or a puzzle piece when it isn't one.
 - `commands[].form` (optional) gives the command a dialog of its own: its ribbon button (tab
   entry, panel button, Command Search entry, shortcut) opens a window with these fields instead of
@@ -214,7 +214,7 @@ cargo build --release --target wasm32-unknown-unknown
   permission). A `table` offers the standalone tables (a CSV or a spreadsheet without
   coordinates comes in as one, not as a layer) after the layers a `vectorLayer` offers, and sends
   the name picked; a table named like a layer, which the name would find instead, isn't offered.
-  `host.features` reads layers only. RustGIS versions before `table` refuse a plugin with one, so
+  `host.features` reads layers only. HuaGIS versions before `table` refuse a plugin with one, so
   set `minRustgisVersion` to the first version with it. A `field` or `numericField` lists the
   fields of the nearest layer or table field above it, which must be a `vectorLayer`,
   `polygonLayer`, `pointLayer` or `table`, and required when the field is. A required layer
@@ -245,7 +245,7 @@ cargo build --release --target wasm32-unknown-unknown
   only from **Run**), so give tabs only to a command that shows something, not one that changes
   the project or writes files. A form has at most one field with tabs, and only a `choice` may
   have them; tool parameters can't, or the plugin is refused.
-  RustGIS versions before tabs ignore the key and show the drop-down and **Run**.
+  HuaGIS versions before tabs ignore the key and show the drop-down and **Run**.
 
   ```json
   {"id": "about", "label": "About", "form": [
@@ -258,14 +258,14 @@ cargo build --release --target wasm32-unknown-unknown
   thread, which can't draw or cancel until a command answers, so there a command still stops
   after 120 seconds and its error says so. Long work such as downloading a dataset belongs in a
   tool, which the desktop app runs in the background with progress and Cancel.
-- `commands[].login`: the sign-in the command's data needs, one RustGIS keeps for the user:
+- `commands[].login`: the sign-in the command's data needs, one HuaGIS keeps for the user:
   `earthdata` (an Earthdata Login token), `copernicus` (a Copernicus Data Space sign-in) or
   `arcgis` (an ArcGIS session). On the plugin's tab, the command's button and menu row show a key
   over their icon: green while that sign-in is kept (an Earthdata token or an ArcGIS session that
   hasn't expired or renews itself, a sign-in remembered on this computer included), red and
   struck through while it is missing; the tooltip says which sign-in and where to give it. The
   command still runs either way, so it should still say what's missing. Any other value refuses
-  the plugin; RustGIS versions before it ignore the field.
+  the plugin; HuaGIS versions before it ignore the field.
 - Tool parameter `kind`s: `layer`, `vectorLayer`, `polygonLayer`, `pointLayer`, `field`,
   `numericField`, `number`, `text`, `choice` (with 1 to 64 `choices`), `bool` and `file` (see
   [File parameters](#file-parameters)). Each has `name`, `label`, optional `help`, `required`
@@ -651,8 +651,8 @@ Inside a request, `host::call(op, params)` sends one of these to HuaGIS:
 
 | Request | Answer |
 |---|---|
-| `host.info` | `{rustgis, abi, plugin, permissions}`: version, ABI, plugin id and permissions |
-| `host.layers` | `[{id, name, raster, visible, geometry, features, loaded, streamed, selected, active, extent, transparency, group, crs, fields: [{name, type}]}]`, top first: `features` is the layer's size (for a layer read in place, `streamed: true`, its source's total, or `null` when the source can't say, whatever a definition query keeps; an estimate for a large PostGIS table, the planner's row count, and `null` for a FlatGeobuf whose header says 0), `loaded` the features held in memory now (a layer read in place holds only its last view); `crs` is the layer's own coordinate system, `"EPSG:32637"` (its WKT when it has no EPSG code, else its PROJ definition; `null` only for a raster not yet read), the one `share.exportLayer` keeps. A vector layer that carries no coordinate system is reported as `"EPSG:4326"`: RustGIS assumes WGS 84 for it, as it does everywhere, so that is a fallback, not a system the file declared; `extent` is `[west, south, east, north]` in longitude/latitude, rounded outwards to six decimals so it still holds every coordinate (`null` when empty or a raster not yet read), `transparency` the layer's own, 0 (opaque) to 100 (its groups' transparency applies on top), `group` the name of the group it is in or `null`. The web tile layers, groups, tables and layouts (with their page size) are in `info.project` |
+| `host.info` | `{huagis, abi, plugin, permissions}`: version, ABI, plugin id and permissions |
+| `host.layers` | `[{id, name, raster, visible, geometry, features, loaded, streamed, selected, active, extent, transparency, group, crs, fields: [{name, type}]}]`, top first: `features` is the layer's size (for a layer read in place, `streamed: true`, its source's total, or `null` when the source can't say, whatever a definition query keeps; an estimate for a large PostGIS table, the planner's row count, and `null` for a FlatGeobuf whose header says 0), `loaded` the features held in memory now (a layer read in place holds only its last view); `crs` is the layer's own coordinate system, `"EPSG:32637"` (its WKT when it has no EPSG code, else its PROJ definition; `null` only for a raster not yet read), the one `share.exportLayer` keeps. A vector layer that carries no coordinate system is reported as `"EPSG:4326"`: HuaGIS assumes WGS 84 for it, as it does everywhere, so that is a fallback, not a system the file declared; `extent` is `[west, south, east, north]` in longitude/latitude, rounded outwards to six decimals so it still holds every coordinate (`null` when empty or a raster not yet read), `transparency` the layer's own, 0 (opaque) to 100 (its groups' transparency applies on top), `group` the name of the group it is in or `null`. The web tile layers, groups, tables and layouts (with their page size) are in `info.project` |
 | `host.features` `{layer, selected?, limit?, crs?}` | the layer's features as GeoJSON; each feature has its `row`. With `crs` omitted, null or empty, coordinates retain the default longitude/latitude response without a `crs` member: WGS 84 for Earth layers, but the source body’s degrees for planetary layers. An explicit `"EPSG:4326"` (or `"4326"`), or `"layer"` resolving to WGS 84, also uses that response without a `crs` member. This preserves the existing numeric coordinates for planetary layers; it does not convert them to Earth’s WGS 84. Other `crs` values ask for: `"layer"` (the layer's own, as `host.layers` gives it: metres for a UTM layer), `"map"` (the map's projection; Web Mercator on the globe) or an EPSG code (`"EPSG:32637"`, or `"32637"`; WKT and PROJ text are refused, so a plugin can't add coordinate systems to the session). A non-default answer then has a GeoJSON `crs` member (`{"type": "name", "properties": {"name": "EPSG:32637"}}`), which `host.addLayer` reads back. A `crs` that is unknown, not text (except null), an unsupported form, has no EPSG code (a layer or map in a custom system), is geocentric, belongs to another body than the layer, or can't hold a feature (outside its area, or beyond Web Mercator's latitude of 85.05°) is an error starting with `crs:` (naming the feature count where it applies); nothing is dropped silently or moved. The request runs on the calling thread (the window's, in the app) like every host request |
 | `host.view` | `{center: [lon, lat], scale, projection, bearing, pitch}` (bearing and pitch in degrees, 0 for a flat north-up map) |
 | `host.notify` `{text, error?}` | shows a message in the status bar |
@@ -726,7 +726,7 @@ up to 4 wait at a time, read or landed, and asking for more fails. Their layers 
 read's thread and held in memory until the command has run again, which adds those same layers; a
 read that would hold more than the memory there is room for is refused, saying to take a smaller
 area or a coarser cell size. A project opened meanwhile stops the reads of the one before. A cube of layers, bands or a Zarr store is read in the call, as before, and
-`rustgis-cli`, a script or a task waits for the read.
+`huagis-cli`, a script or a task waits for the read.
 
 While a command waits the window answers, so the user can work and the project can change. The
 status bar says the command is running, and asking for it again with the same parameters does
@@ -769,7 +769,7 @@ that needs it left out.
   every redirect too: no S3 connection's signature, no service login, and no Earthdata, Copernicus
   Data Space or ArcGIS sign-in's token. In the web app they send no cookies. They carry no headers
   of the plugin's. On the desktop and the command line they never go through a proxy
-  (`HTTPS_PROXY` and the like are ignored), since a proxy would reach addresses RustGIS can't
+  (`HTTPS_PROXY` and the like are ignored), since a proxy would reach addresses HuaGIS can't
   check.
 - At most 2 MB, in UTF-8 (a byte-order mark is dropped). An answer that isn't a success (404,
   500…) is an error ending in `HTTP <status>`.

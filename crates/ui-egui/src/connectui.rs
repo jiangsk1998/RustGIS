@@ -176,9 +176,9 @@ fn shell_arg(text: &str) -> String {
 }
 
 /// `huagis-cli` beside the app, or its name (for a PATH lookup) when it isn't there. The
-/// original crate's `huagis-cli` name still works for development builds.
+/// original crate's `rustgis-cli` name still works for development builds.
 fn cli() -> String {
-    let names: [&str; 2] = if cfg!(windows) { ["huagis-cli.exe", "huagis-cli.exe"] } else { ["huagis-cli", "huagis-cli"] };
+    let names: [&str; 2] = if cfg!(windows) { ["huagis-cli.exe", "rustgis-cli.exe"] } else { ["huagis-cli", "rustgis-cli"] };
     let exe = std::env::current_exe().ok();
     if let Some(exe) = &exe {
         for name in names {

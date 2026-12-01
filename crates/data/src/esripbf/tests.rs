@@ -453,7 +453,7 @@ fn lengths_in_several_fields_keep_their_order() {
     assert!(report.messages.is_empty(), "{:?}", report.messages);
 }
 
-/// A WKT RustGIS can't read is assumed to be longitude/latitude only for an answer with a
+/// A WKT HuaGIS can't read is assumed to be longitude/latitude only for an answer with a
 /// geometry read in it: one without places nothing there.
 #[test]
 fn an_unreadable_wkt_is_assumed_only_with_a_geometry() {
@@ -481,7 +481,7 @@ fn a_wkt_that_isnt_utf8_is_said() {
     let rows = answer(&[message(8, &message(5, wkt)), transform(false, 1.0, 0.0, 0.0), feature(&[])]);
     let (_, report) = read(&rows, "t").unwrap();
     assert_eq!(report.messages.first().map(|m| m.loss), Some(None), "{:?}", report.messages);
-    // Unused when a code RustGIS knows names the system: nothing to say.
+    // Unused when a code HuaGIS knows names the system: nothing to say.
     let with_code = answer(&[
         message(8, &[number(1, 4326), message(5, wkt)].concat()),
         transform(false, 1.0, 0.0, 0.0),
@@ -800,7 +800,7 @@ fn a_wkt_is_taken_from_the_text_room_at_its_size_once_read() {
     assert!(spatial_reference(&reference, &mut Tally { text_room: 14, ..Tally::default() }).is_ok());
 }
 
-/// Pages joined that name different codes RustGIS can't use say the first and how many others,
+/// Pages joined that name different codes HuaGIS can't use say the first and how many others,
 /// so every page's assumption is said; the same code again adds nothing.
 #[test]
 fn joined_pages_say_every_unusable_code() {

@@ -1,4 +1,4 @@
-//! Layout files (`.rgislayout`) written and read with a format header, so an older RustGIS
+//! Layout files (`.rgislayout`) written and read with a format header, so an older HuaGIS
 //! refuses what it can't keep (#2277).
 
 use crate::{Project, Session};
@@ -53,7 +53,7 @@ fn legacy_and_headed_layout_files_with_known_capabilities_open() {
     let (mut s, bare) = with_layout();
     // A file as every release so far writes it.
     s.run("layout.import", &json!({"text": bare.to_string()})).unwrap();
-    // A header listing what this RustGIS knows.
+    // A header listing what this HuaGIS knows.
     let text = headed(&bare, 2, json!(["layout-element-background"]));
     s.run("layout.import", &json!({"text": text})).unwrap();
     assert_eq!(s.project.layouts.len(), 3);
@@ -146,7 +146,7 @@ fn a_saved_layout_file_requires_what_its_elements_use_and_reads_back_the_same() 
         ("plain", include_str!("../../../../schema/fixtures/layout_no_data.rgis")),
     ] {
         let project = Project::from_json(fixture).unwrap();
-        // What the fixture was written with, not what this RustGIS works out for it.
+        // What the fixture was written with, not what this HuaGIS works out for it.
         let expected = serde_json::from_str::<Value>(fixture).unwrap().get("requires").cloned();
         let layout = serde_json::to_value(&project.layouts[0]).unwrap();
         let mut s = Session::new(project.clone());
@@ -182,7 +182,7 @@ fn a_layout_file_requires_nothing_for_other_layouts_or_saved_commands() {
 }
 
 /// A layout file with a scale bar that has details requires `layout-scale-bar-details`, so an
-/// older RustGIS refuses it instead of drawing a plain bar; a plain bar's file requires nothing.
+/// older HuaGIS refuses it instead of drawing a plain bar; a plain bar's file requires nothing.
 #[test]
 fn a_layout_file_with_scale_bar_details_says_so_in_its_header() {
     let (mut s, _) = with_layout();
@@ -195,13 +195,13 @@ fn a_layout_file_with_scale_bar_details_says_so_in_its_header() {
     assert!(s.project.layouts[1].elements.iter().any(|e| e.kind.scale_bar_uses_details()));
     let (text, detailed) = saved_file(&mut s, 1, "detailed-bar");
     assert_eq!(detailed["requires"], json!(["layout-scale-bar-details"]));
-    // This RustGIS reads it back.
+    // This HuaGIS reads it back.
     s.run("layout.import", &json!({"text": text})).unwrap();
     assert!(s.project.layouts[2].elements.iter().any(|e| e.kind.scale_bar_uses_details()));
 }
 
 /// A layout file with a legend that fits its box, leaves its layer names off or has more than
-/// three columns requires `layout-legend-fit`, so an older RustGIS refuses it instead of drawing the
+/// three columns requires `layout-legend-fit`, so an older HuaGIS refuses it instead of drawing the
 /// legend as set by hand, named and in three columns; a plain legend's file requires nothing.
 #[test]
 fn a_layout_file_with_a_fitted_legend_says_so_in_its_header() {
@@ -214,13 +214,13 @@ fn a_layout_file_with_a_fitted_legend_says_so_in_its_header() {
     assert!(s.project.layouts[0].elements.iter().any(|e| e.kind.legend_uses_fit()));
     let (text, fitted) = saved_file(&mut s, 0, "fitted-legend");
     assert_eq!(fitted["requires"], json!(["layout-legend-fit"]));
-    // This RustGIS reads it back.
+    // This HuaGIS reads it back.
     s.run("layout.import", &json!({"text": text})).unwrap();
     assert!(s.project.layouts[1].elements.iter().any(|e| e.kind.legend_uses_fit()));
 }
 
 /// A layout file with a picture that remembers its file requires `layout-picture-source`, so an
-/// older RustGIS refuses it instead of saving the picture again without its file; one whose
+/// older HuaGIS refuses it instead of saving the picture again without its file; one whose
 /// pictures have no file requires nothing.
 #[test]
 fn a_layout_file_with_a_remembered_picture_says_so_in_its_header() {
@@ -238,14 +238,14 @@ fn a_layout_file_with_a_remembered_picture_says_so_in_its_header() {
     s.run("layout.import", &json!({"text": remembered.to_string()})).unwrap();
     let (text, kept) = saved_file(&mut s, 1, "remembered-picture");
     assert_eq!(kept["requires"], json!(["layout-picture-source"]));
-    // This RustGIS reads it back.
+    // This HuaGIS reads it back.
     s.run("layout.import", &json!({"text": text})).unwrap();
     let sources: Vec<Option<&str>> = s.project.layouts[2].elements.iter().map(|e| e.kind.picture_source()).collect();
     assert_eq!(sources, [Some("/data/logos/north.png"), Some("/data/logos/inset.png")]);
 }
 
 /// A layout file with a text placed down its box, spaced or cased requires `layout-text-block`, so
-/// an older RustGIS refuses it instead of drawing the text at the top, at the usual spacing and as
+/// an older HuaGIS refuses it instead of drawing the text at the top, at the usual spacing and as
 /// typed; a plain text's file requires nothing.
 #[test]
 fn a_layout_file_with_a_text_block_says_so_in_its_header() {
@@ -259,7 +259,7 @@ fn a_layout_file_with_a_text_block_says_so_in_its_header() {
     assert!(s.project.layouts[1].elements.iter().any(|e| e.kind.text_uses_block()));
     let (text, cased) = saved_file(&mut s, 1, "cased-text");
     assert_eq!(cased["requires"], json!(["layout-text-block"]));
-    // This RustGIS reads it back.
+    // This HuaGIS reads it back.
     s.run("layout.import", &json!({"text": text})).unwrap();
     assert!(s.project.layouts[2].elements.iter().any(|e| e.kind.text_uses_block()));
 }

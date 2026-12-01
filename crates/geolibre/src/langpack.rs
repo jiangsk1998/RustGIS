@@ -3,7 +3,7 @@
 //! GeoLibre keeps the translations of its tool catalogue (each tool's name and description, its
 //! parameters' labels and help, the toolbox names) out of its builds, in packs of about 2 MB a
 //! language that it downloads when asked
-//! ([geolibre-language-packs](https://github.com/opengeos/geolibre-language-packs)). RustGIS reads
+//! ([geolibre-language-packs](https://github.com/opengeos/geolibre-language-packs)). HuaGIS reads
 //! the same packs: [`download`] fetches the one for a language, [`import`] reads one from a file,
 //! and either is kept in the app's data folder, where [`translate`] finds it the first time that
 //! language asks for a GeoLibre string. A pack is untrusted input, checked as GeoLibre checks it
@@ -34,7 +34,7 @@ pub const MAX_BYTES: usize = 5 * 1024 * 1024;
 const MAX_LEAVES: usize = 100_000;
 
 /// The languages GeoLibre publishes a pack for (its `v1/index.json`, the English template left
-/// out, and `zh-HK`/`zh-MO`, which RustGIS has no language for), by the codes RustGIS's languages
+/// out, and `zh-HK`/`zh-MO`, which HuaGIS has no language for), by the codes HuaGIS's languages
 /// use: lower case (`zh-tw` for GeoLibre's `zh-TW`).
 pub const LOCALES: &[&str] =
     &["ar", "az", "de", "es", "fa", "fr", "he", "hi", "id", "it", "ja", "ka", "ko", "nl", "pt", "ru", "th", "tr", "vi", "zh", "zh-tw"];
@@ -64,7 +64,7 @@ struct ToolText {
 /// A language pack, checked.
 #[derive(Debug)]
 pub struct Pack {
-    /// The language it translates into, as RustGIS writes it: lower case (`pt`, `zh-tw` for a
+    /// The language it translates into, as HuaGIS writes it: lower case (`pt`, `zh-tw` for a
     /// `zh-TW` pack).
     pub locale: String,
     /// By tool id (without [`crate::PREFIX`]).
@@ -143,7 +143,7 @@ pub fn parse(text: &str) -> Result<Pack, String> {
     if root.get("formatVersion").and_then(Value::as_u64) != Some(1) {
         return Err(format!("language pack format {} isn't supported (only 1)", root.get("formatVersion").unwrap_or(&Value::Null)));
     }
-    // Language codes ignore case; RustGIS's are lower case, so a `zh-TW` pack serves `zh-tw`.
+    // Language codes ignore case; HuaGIS's are lower case, so a `zh-TW` pack serves `zh-tw`.
     let locale = root
         .get("locale")
         .and_then(Value::as_str)
@@ -265,7 +265,7 @@ fn english_to_pack(pack: &Pack, tools: &[ToolSpec]) -> HashMap<String, String> {
         let Some(text) = pack.tools.get(spec.id.trim_start_matches(crate::PREFIX)) else { continue };
         put(spec.name, text.name.as_deref());
         put(spec.summary, text.description.as_deref());
-        // RustGIS's own output name field isn't the manifest's `output` file the pack describes.
+        // HuaGIS's own output name field isn't the manifest's `output` file the pack describes.
         for p in spec.params.iter().filter(|p| !crate::is_output_name(p)) {
             let Some((label, help)) = text.params.get(p.name) else { continue };
             put(p.label, label.as_deref());
@@ -531,7 +531,7 @@ pub fn download(locale: &str) -> Result<usize, String> {
         .into();
     let mut resp = agent
         .get(&url)
-        .header("User-Agent", concat!("RustGIS/", env!("CARGO_PKG_VERSION")))
+        .header("User-Agent", concat!("HuaGIS/", env!("CARGO_PKG_VERSION")))
         .header("Accept", "application/json")
         .call()
         .map_err(|e| rustgis_data::diagnostics::message_with_address(&url, &e.to_string()))?;
@@ -674,7 +674,7 @@ mod tests {
         assert_eq!(map.get("Remote Sensing").map(String::as_str), Some("Sensoriamento remoto"));
         assert!(!map.contains_key("SAR"), "the same as the English, or missing: left out");
         assert!(!map.contains_key("SAR Info"), "a tool the pack doesn't name stays in English");
-        // RustGIS's output name field isn't the output file the pack describes (#2224).
+        // HuaGIS's output name field isn't the output file the pack describes (#2224).
         assert!(!map.contains_key(crate::OUTPUT_LABEL) && !map.contains_key(crate::OUTPUT_HELP), "{map:?}");
     }
 
@@ -770,8 +770,8 @@ mod tests {
         assert_eq!(url("en"), None);
         assert_eq!(url("zh-tw").as_deref(), Some("https://languages.geolibre.app/v1/whitebox/zh-TW.json"));
         assert_eq!(url("zh-hk"), None);
-        assert_eq!(url("zh-TW"), None, "RustGIS's own codes only");
-        // GeoLibre's `zh-TW` pack serves RustGIS's `zh-tw`.
+        assert_eq!(url("zh-TW"), None, "HuaGIS's own codes only");
+        // GeoLibre's `zh-TW` pack serves HuaGIS's `zh-tw`.
         assert_eq!(parse(&pack_text("zh-TW")).unwrap().locale, "zh-tw");
     }
 }

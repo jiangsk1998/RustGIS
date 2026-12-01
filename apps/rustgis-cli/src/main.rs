@@ -1,29 +1,29 @@
 //! HuaGIS on the command line. Every command the ribbon runs is available here by id.
 //!
 //! ```text
-//! rustgis-cli commands                                  # list command ids and parameters
-//! rustgis-cli tools                                     # list geoprocessing tools
-//! rustgis-cli explain changed.rounded                   # what a loss code means and what to do, offline
-//! rustgis-cli info data.geojson                         # layer summary as JSON
-//! rustgis-cli render data.geojson out.png [--basemap ocean] [--tiles URL] [--width 1600 --height 900]
-//! rustgis-cli run [--sample | --project p.rgis | --data f.geojson …] \
+//! huagis-cli commands                                  # list command ids and parameters
+//! huagis-cli tools                                     # list geoprocessing tools
+//! huagis-cli explain changed.rounded                   # what a loss code means and what to do, offline
+//! huagis-cli info data.geojson                         # layer summary as JSON
+//! huagis-cli render data.geojson out.png [--basemap ocean] [--tiles URL] [--width 1600 --height 900]
+//! huagis-cli run [--sample | --project p.rgis | --data f.geojson …] \
 //!     --cmd 'gp.run={"tool":"buffer","params":{"input":"Cities","distance":100}}' \
 //!     --cmd 'share.exportMap={"path":"out.png"}' [--save out.rgis]
-//! rustgis-cli run … --use-saved-secrets            # use what the desktop app saved in the system keychain
-//! rustgis-cli run … --strict [--allow dropped.ring]   # exit 3 when a command loses data (see the guide's loss codes)
-//! rustgis-cli run … --threads 4                    # the most threads one piece of work uses (default: the cores, up to 16)
-//! rustgis-cli ask [--sample | --project p.rgis | --data f.geojson …] "Which cities have over 10 million people?" \
+//! huagis-cli run … --use-saved-secrets            # use what the desktop app saved in the system keychain
+//! huagis-cli run … --strict [--allow dropped.ring]   # exit 3 when a command loses data (see the guide's loss codes)
+//! huagis-cli run … --threads 4                    # the most threads one piece of work uses (default: the cores, up to 16)
+//! huagis-cli ask [--sample | --project p.rgis | --data f.geojson …] "Which cities have over 10 million people?" \
 //!     [--provider anthropic|openai|chatgpt|gemini|openrouter|ollama|custom|requesty|trustedrouter|opper|mistral|ollama-cloud] [--model M] [--base-url URL] [--yes] [--save out.rgis] [--trace log.txt]
-//! rustgis-cli ask --sample "Style the countries like this map" --image reference.png   # pictures go with the request (up to 4)
-//! rustgis-cli ask --models [--provider P]                # list the provider's models
-//! rustgis-cli ask --accounts | --account CLIENT_ID       # list or select a saved registration
-//! rustgis-cli ask --remove-account CLIENT_ID             # sign out and forget a saved registration
-//! rustgis-cli ask --login [--another-account]            # sign in with ChatGPT to use your ChatGPT plan
-//! rustgis-cli ask --logout
-//! rustgis-cli mcp [--sample | --project p.rgis | --data f.geojson …] [--yes]   # an MCP server on stdio
-//! rustgis-cli mcp --attach [PORT] [--yes]   # the same, on the desktop app already open (its MCP Relay)
-//! rustgis-cli mcp-register [--client claude] [--name N] [--port P]   # register the open app's MCP over HTTP
-//! rustgis-cli plugins [install <file|folder> | uninstall <id> | enable <id> | disable <id>
+//! huagis-cli ask --sample "Style the countries like this map" --image reference.png   # pictures go with the request (up to 4)
+//! huagis-cli ask --models [--provider P]                # list the provider's models
+//! huagis-cli ask --accounts | --account CLIENT_ID       # list or select a saved registration
+//! huagis-cli ask --remove-account CLIENT_ID             # sign out and forget a saved registration
+//! huagis-cli ask --login [--another-account]            # sign in with ChatGPT to use your ChatGPT plan
+//! huagis-cli ask --logout
+//! huagis-cli mcp [--sample | --project p.rgis | --data f.geojson …] [--yes]   # an MCP server on stdio
+//! huagis-cli mcp --attach [PORT] [--yes]   # the same, on the desktop app already open (its MCP Relay)
+//! huagis-cli mcp-register [--client claude] [--name N] [--port P]   # register the open app's MCP over HTTP
+//! huagis-cli plugins [install <file|folder> | uninstall <id> | enable <id> | disable <id>
 //!                      | browse | get <id> | prepare <id>] [--registry URL]
 //! ```
 //!
@@ -51,13 +51,13 @@ use serde_json::{Map, Value, json};
 
 fn usage() -> ExitCode {
     eprintln!(
-        "usage:\n  rustgis-cli commands | tools\n  rustgis-cli explain [CODE]\n  rustgis-cli plugins [install <file|folder> | uninstall <id> | enable <id> | disable <id> | browse | get <id> | prepare <id>] [--registry URL]\n  rustgis-cli skills [add <SKILL.md|folder|.zip> | remove <name> | enable <name> | disable <name>]\n  rustgis-cli info <data>\n  rustgis-cli logo <out.png|out.ico|out.bmp> [--size N] [--canvas WxH --at X,Y (.bmp only)]\n  rustgis-cli render <data|project> <out.png> [--basemap NAME] [--tiles URL] [--width N] [--height N] [--dpi N] [--worldview auto|default|CODE] [--worldview-detail simplified|original]\n  rustgis-cli run [--sample] [--project P] [--data F]… --cmd 'id={{json}}'… [--save P] [--strict [--allow KIND|CODE]…] [--worldview auto|default|CODE] [--worldview-detail simplified|original]\n  rustgis-cli ask [--sample] [--project P] [--data F]… \"request\" [--image PICTURE]… [--provider P] [--model M] [--base-url URL] [--yes] [--save P]\n  rustgis-cli ask --models [--provider P]\n  rustgis-cli ask --login [--another-account] [--account CLIENT_ID] | --logout\n  rustgis-cli ask --accounts | --account CLIENT_ID | --remove-account CLIENT_ID\n  common options: --use-saved-secrets (use the connections, passwords, keys, ChatGPT sign-in and Earthdata Login token the RustGIS app saved; reads the system keychain), --threads N (the most threads one piece of work uses, 1-1024; default: the cores, up to 16)\n  rustgis-cli mcp [--sample] [--project P] [--data F]… [--yes] [--attach [PORT] [--token-file FILE] [--timeout SECONDS (5-600)]]\n  rustgis-cli mcp-register [--client claude] [--name NAME] [--port PORT]"
+        "usage:\n  huagis-cli commands | tools\n  huagis-cli explain [CODE]\n  huagis-cli plugins [install <file|folder> | uninstall <id> | enable <id> | disable <id> | browse | get <id> | prepare <id>] [--registry URL]\n  huagis-cli skills [add <SKILL.md|folder|.zip> | remove <name> | enable <name> | disable <name>]\n  huagis-cli info <data>\n  huagis-cli logo <out.png|out.ico|out.bmp> [--size N] [--canvas WxH --at X,Y (.bmp only)]\n  huagis-cli render <data|project> <out.png> [--basemap NAME] [--tiles URL] [--width N] [--height N] [--dpi N] [--worldview auto|default|CODE] [--worldview-detail simplified|original]\n  huagis-cli run [--sample] [--project P] [--data F]… --cmd 'id={{json}}'… [--save P] [--strict [--allow KIND|CODE]…] [--worldview auto|default|CODE] [--worldview-detail simplified|original]\n  huagis-cli ask [--sample] [--project P] [--data F]… \"request\" [--image PICTURE]… [--provider P] [--model M] [--base-url URL] [--yes] [--save P]\n  huagis-cli ask --models [--provider P]\n  huagis-cli ask --login [--another-account] [--account CLIENT_ID] | --logout\n  huagis-cli ask --accounts | --account CLIENT_ID | --remove-account CLIENT_ID\n  common options: --use-saved-secrets (use the connections, passwords, keys, ChatGPT sign-in and Earthdata Login token the HuaGIS app saved; reads the system keychain), --threads N (the most threads one piece of work uses, 1-1024; default: the cores, up to 16)\n  huagis-cli mcp [--sample] [--project P] [--data F]… [--yes] [--attach [PORT] [--token-file FILE] [--timeout SECONDS (5-600)]]\n  huagis-cli mcp-register [--client claude] [--name NAME] [--port PORT]"
     );
     ExitCode::from(2)
 }
 
 /// `explain [CODE]`: what a loss code means and what to do about it, from the text built into
-/// RustGIS, so it reads offline, as a compiler explains its error codes; with no code, every code.
+/// HuaGIS, so it reads offline, as a compiler explains its error codes; with no code, every code.
 fn explain(code: Option<&str>) -> Result<(), String> {
     let Some(id) = code else {
         for code in LossCode::ALL {
@@ -66,7 +66,7 @@ fn explain(code: Option<&str>) -> Result<(), String> {
         }
         return Ok(());
     };
-    let code = LossCode::from_id(id).ok_or_else(|| format!("explain {id}: not a loss code (`rustgis-cli explain` lists them)"))?;
+    let code = LossCode::from_id(id).ok_or_else(|| format!("explain {id}: not a loss code (`huagis-cli explain` lists them)"))?;
     let spec = code.spec();
     out!("{}: {}\n\n{}\n\nWhat to do: {}\n\nMore: {}", spec.id, spec.kind.id(), spec.meaning, spec.action, code.doc_url());
     Ok(())
@@ -308,7 +308,7 @@ fn side(s: &mut Session, args: &[String], name: &str, default: f64) -> f64 {
     let mark = s.notice_mark();
     s.notify(format!("{name} {text}: using {kept} points, the {which} a side takes (16 to 8000)"), false);
     for n in s.notices_since(mark) {
-        eprintln!("rustgis-cli: {}", n.text);
+        eprintln!("huagis-cli: {}", n.text);
     }
     kept
 }
@@ -683,7 +683,7 @@ fn ask(s: &mut Session, args: &[String], saved: Option<&Saved>, env: &Environmen
         if let Some(path) = &trace {
             let entry = format_trace_entry(req, &r, &trace_key);
             if let Err(e) = append_trace(path, &entry) {
-                eprintln!("rustgis-cli: {}: {e}", path.display());
+                eprintln!("huagis-cli: {}: {e}", path.display());
             }
         }
         r
@@ -1031,14 +1031,14 @@ fn main() -> ExitCode {
 
 /// The command line: loads the plugins, then runs the subcommand the arguments name.
 fn cli() -> ExitCode {
-    // Datum grids: RustGIS's own folder, then those PROJ uses on this computer (#2032 A4).
+    // Datum grids: HuaGIS's own folder, then those PROJ uses on this computer (#2032 A4).
     rustgis_engine::data::raster::crs::use_grid_folders();
     // A RUSTGIS_MEMORY_BYTES left set would change every memory limit; say so on each run.
     if rustgis_engine::data::memory::source() == "override"
         && let Some(m) = rustgis_engine::data::memory::physical()
     {
         eprintln!(
-            "rustgis-cli: memory limits follow RUSTGIS_MEMORY_BYTES ({:.1} GiB), not this computer's memory",
+            "huagis-cli: memory limits follow RUSTGIS_MEMORY_BYTES ({:.1} GiB), not this computer's memory",
             m as f64 / (1u64 << 30) as f64
         );
     }
@@ -1047,13 +1047,13 @@ fn cli() -> ExitCode {
     let strict = match Strict::from_args(cmd, &args) {
         Ok(strict) => strict,
         Err(e) => {
-            eprintln!("rustgis-cli: {e}");
+            eprintln!("huagis-cli: {e}");
             return ExitCode::from(2);
         }
     };
     // Before plugins load or anything is read or downloaded.
     if let Err(e) = check_values(cmd, &args) {
-        eprintln!("rustgis-cli: {e}");
+        eprintln!("huagis-cli: {e}");
         return ExitCode::from(2);
     }
     if !args.iter().any(|a| a == "--no-plugins") {
@@ -1311,7 +1311,7 @@ fn cli() -> ExitCode {
     match res {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("rustgis-cli: {e}");
+            eprintln!("huagis-cli: {e}");
             if strict.is_some_and(|strict| strict.stopped.get()) { ExitCode::from(LOSS_EXIT) } else { ExitCode::FAILURE }
         }
     }
@@ -1330,7 +1330,7 @@ mod tests {
             0x9C, 0x63, 0x00, 0x01, 0x00, 0x00, 0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44,
             0xAE, 0x42, 0x60, 0x82,
         ];
-        let dir = std::env::temp_dir().join(format!("rustgis-cli-image-{}-{:?}", std::process::id(), std::thread::current().id()));
+        let dir = std::env::temp_dir().join(format!("huagis-cli-image-{}-{:?}", std::process::id(), std::thread::current().id()));
         std::fs::create_dir_all(&dir).unwrap();
         let png = dir.join("map.png");
         std::fs::write(&png, PNG).unwrap();
@@ -1701,7 +1701,7 @@ mod tests {
     #[test]
     fn trace_file_uses_private_permissions() {
         use std::os::unix::fs::PermissionsExt;
-        let path = std::env::temp_dir().join(format!("rustgis-cli-trace-mode-{}.txt", std::process::id()));
+        let path = std::env::temp_dir().join(format!("huagis-cli-trace-mode-{}.txt", std::process::id()));
         let _ = std::fs::remove_file(&path);
         append_trace(&path, "entry\n").unwrap();
         let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;

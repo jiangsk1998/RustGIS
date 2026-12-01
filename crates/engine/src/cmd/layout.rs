@@ -86,7 +86,7 @@ pub fn commands() -> Vec<C> {
                 r#""sources"?: text | [texts] (any of the texts may hold a layer's figure as the layout's texts do: {count:Layer}, {sum:Layer:field}, {mean:…}, {min:…}, {max:…}, filled in when the page is drawn), "#,
                 r#""reference"?: text | [texts] (default: the projection, datum and graticule; the projection and datum alone with "grid": "none"), "#,
                 r#""note"?: text, "#,
-                r#""author"?: text (default: "Made with RustGIS · {date}"; "" or [] for none), "#,
+                r#""author"?: text (default: "Made with HuaGIS · {date}"; "" or [] for none), "#,
                 r#""headings"?: [the sources' heading, the reference's heading, an editorial column's heading], "#,
                 r#""locator"?: "globe" (a globe with the area outlined; the default on sheets, but for a map on the globe with no extent, the globe seen whole, which by default has no locator (one asked for by name is drawn) and no scale bar, the globe filling its frame) | "inset" (the surrounding region, the area outlined) | ["inset", "globe"] (both side by side, the globe outlining the inset) | "none" (the default on figures), "#,
                 r#""decimal"?: "." (the default) | "," (graticule, scale bar and colorbar numbers and {scale} with a decimal comma: 0,05 and 1:6.300.000), "#,

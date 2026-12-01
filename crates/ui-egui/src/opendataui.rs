@@ -965,7 +965,7 @@ mod tests {
             h.get_by_label("Add").click();
             h.run_steps(3);
             let asked = asked.lock().unwrap().clone();
-            assert_eq!(asked.first().map(|(_, c)| *c), Some(Reach::Local), "the search RustGIS names: {asked:?}");
+            assert_eq!(asked.first().map(|(_, c)| *c), Some(Reach::Local), "the search HuaGIS names: {asked:?}");
             assert!(asked.iter().any(|(u, c)| u.starts_with(&file) && *c == observed), "the file, its answer read {observed:?}: {asked:?}");
         }
     }

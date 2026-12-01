@@ -22,7 +22,7 @@ pub const MEMORY_UNSAID: u64 = 1536 << 20;
 
 /// Says, in the window, that the limits plan with [`MEMORY_UNSAID`].
 pub fn say_memory_unsaid(app: &mut RustGisApp) {
-    app.session.warn(tl!("This device didn't say how much memory RustGIS may use, so its limits plan for 1.5 GiB."));
+    app.session.warn(tl!("This device didn't say how much memory HuaGIS may use, so its limits plan for 1.5 GiB."));
 }
 
 /// What the shell asks of a phone beyond [`Platform`].
@@ -867,7 +867,7 @@ pub fn front_end(root: Option<&Path>, secrets: Option<Arc<dyn SecretStore>>) -> 
             Err(e) => app.session.notify(i18n::fmt("Autosave couldn't keep a recovery copy: {error}", &[("error", &e)]), true),
         }
     } else {
-        app.session.warn(tl!("This device gives RustGIS no folder of its own: settings, the tile cache and recovery copies are off."));
+        app.session.warn(tl!("This device gives HuaGIS no folder of its own: settings, the tile cache and recovery copies are off."));
     }
     // As on the desktop: commands run on the window's thread must not hold it.
     app.session.in_place_wait = false;
@@ -925,7 +925,7 @@ fn read_settings() -> serde_json::Map<String, serde_json::Value> {
         if !SAID.swap(true, Ordering::Relaxed) {
             log::warn!("{error}");
             settings_notices()
-                .push(i18n::fmt("Your settings couldn't be read ({error}), so RustGIS is using its defaults.", &[("error", &error)]));
+                .push(i18n::fmt("Your settings couldn't be read ({error}), so HuaGIS is using its defaults.", &[("error", &error)]));
         }
         serde_json::Map::new()
     })
@@ -941,7 +941,7 @@ fn settings_saved(result: Result<Option<PathBuf>, String>) {
             *last = None;
             if let Some(path) = set_aside {
                 settings_notices().push(i18n::fmt(
-                    "Your settings couldn't be read, so RustGIS started new ones. The old settings file was kept as {path}.",
+                    "Your settings couldn't be read, so HuaGIS started new ones. The old settings file was kept as {path}.",
                     &[("path", &path.display().to_string())],
                 ));
             }

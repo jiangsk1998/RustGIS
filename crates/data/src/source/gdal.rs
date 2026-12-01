@@ -88,7 +88,7 @@ pub struct Converted {
     /// GDAL couldn't reproject it (the file doesn't say its coordinate system): its coordinates
     /// are the file's own.
     pub unprojected: bool,
-    /// Its coordinate system is one RustGIS can't read, so GDAL converted it to longitude/latitude
+    /// Its coordinate system is one HuaGIS can't read, so GDAL converted it to longitude/latitude
     /// (as every conversion did before layers kept their own system).
     pub in_lonlat: bool,
     /// Its features whose Z or M values the conversion dropped, as it keeps x and y only.
@@ -634,7 +634,7 @@ fn convert_one_in(dir: &Path, src: &Path, layer: &str, request: ConversionReques
     }
     // Unique to this conversion, even with others of the same layer running in this process.
     let tmp = dir.join(format!("{tag}.{}{n:04}.tmp.fgb", std::process::id()));
-    // Kept in its own coordinate system, or the one given, which the FlatGeobuf says; one RustGIS
+    // Kept in its own coordinate system, or the one given, which the FlatGeobuf says; one HuaGIS
     // can't read is converted to WGS 84 instead, as before. A layer with neither is taken as it
     // is.
     let unprojected = crs.is_none() && !has_srs;
@@ -671,7 +671,7 @@ fn convert_one_in(dir: &Path, src: &Path, layer: &str, request: ConversionReques
     let mut in_lonlat = false;
     if res.status.success() && !unprojected && tmp.exists() {
         let placement = placement(&tmp);
-        // Another body's system RustGIS refuses can't go to WGS 84 either (GDAL won't convert
+        // Another body's system HuaGIS refuses can't go to WGS 84 either (GDAL won't convert
         // between bodies): refused, saying why, rather than left out as empty.
         if let Placement::Refused(why) = &placement {
             return Err(DataError::Format(format!("GDAL: '{layer}': {why}")));
@@ -762,7 +762,7 @@ fn convert_one_in(dir: &Path, src: &Path, layer: &str, request: ConversionReques
     Ok(Some(Conversion { path: out, unprojected, in_lonlat, notes, empty: !any }))
 }
 
-/// How RustGIS reads a FlatGeobuf GDAL wrote in the source's own system.
+/// How HuaGIS reads a FlatGeobuf GDAL wrote in the source's own system.
 #[derive(Clone, Debug, PartialEq)]
 enum Placement {
     /// In that system, which it reads and converts itself (WGS 84 longitude/latitude among them).
@@ -777,7 +777,7 @@ enum Placement {
     Refused(String),
 }
 
-/// How RustGIS reads `fgb` ([`Placement`]), from its header alone. One it reads as
+/// How HuaGIS reads `fgb` ([`Placement`]), from its header alone. One it reads as
 /// longitude/latitude must say WGS 84 (by code or definition), and is kept as GDAL wrote it; one
 /// that doesn't would have its coordinates taken for degrees. One whose header can't be read is
 /// converted as before.
@@ -785,7 +785,7 @@ fn placement(fgb: &Path) -> Placement {
     use crate::raster::Crs;
     crate::provenance::without(|| {
         // A header that can't be read says nothing of the system: converted as before, unsaid. A
-        // system it says that RustGIS refuses can't be read, and is said.
+        // system it says that HuaGIS refuses can't be read, and is said.
         let crs = match super::fgb::header_coord_crs(fgb) {
             Err(_) => return Placement::LonLat,
             Ok(Err(e)) => return Placement::Refused(e.to_string()),
@@ -823,14 +823,14 @@ pub fn in_lonlat_note(layer: &str) -> String {
 /// can't be read: their count, and their names (the first ten).
 pub fn in_lonlat_notes(layers: &[&str]) -> String {
     match layers {
-        [one] => format!("GDAL: '{one}': RustGIS can't read its coordinate system, so GDAL converted it to longitude/latitude (WGS 84)"),
+        [one] => format!("GDAL: '{one}': HuaGIS can't read its coordinate system, so GDAL converted it to longitude/latitude (WGS 84)"),
         _ => {
             let mut named: Vec<String> = layers.iter().take(10).map(|l| format!("'{l}'")).collect();
             if layers.len() > 10 {
                 named.push(format!("{} more", layers.len() - 10));
             }
             format!(
-                "GDAL: {} layers ({}): RustGIS can't read their coordinate systems, so GDAL converted them to longitude/latitude (WGS 84)",
+                "GDAL: {} layers ({}): HuaGIS can't read their coordinate systems, so GDAL converted them to longitude/latitude (WGS 84)",
                 layers.len(),
                 named.join(", ")
             )
@@ -1022,8 +1022,8 @@ mod tests {
         assert_ne!(fnv1a(b"a"), fnv1a(b"b"));
     }
 
-    /// A layer in a system RustGIS reads is converted in it, its coordinates as the file holds
-    /// them; one in a system RustGIS can't read is converted to longitude/latitude, as every
+    /// A layer in a system HuaGIS reads is converted in it, its coordinates as the file holds
+    /// them; one in a system HuaGIS can't read is converted to longitude/latitude, as every
     /// layer was before, and said. A conversion made before is not reused for one in its own.
     #[test]
     fn layers_are_converted_in_their_own_system_when_gdal_is_installed() {
@@ -1078,7 +1078,7 @@ mod tests {
         let (again, _) = convert_in(&cache, &lv95, None, None).unwrap();
         assert!(!again[0].in_lonlat);
         assert_eq!(first(&again[0].path).0, crs);
-        // A system RustGIS can't read (Nell's projection, which a GMT file keeps): converted to
+        // A system HuaGIS can't read (Nell's projection, which a GMT file keeps): converted to
         // longitude/latitude, as before, and said; the same from the cache.
         let nell = made("nell", ("GMT", "gmt"), "+proj=nell +datum=WGS84 +units=m");
         for _ in 0..2 {
@@ -1089,7 +1089,7 @@ mod tests {
             assert!(c.x.abs() <= 180.0 && c.y.abs() <= 90.0, "{c:?}");
         }
         assert!(in_lonlat_note("nell").contains("converted it to longitude/latitude"));
-        // A system RustGIS refuses (another body's, in a projection it doesn't convert) is refused,
+        // A system HuaGIS refuses (another body's, in a projection it doesn't convert) is refused,
         // saying why, not converted; a header that can't be read says nothing, so is converted.
         let mars = dir.path().join("mars.fgb");
         let out = Command::new(program("ogr2ogr").unwrap())

@@ -67,7 +67,7 @@ the rest counted; each asset has **Add to map**, **Download** (a link to its web
 http or https address the item may read from and that needs no signing; Planetary Computer's assets need signing, so they get no link, but an asset can still be added or copied without one) and **Copy link**, and **JSON** (the document, pretty-printed with its keys sorted, a repeated key keeping its last value, with **Copy JSON**; the first
 200,000 bytes are drawn and Copy takes all of it). When the document can't be shown (the item has no address of its own, the
 network reach it was found with doesn't allow reading, the read fails, the answer isn't JSON or isn't
-this item, or it is over 4 MB, or over 16 MB once laid out), the pane shows what RustGIS read of the item instead (the first 100
+this item, or it is over 4 MB, or over 16 MB once laid out), the pane shows what HuaGIS read of the item instead (the first 100
 plain properties, long text cut), with a line above the text giving the reason. The asset chosen at first is `visual` (true colour) when there is one, else the first
 GeoTIFF, else the first point cloud, else the first data asset, preferring HTTP(S) assets.
 Cloud-optimised GeoTIFF, GeoParquet and FlatGeobuf assets are read in place, and PMTiles a tile
@@ -595,7 +595,7 @@ sign-in ends sooner and the panel says it expired. `copernicus.login` signs in w
 account's username and password (and `"totp"`, the one-time code, for an account with two-factor
 authentication). The password is sent only to CDSE's sign-in server
 (`identity.dataspace.copernicus.eu`), and kept only if remembered (below). The token it
-gives is kept until RustGIS closes, never in the project, and renewed before it expires; once it
+gives is kept until HuaGIS closes, never in the project, and renewed before it expires; once it
 can't be renewed any more (after a long pause), the sign-in ends and `copernicus.status` says so.
 The token is sent only over HTTPS to CDSE's data servers (`download.dataspace.copernicus.eu` and
 `zipper.dataspace.copernicus.eu`), never to the sign-in server, and a redirect away from them goes
@@ -612,7 +612,7 @@ in the shell's history); the web app signs in from the panel.
 
 With `"remember": true`, the username and password are also kept on this computer, in the system's
 credential store (Windows Credential Manager, the macOS Keychain, the Secret Service on Linux; the
-command line's only when it opts in to saved secrets), never in the project or a setting. RustGIS
+command line's only when it opts in to saved secrets), never in the project or a setting. HuaGIS
 then signs in by itself (sending the remembered password to CDSE's sign-in server): the desktop app
 when it starts, the command line when a command names a file on CDSE, and either one again
 whenever the sign-in ends.
@@ -824,7 +824,7 @@ their footprints drawn as a layer.
 | **Earth Index** (Earth Genome; 384 values every ~320 m, 2024) | Names the Sentinel-2 (MGRS) tiles where the map is and keeps those with a file. **Add points** reads the file's points in the view in place (every point's position, then the vectors of those in view: zoom to a few kilometres) and colours them by their vectors' first three principal components (64 colours); **Keep value** keeps one of each vector's values as the points' `value` field. |
 | **Tessera** (Cambridge; 128 values a 10 m pixel, 2017–2025) | **Add view** reads three bands (1, 2 and 3 by default) of the view from Tessera's [Zarr store](https://data.source.coop/tessera/tessera/zarr/v1.1-dclimate) in place (the shard's index, then the chunks the view needs: at most about 6 km a side, its centre when the view is larger), as a 32-bit raster in UTM. |
 | **OlmoEarth v1.3** (Ai2; 128 values a 10 m pixel, 2017–2025; the first 64 are a whole embedding on their own) | **Add view** reads three bands (1, 2 and 3 by default) of the view from OlmoEarth's [Zarr store](https://source.coop/olmoearth/olmoearth-v1-3-embeddings) in place, as for Tessera: the shard's index, then the chunks the view needs, of only the bands shown (a chunk holds 64 bands, so three of the first 64 read half the data): at most about 5 km a side (about 2.5 km in the browser), its centre when the view is larger. Values are dequantised (`sign(q)·(q/127.5)²`). Its licence, the OlmoEarth Artifact License, asks to cite Ai2 and forbids military, surveillance, policing and extractive uses (such as mining, drilling or deforestation), terms that go with what is made from it; `embeddings.add` returns them as `"license"`. |
-| **Clay**, **Major TOM**, **Copernicus-Embed** | Listed with links to their data and papers; RustGIS doesn't read them. |
+| **Clay**, **Major TOM**, **Copernicus-Embed** | Listed with links to their data and papers; HuaGIS doesn't read them. |
 
 AlphaEarth's tiles are tile layers that keep their look in their address
 (`#bands=2,17,10&range=-0.3,0.3&dequantize=aef`), which `map.setTiles` changes (`"bands"`,
@@ -872,9 +872,9 @@ app, not yet), and there is no button for them yet. Each adds its raster as a la
 saves its values as a GeoTIFF, and `share.exportMap` a PNG preview of the map:
 
 ```sh
-rustgis-cli run --cmd 'embeddings.similarity={"dataset":"alphaearth","year":2024,"point":[-42.88,-20.75],"bbox":[-42.91,-20.78,-42.85,-20.735]}' --cmd 'share.exportRaster={"layer":"AlphaEarth 2024 similarity","path":"aef_similarity.tif"}' --cmd 'share.exportMap={"path":"aef_similarity.png"}'
-rustgis-cli run --cmd 'layer.addData={"path":"samples.geojson"}' --cmd 'embeddings.similarity={"dataset":"alphaearth","year":2024,"points":"samples","bbox":[-42.91,-20.78,-42.85,-20.735]}' --cmd 'share.exportRaster={"layer":"AlphaEarth 2024 similarity","path":"aef_like_samples.tif"}'
-rustgis-cli run --cmd 'embeddings.change={"dataset":"alphaearth","from":2017,"to":2025,"bbox":[-42.91,-20.78,-42.85,-20.735]}' --cmd 'share.exportRaster={"layer":"AlphaEarth change 2017–2025","path":"aef_change.tif"}' --cmd 'share.exportMap={"path":"aef_change.png"}'
+huagis-cli run --cmd 'embeddings.similarity={"dataset":"alphaearth","year":2024,"point":[-42.88,-20.75],"bbox":[-42.91,-20.78,-42.85,-20.735]}' --cmd 'share.exportRaster={"layer":"AlphaEarth 2024 similarity","path":"aef_similarity.tif"}' --cmd 'share.exportMap={"path":"aef_similarity.png"}'
+huagis-cli run --cmd 'layer.addData={"path":"samples.geojson"}' --cmd 'embeddings.similarity={"dataset":"alphaearth","year":2024,"points":"samples","bbox":[-42.91,-20.78,-42.85,-20.735]}' --cmd 'share.exportRaster={"layer":"AlphaEarth 2024 similarity","path":"aef_like_samples.tif"}'
+huagis-cli run --cmd 'embeddings.change={"dataset":"alphaearth","from":2017,"to":2025,"bbox":[-42.91,-20.78,-42.85,-20.735]}' --cmd 'share.exportRaster={"layer":"AlphaEarth change 2017–2025","path":"aef_change.tif"}' --cmd 'share.exportMap={"path":"aef_change.png"}'
 ```
 
 These reach the network: the AI Assistant asks first and plugins need the network permission.

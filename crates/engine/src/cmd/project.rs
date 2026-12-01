@@ -561,7 +561,7 @@ fn reset(s: &mut Session, p: Project) {
     }
     // The water's level field (#1915) and the block's water depth field (#2317) are numeric fields
     // of the water layer, as `map.terrain` checks them: one the layer lost, or holds as text, since
-    // the project was saved (its data replaced outside RustGIS) is cleared and said, as
+    // the project was saved (its data replaced outside HuaGIS) is cleared and said, as
     // `edit.deleteField` does. A field matching but for case is kept; a water layer that isn't
     // there is left alone (the water keeps its name for a layer of that name).
     let (mut levels, mut depths) = (Vec::new(), Vec::new());

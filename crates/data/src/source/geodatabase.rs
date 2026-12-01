@@ -319,7 +319,7 @@ pub enum ReadPlan {
 pub fn read_plan(item: &Item, native_spatial: bool, views: &[String], columns: &[String]) -> ReadPlan {
     if !native_spatial {
         return ReadPlan::Refused(format!(
-            "{} is stored in a format RustGIS doesn't read (SDEBINARY or another non-native storage)",
+            "{} is stored in a format HuaGIS doesn't read (SDEBINARY or another non-native storage)",
             item.name
         ));
     }

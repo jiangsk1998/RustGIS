@@ -358,7 +358,7 @@ fn read_table(name: &str, t: &[u8], x: &[u8], wkid: Option<u32>) -> Result<Optio
     // Said by the table's name, as another table with the same fields says it too.
     if let Some(note) = crate::source::columns_note(
         &left_out,
-        ["of a type RustGIS has no field for was left out", "of types RustGIS has no field for were left out"],
+        ["of a type HuaGIS has no field for was left out", "of types HuaGIS has no field for were left out"],
     ) {
         report.messages.push(format!("{name}: {note}"));
     }
@@ -385,7 +385,7 @@ fn read_table(name: &str, t: &[u8], x: &[u8], wkid: Option<u32>) -> Result<Optio
     // A multipatch's heights are kept as fields and noted below; its measures aren't.
     let zm = table.geometry.is_some() && (table.has_m || (table.has_z && table.shape != Shape::Multipatch));
     ds.crs = crs;
-    // Held as the file holds its coordinates, in its own system, when RustGIS converts it.
+    // Held as the file holds its coordinates, in its own system, when HuaGIS converts it.
     if let Some(c) = crs.filter(|_| to_lonlat.is_some()) {
         ds.held_in = c;
     }

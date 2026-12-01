@@ -4295,14 +4295,14 @@ fn geopackage_blob_columns_are_said_and_left_out() {
         (said(sql.as_ref()), fields, report.messages.texts().map(str::to_string).collect::<Vec<_>>())
     };
     let one = notes(&blobs(1));
-    assert_eq!(one.0, ["b01 holds data that isn't pictures RustGIS can show, so it isn't read"]);
+    assert_eq!(one.0, ["b01 holds data that isn't pictures HuaGIS can show, so it isn't read"]);
     assert_eq!(one.1, ["name", "value", "ok", "after01"]);
     assert_eq!(one.2, [format!("grid \"q\": {}", one.0[0])]);
     let two = notes(&blobs(2));
-    assert_eq!(two.0, ["2 columns hold data that isn't pictures RustGIS can show and aren't read: b01, b02"]);
+    assert_eq!(two.0, ["2 columns hold data that isn't pictures HuaGIS can show and aren't read: b01, b02"]);
     let many = notes(&blobs(13));
     let named: Vec<String> = (1..=5).map(|i| format!("b{i:02}")).collect();
-    assert_eq!(many.0, [format!("13 columns hold data that isn't pictures RustGIS can show and aren't read: {} and 8 more", named.join(", "))]);
+    assert_eq!(many.0, [format!("13 columns hold data that isn't pictures HuaGIS can show and aren't read: {} and 8 more", named.join(", "))]);
     // The table as the fixture writes it: nothing is left out, nothing said.
     let clean = d.path().join("clean.gpkg");
     write_gpkg(&clean, false);

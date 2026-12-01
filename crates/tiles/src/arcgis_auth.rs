@@ -871,7 +871,7 @@ mod native {
                 .tls_config(rustgis_data::http::tls_config())
                 .http_status_as_error(!forms)
                 .timeout_global(Some(REQUEST_TIMEOUT))
-                .user_agent(concat!("RustGIS/", env!("CARGO_PKG_VERSION"), " (+https://rustgis.app)"))
+                .user_agent(concat!("HuaGIS/", env!("CARGO_PKG_VERSION"), " (+https://huagis.app)"))
                 .proxy(None)
                 .max_redirects(0)
                 .max_idle_connections(0)
@@ -1094,7 +1094,7 @@ mod native {
                 },
             };
             // No thread to send it on: sent here, on the sign-in's own thread, so the grant
-            // RustGIS doesn't keep isn't left live without a word.
+            // HuaGIS doesn't keep isn't left live without a word.
             if let Err(unsent) = revoke_all(vec![revocation]) {
                 // Every one is sent, whichever fail.
                 let failed = unsent.iter().filter(|r| !post_form(&r.endpoint, &r.body).is_ok_and(|b| revoked(&b))).count();

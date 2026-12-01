@@ -2419,7 +2419,7 @@ pub(crate) fn picture_notices_by<'a>(
     for (names, what) in [
         (
             too_much_to_read,
-            "Image markers in {names} are SVGs whose style sheets, element attributes, namespaces or entities take more to read than RustGIS allows and are drawn as circles",
+            "Image markers in {names} are SVGs whose style sheets, element attributes, namespaces or entities take more to read than HuaGIS allows and are drawn as circles",
         ),
         (
             too_nested,
@@ -2427,7 +2427,7 @@ pub(crate) fn picture_notices_by<'a>(
         ),
         (
             unknown_radius,
-            "Image markers in {names} are SVGs with a radius whose size RustGIS can't know (in em or ex, or in % of a size in em or ex, or of a nested size in % over 100%), and are drawn as circles",
+            "Image markers in {names} are SVGs with a radius whose size HuaGIS can't know (in em or ex, or in % of a size in em or ex, or of a nested size in % over 100%), and are drawn as circles",
         ),
         (too_small, "Image markers in {names} are SVGs too small to draw and are drawn as circles"),
         (not_utf8, "Image markers in {names} are SVGs that aren't UTF-8 text and are drawn as circles"),
@@ -2438,13 +2438,13 @@ pub(crate) fn picture_notices_by<'a>(
     }
     if !filtered.is_empty() {
         notices.push(NoticeText::format(
-            "Image markers in {names} are SVGs with filters, text, images, animation or links to other files, which RustGIS doesn't draw in marker images, and are drawn as circles",
+            "Image markers in {names} are SVGs with filters, text, images, animation or links to other files, which HuaGIS doesn't draw in marker images, and are drawn as circles",
             [("names", picture_names(filtered))],
         ));
     }
     if !past_run.is_empty() {
         notices.push(NoticeText::format(
-            "Image markers in {names} are past what RustGIS decodes of marker images until it restarts ({mpx} megapixels, {mib} MiB) and are drawn as circles",
+            "Image markers in {names} are past what HuaGIS decodes of marker images until it restarts ({mpx} megapixels, {mib} MiB) and are drawn as circles",
             [
                 ("names", picture_names(past_run)),
                 ("mpx", (rustgis_render::RUN_MARKER_PIXELS / 1_000_000).to_string().into()),
@@ -2544,7 +2544,7 @@ impl UnknownKeys {
                 Some((
                     part,
                     NoticeText::format(
-                        "{n} key(s) this version doesn't read were left out (from a newer RustGIS, another program or a hand edit): {which}",
+                        "{n} key(s) this version doesn't read were left out (from a newer HuaGIS, another program or a hand edit): {which}",
                         [("n", n.to_string().into()), ("which", which.into())],
                     ),
                 ))

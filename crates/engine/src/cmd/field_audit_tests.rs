@@ -433,7 +433,7 @@ fn move_point(s: &mut Session, id: u32, feature: u64, at: [f64; 2]) {
 
 /// Each conflict of a Bring Back keeps the version that lost on the area, by feature: home's value
 /// and shape the field's edit replaced, the field's edit to a feature home deleted, and a deletion
-/// home's edit beat. They are saved with the project (which an older RustGIS refuses), Undo of the
+/// home's edit beat. They are saved with the project (which an older HuaGIS refuses), Undo of the
 /// Bring Back takes them away with it, and they go when dismissed, one or all.
 #[test]
 fn the_versions_that_lost_a_bring_back_are_kept_until_dismissed() {
@@ -922,7 +922,7 @@ fn a_displaced_shape_with_no_place_in_longitude_latitude_refuses_the_return() {
     assert_eq!(again.project.offline_areas[0].conflicts.len(), 1);
 }
 
-/// A list of a version this RustGIS doesn't write is refused, as is one of version 1 that gives a
+/// A list of a version this HuaGIS doesn't write is refused, as is one of version 1 that gives a
 /// layer's system, which none of version 1 has.
 #[test]
 fn a_list_of_an_unknown_version_or_a_system_version_1_hasnt_is_refused() {
@@ -937,7 +937,7 @@ fn a_list_of_an_unknown_version_or_a_system_version_1_hasnt_is_refused() {
     assert!(crate::cmd::field_changes::Changes::read(&list(1, Value::Null), "p").is_ok());
     assert!(crate::cmd::field_changes::Changes::read(&list(2, utm.clone()), "p").is_ok());
     let newer = crate::cmd::field_changes::Changes::read(&list(3, Value::Null), "p").unwrap_err();
-    assert!(newer.contains("newer RustGIS"), "{newer}");
+    assert!(newer.contains("newer HuaGIS"), "{newer}");
     let damaged = crate::cmd::field_changes::Changes::read(&list(1, utm), "p").unwrap_err();
     assert!(damaged.contains("damaged"), "{damaged}");
 }
@@ -1941,7 +1941,7 @@ fn pre_origin_field_package_never_saves_to_its_home_tables() {
     assert!(raw.get("field_origin").is_none() && raw.get("origin_id").is_none());
     let bytes = rustgis_data::zip::write(&[
         ("Site.rgis".into(), text.as_bytes().to_vec()),
-        ("README.txt".into(), b"Site: a RustGIS field package.\n".to_vec()),
+        ("README.txt".into(), b"Site: a HuaGIS field package.\n".to_vec()),
     ])
     .unwrap();
 

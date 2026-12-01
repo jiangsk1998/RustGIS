@@ -104,7 +104,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset {
         id: "openrouter",
-        description: "A US gateway to hundreds of models. OpenRouter doesn't keep request content by default. With Private routing on (the default), RustGIS asks it to skip endpoints that may train on requests.",
+        description: "A US gateway to hundreds of models. OpenRouter doesn't keep request content by default. With Private routing on (the default), HuaGIS asks it to skip endpoints that may train on requests.",
         label: "OpenRouter",
         api: Api::OpenAi,
         base_url: "https://openrouter.ai/api/v1",

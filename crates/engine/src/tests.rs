@@ -2935,7 +2935,7 @@ fn an_image_marker_past_the_runs_budget_is_said_with_its_caps() {
     assert_eq!(
         said,
         [
-            "Image markers in \"Cities\" are past what RustGIS decodes of marker images until it restarts (256 megapixels, 128 MiB) and are drawn as circles"
+            "Image markers in \"Cities\" are past what HuaGIS decodes of marker images until it restarts (256 megapixels, 128 MiB) and are drawn as circles"
         ]
     );
 }
@@ -2959,7 +2959,7 @@ fn layer_marker_takes_an_svg_and_refuses_one_it_cant_draw() {
     for (refused, why) in [
         (
             blurred,
-            "this one is an SVG with filters, text, images, animation or links to other files, which RustGIS doesn't draw in marker images",
+            "this one is an SVG with filters, text, images, animation or links to other files, which HuaGIS doesn't draw in marker images",
         ),
         (piled, "this one is an SVG with more to draw than a 2048 × 2048 image"),
     ] {
@@ -2992,12 +2992,12 @@ fn svg_image_markers_that_dont_draw_are_said_with_why() {
         ),
         (
             MarkerRefusal::SvgUndrawn,
-            "Image markers in \"Cities\", \"Rivers\" are SVGs with filters, text, images, animation or links to other files, which RustGIS doesn't draw in marker images, and are drawn as circles",
+            "Image markers in \"Cities\", \"Rivers\" are SVGs with filters, text, images, animation or links to other files, which HuaGIS doesn't draw in marker images, and are drawn as circles",
         ),
         (MarkerRefusal::TooManyBytes, "Image markers in \"Cities\", \"Rivers\" are longer than 2 MiB as base64 and are drawn as circles"),
         (
             MarkerRefusal::SvgTooMuchToRead,
-            "Image markers in \"Cities\", \"Rivers\" are SVGs whose style sheets, element attributes, namespaces or entities take more to read than RustGIS allows and are drawn as circles",
+            "Image markers in \"Cities\", \"Rivers\" are SVGs whose style sheets, element attributes, namespaces or entities take more to read than HuaGIS allows and are drawn as circles",
         ),
         (
             MarkerRefusal::SvgTooNested,
@@ -3005,7 +3005,7 @@ fn svg_image_markers_that_dont_draw_are_said_with_why() {
         ),
         (
             MarkerRefusal::SvgUnknownRadius,
-            "Image markers in \"Cities\", \"Rivers\" are SVGs with a radius whose size RustGIS can't know (in em or ex, or in % of a size in em or ex, or of a nested size in % over 100%), and are drawn as circles",
+            "Image markers in \"Cities\", \"Rivers\" are SVGs with a radius whose size HuaGIS can't know (in em or ex, or in % of a size in em or ex, or of a nested size in % over 100%), and are drawn as circles",
         ),
         (MarkerRefusal::SvgTooSmall, "Image markers in \"Cities\", \"Rivers\" are SVGs too small to draw and are drawn as circles"),
         (MarkerRefusal::SvgNotUtf8, "Image markers in \"Cities\", \"Rivers\" are SVGs that aren't UTF-8 text and are drawn as circles"),
@@ -3019,7 +3019,7 @@ fn svg_image_markers_that_dont_draw_are_said_with_why() {
     assert_eq!(rustgis_map::symbology::MAX_PICTURE_BYTES >> 20, 2, "the notice says 2 MiB");
 }
 
-/// Saved image markers that are SVGs open drawn, and one with a filter, which RustGIS doesn't draw,
+/// Saved image markers that are SVGs open drawn, and one with a filter, which HuaGIS doesn't draw,
 /// opens said and drawn as a circle, its image kept for saving (#2266 part E).
 #[test]
 fn an_svg_picture_marker_fixture_opens_drawn_or_said() {
@@ -4280,7 +4280,7 @@ fn qgis_raster_image_markers_read_their_files_from_the_style_folder() {
         assert!(notes(&r).is_empty(), "{file}: {:?}", notes(&r));
     }
     for (file, note) in [
-        ("pins/pin.gif", "raster image markers whose image isn't a PNG, JPEG or SVG RustGIS reads, drawn as circles"),
+        ("pins/pin.gif", "raster image markers whose image isn't a PNG, JPEG or SVG HuaGIS reads, drawn as circles"),
         ("pins/gone.png", "raster image markers whose image file doesn't open, drawn as circles"),
         ("pins/big.png", "raster image markers whose image is past 2 MiB of base64, drawn as circles"),
         ("pins/many.png", "raster image markers whose image has more pixels than 2048 × 2048, drawn as circles"),
@@ -4296,7 +4296,7 @@ fn qgis_raster_image_markers_read_their_files_from_the_style_folder() {
     let path = dir.join("pins.qml");
     std::fs::write(&path, qml("pins/empty.png")).unwrap();
     let r = s.run("style.importQgis", &json!({"layer": "Cities", "path": path.to_string_lossy()})).unwrap();
-    assert_eq!(notes(&r), ["raster image markers whose image isn't a PNG, JPEG or SVG RustGIS reads, drawn as circles"]);
+    assert_eq!(notes(&r), ["raster image markers whose image isn't a PNG, JPEG or SVG HuaGIS reads, drawn as circles"]);
     // A named pipe isn't opened: opening one waits for a writer, which would hold the import.
     #[cfg(unix)]
     if std::process::Command::new("mkfifo").arg(dir.join("pins/pipe.png")).status().is_ok_and(|s| s.success()) {
@@ -4334,7 +4334,7 @@ fn qgis_raster_image_markers_read_their_files_from_the_style_folder() {
         said,
         [
             ("raster image markers past the bytes of images an import reads, drawn as circles".to_string(), 1),
-            ("raster image markers whose image isn't a PNG, JPEG or SVG RustGIS reads, drawn as circles".to_string(), 2),
+            ("raster image markers whose image isn't a PNG, JPEG or SVG HuaGIS reads, drawn as circles".to_string(), 2),
         ]
     );
     // A file past what a marker keeps is charged for what was read of it: two take the budget.
@@ -4835,7 +4835,7 @@ fn qgis_bookmarks_relations_rotation_and_time_import() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
-/// QGIS's other sources come in as RustGIS reads them: a GPX file's tracks, a memory layer empty
+/// QGIS's other sources come in as HuaGIS reads them: a GPX file's tracks, a memory layer empty
 /// with its fields (as QGIS opens it), a virtual layer on another layer as that layer with the
 /// filters of both, vector tiles (by XYZ address and with a MapLibre style) with their style
 /// noted, and database tables noted with a saved connection to log in to, made once a database
@@ -4932,12 +4932,12 @@ fn qgis_sources_import_as_their_layers() {
     let track = m.layer_by_name("track").unwrap();
     assert_eq!((track.dataset.geometry_type, track.dataset.features.len()), (rustgis_data::GeometryType::Polyline, 1), "{notes}");
     assert!(m.layers.iter().all(|l| !l.name.contains("waypoints")), "{notes}");
-    // Empty, with its fields; the one of a kind RustGIS hasn't as text.
+    // Empty, with its fields; the one of a kind HuaGIS hasn't as text.
     let scratch = m.layer_by_name("scratch").unwrap();
     let fields: Vec<(&str, rustgis_data::FieldType)> = scratch.dataset.fields.iter().map(|f| (f.name.as_str(), f.ty)).collect();
     assert_eq!(fields, [("name", rustgis_data::FieldType::Text), ("at", rustgis_data::FieldType::Text)]);
     assert!(scratch.dataset.features.is_empty() && scratch.dataset.geometry_type == rustgis_data::GeometryType::Polyline);
-    assert!(notes.contains("its fields of kinds RustGIS hasn't, as text (1: at (time))"), "{notes}");
+    assert!(notes.contains("its fields of kinds HuaGIS hasn't, as text (1: at (time))"), "{notes}");
     assert!(scratch.dataset.crs.is_some(), "{notes}");
     // The virtual layer: its base layer's file with both filters, one feature of three.
     let big = m.layer_by_name("big").unwrap();
@@ -4950,7 +4950,7 @@ fn qgis_sources_import_as_their_layers() {
     assert!(m.layer_by_name("counts").is_none());
     // Vector tiles, their style noted.
     assert!(m.tiles.iter().any(|t| t.name == "tiles"), "{notes}");
-    assert!(notes.contains("its vector tile style: drawn in RustGIS's colours"), "{notes}");
+    assert!(notes.contains("its vector tile style: drawn in HuaGIS's colours"), "{notes}");
     // One saved connection a database (two tables of one PostGIS database), none for a service
     // name; no password kept.
     assert_eq!(s.connections.connections.len(), before + 2, "{notes}");
@@ -4988,7 +4988,7 @@ fn qgis_sources_import_as_their_layers() {
     assert!(notes.contains("none.pmtiles: no file there"), "{notes}");
     assert!(m.tiles.iter().all(|t| t.name != "raster archive"), "{notes}");
     assert!(!notes.contains("/k/ca.pem"), "{notes}");
-    assert!(notes.contains("its geometry (geometrycollection), of a kind RustGIS hasn't: a table without geometry"), "{notes}");
+    assert!(notes.contains("its geometry (geometrycollection), of a kind HuaGIS hasn't: a table without geometry"), "{notes}");
     assert!(notes.contains("the tile archive on a network share"), "{notes}");
     assert!(notes.contains("nope.mbtiles: no file there"), "{notes}");
     // Two layers on the same tiles: the one on top takes the other's place, said; the other
@@ -4998,18 +4998,18 @@ fn qgis_sources_import_as_their_layers() {
     };
     assert!(said("unc share", "the tile archive on a network share"), "{notes}");
     assert!(s.project.maps[mine].tiles.iter().any(|t| t.name == "mine"), "{notes}");
-    assert!(said("zm", "its geometry's Z and M values: RustGIS keeps x and y"), "{notes}");
+    assert!(said("zm", "its geometry's Z and M values: HuaGIS keeps x and y"), "{notes}");
     assert!(said("zm", "its fields of a name an earlier field has (1)"), "{notes}");
     assert!(said("lost", "the layer `nosuch` it selects from isn't in the project"), "{notes}");
     assert!(said("orphan", "the layer with id `gone_1` it selects from isn't in the project"), "{notes}");
     assert!(said("on orphan", "the layer with id `gone_1` it selects from isn't in the project"), "{notes}");
     assert!(said("ring a", "the virtual layers it selects from select from each other"), "{notes}");
-    assert!(said("on on mem", "on a layer RustGIS doesn't read as a file's layer"), "{notes}");
+    assert!(said("on on mem", "on a layer HuaGIS doesn't read as a file's layer"), "{notes}");
     assert!(said("on whole gpkg", "its source names no layer of sample.gpkg, a file that holds several"), "{notes}");
-    // A chain deeper than RustGIS follows (each pass resolves one link, as they come after the
+    // A chain deeper than HuaGIS follows (each pass resolves one link, as they come after the
     // layers they select from): those near the file come in, the farthest are said.
     assert!(m.layer_by_name("deep 11").is_some(), "{notes}");
-    assert!(said("deep 0", "or go deeper than the 8 RustGIS follows"), "{notes}");
+    assert!(said("deep 0", "or go deeper than the 8 HuaGIS follows"), "{notes}");
     assert!(said("look two", "the layer: the same tiles as look one, which takes its place"), "{notes}");
     assert!(said("osm", "the layer: the same tiles as osm, which takes its place"), "{notes}");
     let listed: Vec<&str> = out["layers"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
@@ -5029,7 +5029,7 @@ fn qgis_sources_import_as_their_layers() {
 }
 
 /// Sources that carry over whole give no notes: a GPX file's tracks, a memory layer of kinds
-/// RustGIS has, and a virtual layer that filters a file's layer.
+/// HuaGIS has, and a virtual layer that filters a file's layer.
 #[test]
 fn qgis_sources_that_carry_over_whole_are_not_noted() {
     let dir = std::env::temp_dir().join(format!("rustgis-qgis-clean-sources-{}", std::process::id()));
@@ -5114,7 +5114,7 @@ fn qgis_vector_tiles_with_a_style_keep_their_tiles() {
     let notes = serde_json::to_string(&out["notes"]).unwrap();
     let t = s.map().tiles.iter().find(|t| t.name == "styled").unwrap_or_else(|| panic!("{notes}"));
     assert!(format!("{t:?}").contains("https://e.invalid/{z}/{x}/{y}.pbf"), "{t:?}");
-    assert!(notes.contains("its vector tile style, and the MapLibre style QGIS made it from: drawn in RustGIS's colours"), "{notes}");
+    assert!(notes.contains("its vector tile style, and the MapLibre style QGIS made it from: drawn in HuaGIS's colours"), "{notes}");
     assert!(!notes.contains("style.json"), "{notes}");
 }
 
@@ -5422,8 +5422,8 @@ fn qgis_import_codes_only_the_notes_that_lose_data() {
     let json_loss = |layer: &str, text: &str| {
         notes.iter().find(|n| n["layer"] == layer && n["text"].as_str().unwrap().contains(text)).map(|n| n["loss"].as_str())
     };
-    assert_eq!(json_loss("Unsupported", "RustGIS doesn't read"), Some(Some("dropped.feature")));
-    assert_eq!(json_loss("Unnamed", "RustGIS doesn't read"), Some(Some("dropped.feature")), "a vector layer naming no provider");
+    assert_eq!(json_loss("Unsupported", "HuaGIS doesn't read"), Some(Some("dropped.feature")));
+    assert_eq!(json_loss("Unnamed", "HuaGIS doesn't read"), Some(Some("dropped.feature")), "a vector layer naming no provider");
     // A memory layer opens empty, so its Z values and curves held no data: plain.
     assert_eq!(json_loss("Heights", "Z and M"), Some(None));
     assert_eq!(json_loss("Arcs", "curves read as lines"), Some(None));
@@ -7636,7 +7636,7 @@ fn esri_projection_codes() {
     assert!(crate::cmd::share::map_png(&mut s, Some(400.0), Some(300.0), None).unwrap().len() > 1000);
     let json = serde_json::to_string(&s.project).unwrap();
     assert_eq!(Project::from_json(&json).unwrap().map().projection.code(), "ESRI:102033");
-    // A code that isn't an ESRI projected system RustGIS draws (a Hammer–Aitoff PROJ can't write
+    // A code that isn't an ESRI projected system HuaGIS draws (a Hammer–Aitoff PROJ can't write
     // as a PROJ string) is refused, and the map keeps its projection.
     let e = s.run("map.projection", &json!({"type": "ESRI:54044"})).unwrap_err();
     assert!(e.contains("ESRI:54044"), "{e}");
@@ -9010,7 +9010,7 @@ fn hostile_skips(id: &str) -> bool {
                     | "boundaries.countries"
                     // Asks Source Cooperative for its featured products.
                     | "sourcecoop.products"
-                    // Starts a sign-in's callback server (RustGIS's own app on ArcGIS Online).
+                    // Starts a sign-in's callback server (HuaGIS's own app on ArcGIS Online).
                     | "arcgis.signIn"
                     // Signs every session out, which the process's other tests use (its junk is
                     // covered by an_arcgis_token_in_a_service_address_reaches_its_layers).
@@ -19812,7 +19812,7 @@ fn a_viewshed_says_what_it_did_with_its_radius_and_the_seam() {
     }
 }
 
-/// An older RustGIS doesn't know the MGRS graticule (#1042 piece 8): a project showing it names
+/// An older HuaGIS doesn't know the MGRS graticule (#1042 piece 8): a project showing it names
 /// it among what it requires, so that reader refuses the project by name; other types need nothing.
 #[test]
 fn an_mgrs_graticule_is_required_by_name_in_the_saved_project() {
@@ -19826,7 +19826,7 @@ fn an_mgrs_graticule_is_required_by_name_in_the_saved_project() {
 }
 
 /// A saved task or script that sets whether the graticule is on top, or its color, names that among
-/// what the project requires, so an older RustGIS refuses it rather than running it without the
+/// what the project requires, so an older HuaGIS refuses it rather than running it without the
 /// key (and toggling the grid instead); one that sets neither names nothing.
 #[test]
 fn saved_graticule_settings_are_required_by_name() {
@@ -29522,7 +29522,7 @@ fn services_list_and_add_layers() {
     let r = s.run("service.add", &json!({"url": api, "layer": "lakes", "text": collections})).unwrap();
     assert_eq!(r["features"], 1);
     assert!(s.map().layer_by_name("Lakes").is_some());
-    // A document read from the internet (the app's record of it) can't send RustGIS into the
+    // A document read from the internet (the app's record of it) can't send HuaGIS into the
     // local network; its own address on its own record, as the record is process-wide.
     let inward = WMS.replace("https://maps.example.com/wms?", "http://127.0.0.1:8080/wms?");
     let web = "https://maps-web-inward.example.com/wms";
@@ -30075,7 +30075,7 @@ fn an_arcgis_services_picture_markers_draw_their_images() {
     assert!(matches!(park.marker, Marker::Picture(p) if p.base64() == svg && rustgis_render::picture_marker_draws(p)), "{park:?}");
     assert_eq!((school.size, stop.marker), (12.0, Marker::Circle));
     let texts: Vec<_> = s.notices.iter().map(|n| n.text.as_str()).collect();
-    let said = "Places: the service's symbology came in, except: picture markers whose image isn't a PNG, JPEG or SVG RustGIS reads, drawn as circles";
+    let said = "Places: the service's symbology came in, except: picture markers whose image isn't a PNG, JPEG or SVG HuaGIS reads, drawn as circles";
     assert!(texts.contains(&said), "{texts:?}");
     assert_eq!(serde_json::to_value(&s.project).unwrap()["requires"], json!(["picture-markers", "svg-markers"]));
 }
@@ -56379,7 +56379,7 @@ fn a_map_series_pdf_georeferences_each_page_with_its_view() {
     assert_eq!(distinct.len(), gpts.len(), "no page has another's corners");
 }
 
-/// A PDF RustGIS wrote is added back as a raster (#2336): a GeoPDF where its map frame's corners
+/// A PDF HuaGIS wrote is added back as a raster (#2336): a GeoPDF where its map frame's corners
 /// put it, a map series page by page with the others named and the page kept when the project
 /// opens again, and a PDF without coordinates as a scan to georeference. `"as": "scan"` sets a
 /// GeoPDF's coordinates aside. (The tests read with `rustgis-data`'s `pdf` feature.)
@@ -63541,7 +63541,7 @@ fn a_zarr_series_says_its_notes_though_the_read_fails() {
     assert!(last.loss().is_none() && last.text == "just so", "{last:?}");
 }
 
-/// A point's series read off the window (opengeos/RustGIS#2282): `SeriesRun::run` gives what
+/// A point's series read off the window (huagis/HuaGIS#2282): `SeriesRun::run` gives what
 /// `zarr.series` answers a script, counts the steps read, and Cancel stops it between batches of
 /// requests. A batch already sent finishes, no batch after it is asked, and a cancelled read
 /// gives no series. 130 steps a chunk each: batches of 64, 64 and 2.
@@ -64126,7 +64126,7 @@ fn go_to_xy_reads_a_position_as_the_search_box_does() {
     assert!(e.contains("write a position as") && !e.contains("UTM"), "{e}");
 }
 
-/// `map.convertPosition` gives a place in every form RustGIS writes one (#1042), read as
+/// `map.convertPosition` gives a place in every form HuaGIS writes one (#1042), read as
 /// `map.goToXY` reads it, without moving the map: each form converts to the others, UPS in the
 /// polar areas, MGRS to fewer digits, what the reading assumed said, and on another body only
 /// degrees. Expected grids: GeographicLib's `GeoConvert` for New York (as above); PROJ 9 (WGS 84 /
@@ -66463,7 +66463,7 @@ fn saved_item_readers_refuse_future_format_requires_and_non_v4_nbformat() {
         let mut future = base.clone();
         future["format"] = json!(999);
         let err = s.run(cmd, &json!({"text": future.to_string()})).unwrap_err();
-        assert!(err.contains("newer RustGIS"), "{cmd} future format: {err}");
+        assert!(err.contains("newer HuaGIS"), "{cmd} future format: {err}");
 
         let mut req = base.clone();
         req["requires"] = json!(["future-feature-x"]);
@@ -66478,7 +66478,7 @@ fn saved_item_readers_refuse_future_format_requires_and_non_v4_nbformat() {
     };
     let future_dl = make_dlpk(&json!({"format": 999, "name": "M"}));
     let err = s.run("dl.import", &json!({"data": future_dl})).unwrap_err();
-    assert!(err.contains("newer RustGIS"), "dl.import future format: {err}");
+    assert!(err.contains("newer HuaGIS"), "dl.import future format: {err}");
     let req_dl = make_dlpk(&json!({"requires": ["future-dl-op"], "name": "M"}));
     let err = s.run("dl.import", &json!({"data": req_dl})).unwrap_err();
     assert!(err.contains("future-dl-op"), "dl.import unknown requires: {err}");

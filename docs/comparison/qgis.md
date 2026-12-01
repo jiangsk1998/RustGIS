@@ -99,12 +99,12 @@ The same World Atlas data, styled the same way, in each app.
   [Data formats](../user-guide/data-formats.md)), including a native, read-only 2D File
   Geodatabase reader; compressed tables, raster fields and sparse row layouts need GDAL.
   DWG, JPEG 2000 and NetCDF also need GDAL's programs. QGIS connects to
-  PostGIS, SpatiaLite, Oracle and SQL Server and edits in them directly; RustGIS reads
+  PostGIS, SpatiaLite, Oracle and SQL Server and edits in them directly; HuaGIS reads
   PostGIS, MySQL/MariaDB and SQL Server/Azure SQL tables live and DuckDB databases through
   DuckDB, on the desktop. There it also edits PostGIS tables (see Editing); MySQL/MariaDB
   and SQL Server/Azure SQL tables are read only.
 - **Coordinate systems.** QGIS uses full PROJ: every CRS, datum transformations and grids, and
-  layers kept in their own CRS. RustGIS uses terrio-crs, a pure-Rust port of PROJ with PROJ
+  layers kept in their own CRS. HuaGIS uses terrio-crs, a pure-Rust port of PROJ with PROJ
   9.9.0's EPSG catalog, on the desktop and in the browser. Feature layers and rasters stay in
   their own coordinate system and the map reprojects them as it draws; most tools work in a
   projected layer's own system. Datum grids are used when present and downloaded on request
@@ -117,7 +117,7 @@ The same World Atlas data, styled the same way, in each app.
   loaded for editing writes its edits back to its source table with Edit › Save to
   GeoPackage or Save to PostGIS, with row-conflict checks; saving the project doesn't.
   Edits not yet written back, and edits to any other layer, stay in the project until exported.
-- **Processing.** RustGIS has built-in spatial joins, geodesic buffers, A5 grids, IDW,
+- **Processing.** HuaGIS has built-in spatial joins, geodesic buffers, A5 grids, IDW,
   ordinary kriging and shortest paths on line networks, plus the optional
   1,000+ GeoLibre/Whitebox suite. QGIS combines its native algorithms with GDAL, GRASS
   and SAGA providers and has more complete built-in overlays, network datasets and

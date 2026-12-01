@@ -213,8 +213,8 @@ s.redo()
 ```
 
 A notice that says a command lost data, and has a [loss code](user-guide/loss-codes.md), is also raised
-as a Python warning: `rustgis.DroppedWarning`, `ChangedWarning`, `ApproximatedWarning` or
-`AssumedWarning`, all subclasses of `rustgis.DataLossWarning`. The warning's `code` (such as
+as a Python warning: `huagis.DroppedWarning`, `ChangedWarning`, `ApproximatedWarning` or
+`AssumedWarning`, all subclasses of `huagis.DataLossWarning`. The warning's `code` (such as
 `"dropped.ring"`) and `kind` say which, `url` is the code's entry in the guide, and its message is the notice's text with the code. The
 notice stays in `s.notices()`. Python's warning filters decide what happens, so a script can turn
 losses into errors and allow the ones it expects:
@@ -222,8 +222,8 @@ losses into errors and allow the ones it expects:
 ```python
 import warnings
 
-warnings.filterwarnings("error", category=rustgis.DataLossWarning)
-warnings.filterwarnings("ignore", category=rustgis.DroppedWarning, message=r".*\[dropped\.ring\]")
+warnings.filterwarnings("error", category=huagis.DataLossWarning)
+warnings.filterwarnings("ignore", category=huagis.DroppedWarning, message=r".*\[dropped\.ring\]")
 s.add_data("storms.rss")                            # raises on any other loss
 ```
 

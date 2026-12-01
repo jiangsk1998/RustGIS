@@ -216,7 +216,7 @@ impl EditTable {
     ///
     /// `held` is the system the edits' geometry is in, which the rows returned are given in too:
     /// the table's own ([`Self::coord_crs`]); longitude/latitude, as a layer a project saved
-    /// before RustGIS kept a table's own coordinates holds it; or another, converted straight to
+    /// before HuaGIS kept a table's own coordinates holds it; or another, converted straight to
     /// and from the table's. A geometry is written only when it differs from the stored one in
     /// `held`, so an attribute edit leaves it as stored.
     pub fn save(
@@ -609,7 +609,7 @@ impl EditTable {
 
     // Outer None is unreadable (or, in another system, can't be converted); inner None is a valid
     // NULL or empty geometry. As the table holds it, in longitude/latitude (for a layer a project
-    // saved before RustGIS kept a table's own coordinates), or in another system.
+    // saved before HuaGIS kept a table's own coordinates), or in another system.
     fn geometry(&self, v: ValueRef<'_>, how: &Held) -> Option<Option<Geometry>> {
         match v {
             ValueRef::Null => Some(None),

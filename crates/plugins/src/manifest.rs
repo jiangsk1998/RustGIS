@@ -203,13 +203,13 @@ pub struct CommandDecl {
     /// that takes longer, such as downloading a dataset.
     #[serde(default)]
     pub timeout: Option<u64>,
-    /// The sign-in the command's data needs, which RustGIS keeps for the user: its button shows a
+    /// The sign-in the command's data needs, which HuaGIS keeps for the user: its button shows a
     /// key, green while that sign-in is kept and red while it is missing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub login: Option<Login>,
 }
 
-/// A sign-in RustGIS keeps for the user, which a plugin command can need (`commands[].login`).
+/// A sign-in HuaGIS keeps for the user, which a plugin command can need (`commands[].login`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Login {
@@ -252,7 +252,7 @@ pub struct ParamDecl {
     #[serde(default)]
     pub help: String,
     /// For a `choice` in a command's dialog (`commands[].form`): drawn as a row of tabs, each of
-    /// which runs the command when clicked, instead of a drop-down and **Run**. Older RustGIS
+    /// which runs the command when clicked, instead of a drop-down and **Run**. Older HuaGIS
     /// versions ignore it and show the drop-down.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub tabs: bool,

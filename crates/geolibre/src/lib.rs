@@ -155,7 +155,7 @@ const CALCULATOR: &str = "raster_calculator";
 /// How the Raster Calculator's inputs meet its expression, added to the `inputs` field's help.
 const CALCULATOR_INPUTS_HELP: &str = "Each name quoted in the expression is the name of one of these layers (or a file's path, file name or name without extension), and is read from that input whatever the order here. With only files listed and no quoted name matching any of them, the k-th quoted name is the k-th file.";
 
-/// `p` is the [`OUTPUT`] field RustGIS adds, not one of the manifest's parameters.
+/// `p` is the [`OUTPUT`] field HuaGIS adds, not one of the manifest's parameters.
 pub fn is_output_name(p: &ParamSpec) -> bool {
     p.name == OUTPUT && p.label == OUTPUT_LABEL && p.kind == ParamKind::Text
 }
@@ -569,7 +569,7 @@ fn quoted_names(expression: &str) -> Vec<&str> {
 
 /// The Raster Calculator's `list` of inputs in the order its `expression` first quotes them,
 /// and a notice when they keep their order instead. The runner binds the k-th quoted name to the
-/// k-th input whatever that input is called, and RustGIS stages a layer under a file name of its
+/// k-th input whatever that input is called, and HuaGIS stages a layer under a file name of its
 /// own, so without this a layer's name in the expression reads another layer's cells, silently.
 /// A quoted name matches an input by layer name, or, for a file, by its path, file name or name
 /// without extension; ASCII case aside, as layers are found by name, with an exact match first.
@@ -895,7 +895,7 @@ fn json_not_tiff(bytes: &[u8]) -> Option<&[u8]> {
 
 /// A JSON object (after white space; [`json_not_tiff`] has left out a byte-order mark) whose own
 /// `type` ([`own_type`]) is one of GeoJSON's (a feature collection, a feature or a geometry),
-/// TopoJSON's or CityJSON's, which RustGIS reads as layers. Whether the document parses doesn't
+/// TopoJSON's or CityJSON's, which HuaGIS reads as layers. Whether the document parses doesn't
 /// matter: GeoJSON cut short while it was written is read, so the reader's error is shown rather
 /// than its text. Anything else is a report: a list, plain text, or an object with no `type`, with
 /// a `type` that isn't text, or with another one.

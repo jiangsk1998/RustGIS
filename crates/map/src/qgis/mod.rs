@@ -754,7 +754,7 @@ pub fn read_project(text: &str, dir: &str, images: &mut ReadImage, report: &mut 
     Ok(project)
 }
 
-/// A layer's filter as a RustGIS definition query, when it reads as one. `what` says where it
+/// A layer's filter as a HuaGIS definition query, when it reads as one. `what` says where it
 /// came from in the notes ("subset string", or a virtual layer's query).
 fn definition_query(source: &Source, name: &str, what: &str, report: &mut Report) -> Option<String> {
     let Source::File { subset: Some(q), .. } = source else { return None };
@@ -785,7 +785,7 @@ fn dialect(path: &str, provider: &str) -> expr::Dialect {
 }
 
 /// Notes, once for `layer`, where `filters` (each read under its dialect) match otherwise in
-/// RustGIS than in QGIS. `what` names them: "its filter (subset string)", "its rules".
+/// HuaGIS than in QGIS. `what` names them: "its filter (subset string)", "its rules".
 fn note_matching(layer: &str, what: &str, filters: &[(&str, expr::Dialect)], report: &mut Report) {
     if filters.iter().any(|(f, d)| expr::case_differs(f, *d)) {
         report.approximated(layer, format!("{what}, matching text ignoring letter case where QGIS tells case apart"));
@@ -793,7 +793,7 @@ fn note_matching(layer: &str, what: &str, filters: &[(&str, expr::Dialect)], rep
     if filters.iter().any(|(f, _)| expr::null_in_not_in(f)) {
         report.approximated(
             layer,
-            format!("{what}, whose NOT IN list holds NULL: RustGIS skips the NULL, so it matches the features QGIS takes as unknown"),
+            format!("{what}, whose NOT IN list holds NULL: HuaGIS skips the NULL, so it matches the features QGIS takes as unknown"),
         );
     }
 }
@@ -812,7 +812,7 @@ fn resolve_virtual_layers(layers: &mut [ProjectLayer], report: &mut Report) {
             let Some(Source::Virtual { from: Some(from), filter, .. }) = layers.get(i).map(|l| &l.source) else { continue };
             let max = rustgis_data::query::MAX_LEN;
             // The layer it selects from, as it reads (its file, with its own filter), copied
-            // without a filter longer than any RustGIS reads (`true`: one was left behind).
+            // without a filter longer than any HuaGIS reads (`true`: one was left behind).
             let base = match from {
                 source::VirtualFrom::Source(s) => Some(&**s),
                 source::VirtualFrom::Layer(id) => layers.iter().find(|l| &l.id == id).map(|l| &l.source),
@@ -926,7 +926,7 @@ fn resolve_virtual_layers(layers: &mut [ProjectLayer], report: &mut Report) {
         }
     }
     // Still on another layer after that: the virtual layers select from each other in a ring, or
-    // go deeper than RustGIS follows (the base at the end of a deep chain is a file's layer by
+    // go deeper than HuaGIS follows (the base at the end of a deep chain is a file's layer by
     // now, unresolved only because the passes ran out).
     // Followed link by link: to a file's layer (the passes ran out) or round to a layer already
     // passed (a ring); at most one link past those followed, a longer chain being too deep
@@ -958,7 +958,7 @@ fn resolve_virtual_layers(layers: &mut [ProjectLayer], report: &mut Report) {
     for (l, ring) in layers.iter_mut().zip(rings) {
         if let (true, Source::Virtual { from, filter, .. }) = (ring, &mut l.source) {
             *from = Some(source::VirtualFrom::Missing(format!(
-                "the virtual layers it selects from select from each other, or go deeper than the {MAX_VIRTUAL_CHAIN} RustGIS follows"
+                "the virtual layers it selects from select from each other, or go deeper than the {MAX_VIRTUAL_CHAIN} HuaGIS follows"
             )));
             *filter = None;
         }

@@ -63,7 +63,7 @@ pub struct SdeConnection {
 
 impl SdeConnection {
     /// The version the file names when it isn't Default (`sde.DEFAULT`, `dbo.DEFAULT`, or
-    /// `DEFAULT` under any owner): RustGIS reads Default, so the caller says so by this name.
+    /// `DEFAULT` under any owner): HuaGIS reads Default, so the caller says so by this name.
     pub fn named_version(&self) -> Option<&str> {
         let version = self.version.as_deref().map(str::trim).filter(|v| !v.is_empty())?;
         let name = version.rsplit_once('.').map_or(version, |(_, name)| name);

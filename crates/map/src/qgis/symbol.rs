@@ -1,5 +1,5 @@
-//! QGIS symbols (`<symbol type="fill|line|marker">`) as a RustGIS [`Symbol`], and a line's
-//! symbol layers as stacked [`LineStroke`]s. A symbol layer RustGIS has no match for is drawn
+//! QGIS symbols (`<symbol type="fill|line|marker">`) as a HuaGIS [`Symbol`], and a line's
+//! symbol layers as stacked [`LineStroke`]s. A symbol layer HuaGIS has no match for is drawn
 //! as near as it can (a pattern fill as a tint of its colour, a marker whose image can't be used as
 //! a circle in its colour) or left out, and noted.
 
@@ -722,7 +722,7 @@ fn placements(p: &[(String, String)], layer: &str, report: &mut Report) -> Place
 }
 
 /// A marker line's marker layer `l` (its settings `p`) as a stroke of markers at `base`'s
-/// places, or `None` for one RustGIS has no match for (noted).
+/// places, or `None` for one HuaGIS has no match for (noted).
 fn marker_mark(
     l: Node,
     p: &[(String, String)],
@@ -950,20 +950,20 @@ pub(super) fn read_images(root: Node, dir: &str, read: &mut ReadImage, report: &
         let source = if file.starts_with("base64:") {
             Ok(None)
         } else if file.get(..11).is_some_and(|p| p.eq_ignore_ascii_case("attachment:")) {
-            Err("whose image is kept inside the .qgz project, which RustGIS doesn't read it from")
+            Err("whose image is kept inside the .qgz project, which HuaGIS doesn't read it from")
         } else if path.contains("://") && (!address || file.trim_start_matches("file:").trim_start_matches('/').contains("://")) {
-            Err("whose image is at a web address, which RustGIS doesn't fetch")
+            Err("whose image is at a web address, which HuaGIS doesn't fetch")
         } else if share {
             // Looking a share up can sign in to the host the file names, which a style or
             // project chose (as an archive on one isn't opened either).
-            Err("whose image is on a network share, which RustGIS doesn't open")
+            Err("whose image is on a network share, which HuaGIS doesn't open")
         } else if let Some(why) = super::source::share_refusal(&path, dir) {
             // Only a project's own folder on a share is read, not the rest of the share.
             Err(why)
         } else if address && !rooted(&path) && path.contains("://") {
             // `%3A%2F%2F` in a name is a name, but `absolute` would leave one from the project's folder to
             // the working folder.
-            Err("whose image is a relative file name with `://` in it, which RustGIS doesn't read")
+            Err("whose image is a relative file name with `://` in it, which HuaGIS doesn't read")
         } else if super::is_drive_relative(&path) {
             Err("whose image file is relative to a drive's working folder, which no project folder tells")
         } else if super::is_relative(&path) && dir.is_empty() {
@@ -1000,7 +1000,7 @@ pub(super) fn read_images(root: Node, dir: &str, read: &mut ReadImage, report: &
             // Past what a run keeps, it isn't (`Picture::new` gives the default then).
             let picture = Picture::new(&b64);
             if picture.is_default() || !(aspect.is_finite() && aspect > 0.0) {
-                return Err("past the images RustGIS keeps".to_string());
+                return Err("past the images HuaGIS keeps".to_string());
             }
             bytes += b64.len();
             Ok(MarkerImage { picture, aspect })
@@ -1093,7 +1093,7 @@ fn marker_image(l: Node, p: &[(String, String)], layer: &str, report: &mut Repor
     let why = match read {
         // QGIS's image path as a field or an expression (`name`) has nothing in its setting to read.
         _ if file.is_empty() && name_from_expression(l) => {
-            "whose image comes from a field or an expression, which RustGIS doesn't evaluate".to_string()
+            "whose image comes from a field or an expression, which HuaGIS doesn't evaluate".to_string()
         }
         _ if file.is_empty() => "with no image".to_string(),
         Some(Ok(image)) => {
@@ -1113,10 +1113,10 @@ fn marker_image(l: Node, p: &[(String, String)], layer: &str, report: &mut Repor
             }
             return Some(image);
         }
-        // QGIS names its own library's SVGs relative to that library, which RustGIS doesn't bring; a
+        // QGIS names its own library's SVGs relative to that library, which HuaGIS doesn't bring; a
         // file missing beside the project or style looks the same, so the note covers both.
         Some(Err(why)) if svg && why == super::IMAGE_UNOPENED && !file.starts_with("file:") && super::is_relative(file) => {
-            "whose file isn't beside the project or style (or is one of QGIS's own SVG library, which RustGIS doesn't include)".to_string()
+            "whose file isn't beside the project or style (or is one of QGIS's own SVG library, which HuaGIS doesn't include)".to_string()
         }
         Some(Err(why)) => why.clone(),
         None => "past the images an import reads".to_string(),

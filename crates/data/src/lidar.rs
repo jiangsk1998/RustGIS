@@ -233,7 +233,7 @@ fn point(h: &Header, rec: &[u8]) -> Option<Point> {
 }
 
 /// Reads a LAS or LAZ file, its points kept as the file holds them, held in the coordinate system
-/// it says (or `crs` gives) when RustGIS converts it ([`Dataset::held_in`]). Points with no place
+/// it says (or `crs` gives) when HuaGIS converts it ([`Dataset::held_in`]). Points with no place
 /// in longitude/latitude are kept too, and said. Refuses files over [`MAX_POINTS`] or missing
 /// records; points with a coordinate that isn't a number are counted skips.
 pub fn read<R: Read + Seek + Send + Sync>(r: R, name: &str, crs: Option<Crs>) -> Result<(Dataset, ReadReport)> {
@@ -414,7 +414,7 @@ fn read_points<R: Read + Seek + Send + Sync>(mut r: R, name: &str, crs: Option<C
     // colours never pass 255 (over every point read) is taken as 8-bit. A 16-bit file that dark
     // throughout can't be told apart, and shows dark either way.
     let wide = brightest > 255;
-    // Kept as the file holds them, held in its system when RustGIS converts it (#2032 C2f-4b).
+    // Kept as the file holds them, held in its system when HuaGIS converts it (#2032 C2f-4b).
     // Each point is converted once to be checked: one with no place in longitude/latitude is
     // kept too and counted, and a sample keeps the places for its reads to test.
     let (mut not_numbers, mut unplaced, mut beyond) = (0usize, 0usize, 0usize);

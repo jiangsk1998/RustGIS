@@ -1,7 +1,7 @@
 //! The read routes for one file agree: the same layers and rows, and the same loss codes, on
 //! every route.
 //!
-//! A format can reach RustGIS several ways: by path (`layer.addData`), linked in place
+//! A format can reach HuaGIS several ways: by path (`layer.addData`), linked in place
 //! (`"stream": true`, then Load All), as bytes (`layer.addDataBytes`, the browser), as text
 //! (`layer.addDataText`), as a finished download (`layer.addDownload`) and inside a zip. Each
 //! file of the reading-loss corpus (`never_silent_reading.rs`), clean and lossy, is read every
@@ -72,7 +72,7 @@ fn read(dir: &std::path::Path, route: Route, file: &str, content: &[u8], beside:
     std::fs::create_dir_all(dir).unwrap_or_else(|e| unprepared(file, route, &e));
     let path = dir.join(file);
     if file.ends_with(".gdb") {
-        // The corpus stores a FileGDB folder zipped; RustGIS opens the folder.
+        // The corpus stores a FileGDB folder zipped; HuaGIS opens the folder.
         std::fs::create_dir_all(&path).unwrap_or_else(|e| unprepared(file, route, &e));
         for (name, bytes) in rustgis_engine::data::zip::read(content).unwrap_or_else(|e| unprepared(file, route, &e)) {
             std::fs::write(path.join(name), bytes).unwrap_or_else(|e| unprepared(file, route, &e));

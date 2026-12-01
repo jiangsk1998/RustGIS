@@ -48,7 +48,7 @@ pub fn geojson(ds: &Dataset, path: &Path, synced: &Synced) -> Result<Published> 
     // longitude/latitude), so what the kept member says stays true.
     let declared = as_read.coord_crs();
     if ds.coord_crs() != declared {
-        // A layer of a project saved before RustGIS kept a file's own coordinates holds them in
+        // A layer of a project saved before HuaGIS kept a file's own coordinates holds them in
         // longitude/latitude.
         return Err(refused(
             path,

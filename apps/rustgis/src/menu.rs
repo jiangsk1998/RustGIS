@@ -145,7 +145,7 @@ const MENUS: &[(&str, &[Entry])] = &[
             Item("Keyboard Shortcuts", Command("ui.shortcuts", ""), None),
             Separator,
             Item("Report a Problem", Command("ui.reportProblem", ""), None),
-            Item("Report an Issue", Command("ui.learn", r#"{"url":"https://github.com/opengeos/RustGIS/issues/new/choose"}"#), None),
+            Item("Report an Issue", Command("ui.learn", r#"{"url":"https://github.com/huagis/HuaGIS/issues/new/choose"}"#), None),
         ],
     ),
 ];

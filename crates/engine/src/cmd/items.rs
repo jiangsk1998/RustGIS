@@ -124,7 +124,7 @@ pub fn commands() -> Vec<C> {
         C::new("style.add", "Add Style", "Style › Styles", |s, p| {
             let text = read_text(p)?;
             crate::project::check_format(&text, "style file")?;
-            let items: Vec<StyleItem> = serde_json::from_str(&text).map_err(|e| format!("not a RustGIS style file: {e}"))?;
+            let items: Vec<StyleItem> = serde_json::from_str(&text).map_err(|e| format!("not a HuaGIS style file: {e}"))?;
             for notice in crate::project::picture_notices([], items.iter().map(|i| (i.name.as_str(), &i.renderer))) {
                 s.notify_text(notice, false);
             }
@@ -423,9 +423,9 @@ pub fn commands() -> Vec<C> {
             let text = read_text(p)?;
             // A newer format, or a capability this release doesn't know, is refused by name rather
             // than read without what it adds (#2818); before the steps are read, so a newer file is
-            // told to update RustGIS. A file without a header is a legacy task.
+            // told to update HuaGIS. A file without a header is a legacy task.
             crate::project::check_format(&text, "task")?;
-            let t: Task = serde_json::from_str(&text).map_err(|e| format!("not a RustGIS task: {e}"))?;
+            let t: Task = serde_json::from_str(&text).map_err(|e| format!("not a HuaGIS task: {e}"))?;
             // A task from a file is someone else's: it may not read or write files, or run scripts.
             if let Some((i, st)) = t.steps.iter().enumerate().find(|(_, st)| touches_files(s, &st.command, &st.params)) {
                 return Err(format!("step {} ({}) reads or writes files, uses the network or runs other software or reserved actions, which imported tasks can't do", i + 1, st.command));
@@ -443,7 +443,7 @@ pub fn commands() -> Vec<C> {
 }
 
 /// A task's file: the task, with `requires` listing what its steps need when they need anything
-/// (as a model's file does). A RustGIS that checks `requires` (#2867 on) refuses what it would run
+/// (as a model's file does). A HuaGIS that checks `requires` (#2867 on) refuses what it would run
 /// without; one that doesn't ignores the key, as it does for any task file today (#2818).
 fn task_json(t: &Task, out: Output<'_>) -> Result<Vec<u8>, String> {
     // A struct, not a `serde_json::Value`, which would sort the task's keys.
@@ -993,7 +993,7 @@ fn package_map(
     let (bytes, report) = crate::durable::output_owned(m, |m| crate::project::map_file_within(m, out))?;
     crate::durable::notify(s, &report);
     let kind = if mobile { "mobile map package" } else { "map package" };
-    let readme = format!("{} — a RustGIS {kind}.\nAdd it to a project with Data › Import.\n", name);
+    let readme = format!("{} — a HuaGIS {kind}.\nAdd it to a project with Data › Import.\n", name);
     let mut parts = out.parts();
     parts.push(format!("{}.rgismap", safe(&name)), bytes)?;
     parts.push("README.txt".into(), readme.into_bytes())?;
@@ -1698,7 +1698,7 @@ fn obj_text(s: &mut Session, p: &Value, out: Output<'_>) -> Result<(Vec<u8>, Vec
 
 /// `mesh` as the OBJ object `name`, written to `w` a line at a time.
 fn write_obj(w: &mut dyn std::io::Write, name: &str, mesh: &Mesh) -> std::io::Result<()> {
-    write!(w, "# {name} exported by RustGIS\no {name}\n")?;
+    write!(w, "# {name} exported by HuaGIS\no {name}\n")?;
     let ids = |v: &[usize]| v.iter().map(|i| (i + 1).to_string()).collect::<Vec<_>>().join(" ");
     for item in &mesh.items {
         match item {
@@ -1818,7 +1818,7 @@ fn mesh_stl(mesh: &Mesh, max_triangles: usize, out: Output<'_>) -> Result<(Vec<u
     }
     let at = |n: usize| verts.get(n).copied();
     // Each triangle is written as it comes (50 bytes), and the count filled in at the end.
-    let mut file = b"RustGIS binary STL, metres, Z up".to_vec();
+    let mut file = b"HuaGIS binary STL, metres, Z up".to_vec();
     file.resize(84, 0);
     let mut count = 0usize;
     let mut degenerate = 0;
@@ -2140,7 +2140,7 @@ pub(crate) fn inline_text(p: &Value) -> Result<Option<Cow<'_, str>>, String> {
         if bytes.starts_with(b"PK") {
             return package_text(&bytes).map(|t| Some(t.into()));
         }
-        return String::from_utf8(bytes).map(|t| Some(t.into())).map_err(|_| "not a RustGIS file".to_string());
+        return String::from_utf8(bytes).map(|t| Some(t.into())).map_err(|_| "not a HuaGIS file".to_string());
     }
     match ps(p, "text") {
         Some(t) if t.len() as u64 <= max_file() => Ok(Some(t.into())),

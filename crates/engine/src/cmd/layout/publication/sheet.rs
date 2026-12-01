@@ -57,7 +57,7 @@ pub const PUBLICATION_STYLES: &[(&str, &str)] = &[
 
 /// The credit line `layout.publication` writes when `"author"` isn't given (`{date}` is filled
 /// with today's date when the layout is drawn).
-pub const PUBLICATION_DEFAULT_CREDIT: &str = "Made with RustGIS · {date}";
+pub const PUBLICATION_DEFAULT_CREDIT: &str = "Made with HuaGIS · {date}";
 
 /// The headings of a publication's sources and cartographic reference when `"headings"` doesn't
 /// give them.

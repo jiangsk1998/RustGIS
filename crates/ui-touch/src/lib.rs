@@ -1886,7 +1886,7 @@ fn more(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens) {
         if copies::folder().is_some_and(|f| f.is_dir()) {
             copies_row(app, ui, t, &ctx);
         }
-        // The whole of RustGIS is still there, for a tablet or a job the touch interface has no
+        // The whole of HuaGIS is still there, for a tablet or a job the touch interface has no
         // button for yet. View › Touch Interface (`ui.touchInterface`) brings this one back.
         if row(ui, t, "pane", tl!("Use the Desktop Interface")) {
             set_sheet(ui.ctx(), Sheet::None);

@@ -687,7 +687,7 @@ impl RoomMade {
     }
 }
 
-/// What a bug RustGIS caught while doing `what` says ([`rustgis_data::incident::message`]), with its
+/// What a bug HuaGIS caught while doing `what` says ([`rustgis_data::incident::message`]), with its
 /// incident's reference: the panic `payload` is told apart from a refusal, and its details kept.
 pub(crate) fn bug(what: &str, payload: &(dyn std::any::Any + Send)) -> String {
     rustgis_data::incident::bug(what, payload)
@@ -2422,13 +2422,13 @@ impl Session {
                 stamp: self.history_stamp(),
             })),
             Err(undo_memory::NoRoom { free: Some(free), .. }) => Err(format!(
-                "{label}: not enough memory to edit {name}: the edit copies its rows (about {}), and the computer has only about {} free now, with about {} kept for drawing and the window, as other programs (and memory RustGIS freed but keeps for reuse) use the rest. Close other programs, or remove layers or tables you no longer need, then try again.",
+                "{label}: not enough memory to edit {name}: the edit copies its rows (about {}), and the computer has only about {} free now, with about {} kept for drawing and the window, as other programs (and memory HuaGIS freed but keeps for reuse) use the rest. Close other programs, or remove layers or tables you no longer need, then try again.",
                 undo_memory::size_said(copy),
                 undo_memory::size_said(free),
                 undo_memory::size_said(self.undo_memory.memory.map_or(0, rustgis_data::memory::margin)),
             )),
             Err(undo_memory::NoRoom { held, usable, free: None }) => Err(format!(
-                "{label}: not enough memory to edit {name}: the edit copies its rows (about {}), and the open layers and tables already hold about {} of the {} RustGIS plans to use on this computer. Remove layers or tables you no longer need, then try again.",
+                "{label}: not enough memory to edit {name}: the edit copies its rows (about {}), and the open layers and tables already hold about {} of the {} HuaGIS plans to use on this computer. Remove layers or tables you no longer need, then try again.",
                 undo_memory::size_said(copy),
                 undo_memory::size_said(held),
                 undo_memory::size_said(usable),
@@ -2618,7 +2618,7 @@ impl Session {
         let file_outputs: Vec<_> = self.file_outputs.iter().map(|file| file.id).collect();
         let said = self.notices_given;
         let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(self))).unwrap_or_else(|payload| {
-            // A bug in RustGIS: said as one, with a reference to its details in Messages.
+            // A bug in HuaGIS: said as one, with a reference to its details in Messages.
             let incident = rustgis_data::incident::caught(payload.as_ref());
             Err(rustgis_data::incident::message(label, mutates, &incident.id))
         });
@@ -3421,7 +3421,7 @@ impl Session {
                 // Said here: not again by the next ask while they are under way.
                 self.sync_grid_turns();
                 self.grid_downloads_said.extend(coming.iter().cloned());
-                format!(". RustGIS is downloading {}", names_said(&coming))
+                format!(". HuaGIS is downloading {}", names_said(&coming))
             } else if crate::grids::enabled()
                 && found.iter().all(|(d, _)| behind.iter().any(|(b, _)| b == d) || pairs.iter().any(|(p, _)| p == d))
             {
@@ -3571,7 +3571,7 @@ impl Session {
     }
 
     /// Says once that the table of web addresses held to the internet is full
-    /// ([`render::rustgis_tiles::cache::take_public_only_full`]): from then on, until RustGIS
+    /// ([`render::rustgis_tiles::cache::take_public_only_full`]): from then on, until HuaGIS
     /// restarts, an address it has no record of is read only from the internet, so the user's own
     /// on this computer or the local network is refused.
     fn say_public_only_full(&mut self) {
@@ -3583,7 +3583,7 @@ impl Session {
         }
         if render::rustgis_tiles::cache::take_public_only_full() {
             self.warn(
-                "web addresses: RustGIS has recorded as many addresses that may reach only the internet as it can hold, so until it restarts an address it hasn't seen before is read only from the internet, not this computer or the local network",
+                "web addresses: HuaGIS has recorded as many addresses that may reach only the internet as it can hold, so until it restarts an address it hasn't seen before is read only from the internet, not this computer or the local network",
             );
         }
     }

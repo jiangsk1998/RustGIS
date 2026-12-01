@@ -109,7 +109,7 @@ tables or system programs are needed for the supported decoders above.
   list the available legacy decoders and lossy decoding API.
 
 `crates/data/tests/integration/shapefile_encoding.rs` specifies fixed bytes and Unicode expectations
-independently of RustGIS's mapping. Its matrix covers every marker above, names and values,
+independently of HuaGIS's mapping. Its matrix covers every marker above, names and values,
 ZIP and loose-file imports, a genuinely sampled streamed read, a complete read, and ordered
 chunk traversal. It also checks `.cpg` precedence, fallback diagnostics, the notices for text
 that isn't valid UTF-8, and malformed multibyte text (counted and said, in names and values, with the

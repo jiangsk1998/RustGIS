@@ -656,7 +656,7 @@ pub(crate) fn read_with_members(file_name: &str, bytes: &[u8], application_membe
                     continue;
                 }
                 let s = g.attribute("srsName").or_else(|| g.descendants().find_map(|d| d.attribute("srsName")));
-                // A system RustGIS doesn't know is said only for a geometry read in it.
+                // A system HuaGIS doesn't know is said only for a geometry read in it.
                 let mut unknown = None;
                 if let Some(s) = s {
                     match srs(s) {
@@ -779,8 +779,8 @@ pub(crate) fn read_with_members(file_name: &str, bytes: &[u8], application_membe
         let (mut outside, mut null_text) = (false, Vec::new());
         // Features with a place the file's system can't give in longitude/latitude, kept missing.
         let (mut unplaced, mut beyond) = (0usize, 0usize);
-        // Held as the file holds its coordinates, in its own system (in the axis order RustGIS
-        // gives every system's), when RustGIS converts it.
+        // Held as the file holds its coordinates, in its own system (in the axis order HuaGIS
+        // gives every system's), when HuaGIS converts it.
         if let Some((Some(_), _)) = &transform
             && let Some((c, _)) = file_srs
         {
@@ -1722,7 +1722,7 @@ mod tests {
         assert_eq!(note.loss, Some(crate::loss::LossCode::DroppedGeometry));
     }
 
-    /// A system RustGIS doesn't know is said, as assumed, only for a geometry read in it: one that
+    /// A system HuaGIS doesn't know is said, as assumed, only for a geometry read in it: one that
     /// names it and can't be read places nothing there.
     #[test]
     fn an_unknown_system_is_said_only_for_a_geometry_read_in_it() {

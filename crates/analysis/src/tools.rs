@@ -1729,7 +1729,7 @@ fn geo_union_all<'a>(polys: impl IntoIterator<Item = &'a geo::Polygon<f64>>) -> 
 /// it goes around counterclockwise. An exterior that encloses nothing is taken without its holes.
 /// A group uses Geo's union if any coordinate is outside the finite range ±2^500 (about
 /// ±3.27e150). The i_overlay 9 stopgap uses its serial build on desktop and in the browser. Its
-/// optional parallel build would require integrating the sort and split workers with RustGIS's
+/// optional parallel build would require integrating the sort and split workers with HuaGIS's
 /// thread setting. The union is one step with no Cancel check inside it.
 fn dissolve_union<'a, P>(polys: P) -> MultiPolygon<f64>
 where
@@ -1826,7 +1826,7 @@ const BUFFER_STORAGE_ERROR: &str = "Buffer output or distance selectors exceed t
 /// Buffer's retained-storage budget on this computer: on the desktop a quarter of its memory, from
 /// [`MAX_BUFFER_BYTES`] (a phone: [`BROWSER_BUFFER_BYTES`]) up to [`BUFFER_BYTES_CEILING`]
 /// (#1291 step 2); fixed in the browser.
-/// Less once RustGIS holds more than half the memory, never below the floor ([`rustgis_data::memory::planned`], #2431).
+/// Less once HuaGIS holds more than half the memory, never below the floor ([`rustgis_data::memory::planned`], #2431).
 pub fn max_buffer_bytes() -> usize {
     let floor = if rustgis_data::memory::on_phone() { BROWSER_BUFFER_BYTES } else { MAX_BUFFER_BYTES };
     rustgis_data::memory::planned(floor, BUFFER_BYTES_CEILING, 1)

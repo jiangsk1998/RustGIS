@@ -1,5 +1,5 @@
 //! Datum grids downloaded when the user turns that on (#2032 A4): a read on a thread of its own
-//! waits for the grids its system needs, keeps them in RustGIS's grid folder, and transforms with
+//! waits for the grids its system needs, keeps them in HuaGIS's grid folder, and transforms with
 //! them, as PROJ does with them; what was downloaded is said. Its own test binary: grids are
 //! process-wide, and the other tests' reference values are those without grids. No network: the
 //! "server" hands out the PROJ-data grids in `rustgis-data`'s test data.
@@ -219,7 +219,7 @@ fn a_read_waits_for_the_grids_its_system_needs() {
     rustgis_engine::cmd::layer::add_dataset(&mut fresh, ds);
     fresh.notice_landed_rasters();
     assert!(
-        fresh.notices.iter().any(|n| n.text.contains("RustGIS is downloading") && n.text.contains("us_noaa_WO.tif")),
+        fresh.notices.iter().any(|n| n.text.contains("HuaGIS is downloading") && n.text.contains("us_noaa_WO.tif")),
         "{:?}",
         fresh.notices.iter().map(|n| &n.text).collect::<Vec<_>>()
     );

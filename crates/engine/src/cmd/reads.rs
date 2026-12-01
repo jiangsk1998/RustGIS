@@ -158,7 +158,7 @@ impl ReadAhead {
     }
 
     /// [`Self::run`], called on the read's own thread (which the front end starts; never the
-    /// window's): a file whose coordinate system needs a datum grid RustGIS doesn't have first
+    /// window's): a file whose coordinate system needs a datum grid HuaGIS doesn't have first
     /// waits for it, when its user downloads them ([`crate::grids`]), so its features land where
     /// the grid puts them.
     pub fn run_waiting_for_grids(self, control: &std::sync::Arc<rustgis_analysis::control::Control>) -> Result<Read, String> {

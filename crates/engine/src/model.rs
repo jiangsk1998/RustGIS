@@ -886,7 +886,7 @@ struct ImportItem<T> {
 }
 
 /// What a file that is no model or web tool is refused with.
-pub(crate) const NOT_A_MODEL: &str = "not a RustGIS model or web tool (no graph or steps)";
+pub(crate) const NOT_A_MODEL: &str = "not a HuaGIS model or web tool (no graph or steps)";
 
 /// Check declared versions, required capabilities (`requires`, as a project's; see
 /// [`crate::project::CAPABILITIES`]) and model contents before import can discard data. Missing
@@ -910,7 +910,7 @@ pub(crate) fn check_file(v: &Value) -> Result<(), String> {
     crate::project::check_requires(v.get("requires"), "model or web tool", "import")?;
     if graph.is_none() && v.get("steps").is_none() {
         // Identified as one by its schema or format above, but holding neither.
-        return Err("a RustGIS model or web tool with neither graph nor steps".into());
+        return Err("a HuaGIS model or web tool with neither graph nor steps".into());
     }
     if graph.is_some() && v.get("steps").is_some() {
         return Err("a model file cannot contain both a graph and steps. Choose one representation before importing it.".into());

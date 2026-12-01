@@ -991,7 +991,7 @@ pub const OTHER_VALUES: &str = "<all other values>";
 
 /// A Graduated Colors `min` for a first class that takes every value up to its bound, when the
 /// field's range is unknown (see [`Renderer::graduated_manual_open`]). It is an ordinary number,
-/// so saved files keep their form. An older RustGIS draws the classes the same, but its legend
+/// so saved files keep their form. An older HuaGIS draws the classes the same, but its legend
 /// shows the number in full.
 pub const OPEN_BELOW: f64 = f64::MIN;
 

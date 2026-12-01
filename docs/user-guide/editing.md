@@ -249,7 +249,7 @@ and Command Search. Add a GeoTIFF and a polygon feature layer first, then choose
 and **Target layer** in the pane, enable editing, and choose Circle or Rotated Box.
 The ordinary tools remain available under Edit and share these settings.
 
-Selecting an image defaults the **New shape grid** to **Original image pixels**. RustGIS reads
+Selecting an image defaults the **New shape grid** to **Original image pixels**. HuaGIS reads
 its original TIFF header, including rotation and shear, independently of any displayed overview.
 New box widths/heights and circle radii are then expressed in source-image pixels. A circle in
 image coordinates may appear elliptical on the map; a rectangle may appear skewed. The image is
@@ -531,8 +531,8 @@ adds them to the layer selected in Layers, matching fields by name and convertin
 destination field types; unmatched fields stay empty. Geometry types must match. A feature with a
 place the destination layer's coordinate system can't hold is left out, and a notice counts them.
 **Paste Special** adds them as a new layer instead. Copied features also go on the system clipboard as GeoJSON, so
-they can be pasted into another RustGIS window or a text editor, and GeoJSON copied elsewhere
-pastes into RustGIS. **Copy Path** copies the selected layer's data source path.
+they can be pasted into another HuaGIS window or a text editor, and GeoJSON copied elsewhere
+pastes into HuaGIS. **Copy Path** copies the selected layer's data source path.
 
 Whole-layer copying is separate: use **Copy Layer** or **Copy Group** and **Paste Layer** in the
 Layers pane's context menus to preserve symbology and other layer settings, including when

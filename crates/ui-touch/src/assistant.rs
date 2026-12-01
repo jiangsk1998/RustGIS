@@ -403,7 +403,7 @@ fn conversation(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens, state: &mut Chat)
 fn messages(app: &RustGisApp, ui: &mut Ui, t: &Tokens) {
     if app.assistant.messages().is_empty() && !app.assistant.waiting() {
         let hint = tl!(
-            "Ask about the map, or tell the Assistant what to do with it. It runs RustGIS's commands for you; every change it makes can be undone."
+            "Ask about the map, or tell the Assistant what to do with it. It runs HuaGIS's commands for you; every change it makes can be undone."
         );
         ui.label(RichText::new(hint).size(15.0).color(t.text_dim));
         return;

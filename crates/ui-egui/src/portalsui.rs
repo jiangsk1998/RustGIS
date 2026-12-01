@@ -70,7 +70,7 @@ impl Default for State {
 }
 
 /// Fetches `url` off the frame within `ceiling`: the reach of the answer that named it
-/// (`Reach::Local` for a service the user or RustGIS names).
+/// (`Reach::Local` for a service the user or HuaGIS names).
 fn fetch(url: &str, ceiling: Reach) -> Answer {
     crate::fetch_within(url, cache::MAX_DOWNLOAD, None, ceiling)
 }

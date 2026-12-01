@@ -186,12 +186,12 @@ without a header as a legacy layout (#2277).
 Projects, map files and layer files with a window of a Zarr variable that follows the time slider
 (`layer.addZarr` with `"time": true` and `"cells"` or `"bbox"`) require `zarr-window`, so an older
 reader refuses them instead of reading the whole map at each step. A saved `layer.addZarr` command
-with both needs nothing: an older RustGIS refuses it when it runs.
+with both needs nothing: an older HuaGIS refuses it when it runs.
 
 Projects, map files and layer files with a label class curved along a guide line layer
 (`labels.placement` with a `guide`) require `label-guide`, so an older reader refuses them instead
 of placing those labels as without it and saving them again without the guide. A saved
-`labels.placement` command with a guide needs nothing: an older RustGIS refuses the key when it runs.
+`labels.placement` command with a guide needs nothing: an older HuaGIS refuses the key when it runs.
 
 Projects, map files and layer files with a label class weighing other than 5 (`labels.placement`
 with a `weight`) require `label-weight`, so an older reader refuses them instead of placing their

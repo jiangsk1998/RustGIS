@@ -1,4 +1,4 @@
-//! Task files (`.rgistask`) are read with the project's header check, so an older RustGIS than the
+//! Task files (`.rgistask`) are read with the project's header check, so an older HuaGIS than the
 //! file refuses what it can't keep, naming it (#2818).
 
 use crate::{Project, Session};
@@ -39,7 +39,7 @@ fn a_task_file_needing_an_unknown_capability_is_refused_by_name() {
     let mut s = Session::new(Project::default());
     let text = with("requires", json!(["label-weight", "future-step-key", "future-step-key"]));
     let err = import(&mut s, &text).unwrap_err();
-    assert_eq!(err, "this task needs what this RustGIS can't read: future-step-key. Update RustGIS to open it.");
+    assert_eq!(err, "this task needs what this HuaGIS can't read: future-step-key. Update HuaGIS to open it.");
     assert_eq!(err, as_a_project_says(&text));
     assert!(s.project.tasks.is_empty(), "nothing imported");
 
@@ -66,7 +66,7 @@ fn a_task_file_of_a_newer_format_is_refused() {
     let mut s = Session::new(Project::default());
     let text = with("format", json!(crate::project::READ_FORMAT + 1));
     let err = import(&mut s, &text).unwrap_err();
-    assert_eq!(err, "this task was saved by a newer RustGIS (format 3). Update RustGIS to open it.");
+    assert_eq!(err, "this task was saved by a newer HuaGIS (format 3). Update HuaGIS to open it.");
     assert!(s.project.tasks.is_empty(), "nothing imported");
 }
 
@@ -93,20 +93,20 @@ fn a_task_file_with_a_hostile_requires_is_refused_as_a_project_is() {
     assert!(s.project.tasks.is_empty(), "nothing imported");
 }
 
-/// Not text at all, or a list, is still `not a RustGIS task`, as before.
+/// Not text at all, or a list, is still `not a HuaGIS task`, as before.
 #[test]
 fn a_task_file_that_is_no_task_is_still_said_so() {
     let mut s = Session::new(Project::default());
     for text in ["[]", "5", "{}", "{\"name\": \"x\"}", "not json"] {
         let err = import(&mut s, text).unwrap_err();
-        assert!(err.starts_with("not a RustGIS task"), "{text}: {err}");
+        assert!(err.starts_with("not a HuaGIS task"), "{text}: {err}");
     }
     // A `format` that isn't a whole number is read as the project reader reads it (it used to be
-    // ignored here, as a task file never had one): not a task this RustGIS can read.
+    // ignored here, as a task file never had one): not a task this HuaGIS can read.
     for format in [json!("2"), json!(2.5), json!(-1), json!(null), json!([2])] {
         let text = with("format", format.clone());
         let err = import(&mut s, &text).unwrap_err();
-        assert!(err.starts_with("not a RustGIS task"), "{format}: {err}");
+        assert!(err.starts_with("not a HuaGIS task"), "{format}: {err}");
         assert_eq!(err, crate::project::check_format(&text, "task").unwrap_err());
     }
     assert!(s.project.tasks.is_empty(), "nothing imported");
@@ -117,7 +117,7 @@ fn task_files_without_a_header_or_with_known_capabilities_import() {
     let mut s = Session::new(Project::default());
     // A file as every release so far writes it.
     import(&mut s, &bare().to_string()).unwrap();
-    // A header listing nothing, and one listing what this RustGIS knows.
+    // A header listing nothing, and one listing what this HuaGIS knows.
     import(&mut s, &with("requires", json!([]))).unwrap();
     import(&mut s, &with("requires", json!(["label-weight", "dggs-system", "table-export-order"]))).unwrap();
     import(&mut s, &with("format", json!(crate::project::READ_FORMAT))).unwrap();
@@ -294,5 +294,5 @@ fn a_saved_task_is_read_back_and_refused_when_its_requires_is_edited() {
     assert_eq!(s.project.tasks[0].steps[0].command, "raster.function");
     file["requires"] = json!(["slope-percent", "future-step-key"]);
     let err = import(&mut s, &file.to_string()).unwrap_err();
-    assert_eq!(err, "this task needs what this RustGIS can't read: future-step-key. Update RustGIS to open it.");
+    assert_eq!(err, "this task needs what this HuaGIS can't read: future-step-key. Update HuaGIS to open it.");
 }

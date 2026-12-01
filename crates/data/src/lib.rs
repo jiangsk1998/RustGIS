@@ -134,7 +134,7 @@ pub fn io_text(e: &std::io::Error) -> String {
         K::QuotaExceeded => "the storage quota on this disk is used up: free some space, or save somewhere else",
         K::FileTooLarge => "the file is larger than this disk or system allows: save it in pieces, or to a disk that holds larger files",
         K::ReadOnlyFilesystem => "the disk or folder is read-only: save somewhere else",
-        K::PermissionDenied => "RustGIS isn't allowed to use this file or folder: check its permissions, or choose another",
+        K::PermissionDenied => "HuaGIS isn't allowed to use this file or folder: check its permissions, or choose another",
         K::OutOfMemory => {
             "the computer ran out of memory: close other programs, or work on a smaller part of the data, such as by filtering or clipping it first"
         }

@@ -67,7 +67,7 @@ fn header_reproject(header_crs: Option<flatgeobuf::Crs<'_>>, notes: &mut crate::
     })
 }
 
-/// The system RustGIS reads a FlatGeobuf in, from its header alone (no feature is read): the
+/// The system HuaGIS reads a FlatGeobuf in, from its header alone (no feature is read): the
 /// outer error when the header can't be read, the inner one when the system it says is refused
 /// (another body's that can't be placed).
 #[cfg(not(target_arch = "wasm32"))]

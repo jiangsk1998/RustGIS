@@ -307,7 +307,7 @@ pub(crate) fn encoding(cpg: Option<&[u8]>, ldid: u8, notes: &mut crate::loss::No
         }
     }
     // A `.cpg` that can't be used: the file's own language driver gives the encoding, and then
-    // nothing is assumed; without one it is UTF-8, assumed. One that names a code page RustGIS
+    // nothing is assumed; without one it is UTF-8, assumed. One that names a code page HuaGIS
     // can't read is said below, as assumed, on its own.
     let page = (ldid != 0).then(|| ldid_code_page(ldid)).flatten();
     let resolved = page.and_then(DbfEncoding::from_number);
@@ -353,9 +353,9 @@ fn page_name(page: u16) -> Option<&'static str> {
 
 /// The end of each note of text that isn't UTF-8: why a `.dbf`'s text was read as UTF-8, and what
 /// names another encoding. A `.cpg` comes before the code page, so text is read as UTF-8 only when
-/// no `.cpg` names another encoding RustGIS reads: the file names none, names UTF-8, or names a
-/// code page RustGIS can't decode.
-pub(crate) const NO_OTHER_ENCODING: &str = "no .cpg file names another encoding RustGIS reads (a .cpg file containing 950 names Big5)";
+/// no `.cpg` names another encoding HuaGIS reads: the file names none, names UTF-8, or names a
+/// code page HuaGIS can't decode.
+pub(crate) const NO_OTHER_ENCODING: &str = "no .cpg file names another encoding HuaGIS reads (a .cpg file containing 950 names Big5)";
 
 /// The end of each note of text that isn't valid in `encoding`: for UTF-8, why the text was read as
 /// it ([`NO_OTHER_ENCODING`]); for another, that the file declares it.

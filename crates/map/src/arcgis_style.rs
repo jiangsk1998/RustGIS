@@ -15,7 +15,7 @@ const MAX_MARKER_SIZE: f32 = 80.0;
 /// The most classes a service's renderer brings, as many as a QGIS style's.
 const MAX_CLASSES: usize = 4096;
 
-/// The colour of a circle drawn for a picture marker whose image RustGIS can't draw.
+/// The colour of a circle drawn for a picture marker whose image HuaGIS can't draw.
 const PICTURE_FILL: Rgba = Rgba::rgb(0x80, 0x80, 0x80);
 
 /// What of a service's symbology was drawn differently or left out, each with how many symbols it
@@ -57,7 +57,7 @@ impl Pictures<'_> {
     /// A picture marker's image as a picture, or the note saying why it is drawn as a circle.
     fn of(&mut self, s: &Value) -> Result<Picture, Cow<'static, str>> {
         let Some(b64) = s.get("imageData").and_then(Value::as_str).map(str::trim).filter(|b| !b.is_empty()) else {
-            // RustGIS doesn't fetch a marker's image from its `url`.
+            // HuaGIS doesn't fetch a marker's image from its `url`.
             return Err(if s.get("url").and_then(Value::as_str).is_some_and(|u| !u.trim().is_empty()) {
                 "picture markers whose image is only at a URL, drawn as circles".into()
             } else {
@@ -80,17 +80,17 @@ impl Pictures<'_> {
                 // Past the images a run keeps (from a crafted service), it isn't kept.
                 Some(Picture::new(b64))
                     .filter(|p| !p.is_default())
-                    .ok_or("picture markers past the images RustGIS keeps, drawn as circles".into())
+                    .ok_or("picture markers past the images HuaGIS keeps, drawn as circles".into())
             })
             .clone()
     }
 }
 
 /// Gives `layer`, a feature layer just added from an ArcGIS service, the symbology its
-/// description's `drawingInfo` sets: its renderer, when RustGIS draws its kind (a simple one, by
+/// description's `drawingInfo` sets: its renderer, when HuaGIS draws its kind (a simple one, by
 /// unique values of a field or by class breaks), and its transparency. A picture marker draws its
 /// image when `readable` (the renderer's check) takes it, else says why after "whose image".
-/// What can't be drawn as the service draws it is noted, its labels too; a renderer RustGIS
+/// What can't be drawn as the service draws it is noted, its labels too; a renderer HuaGIS
 /// doesn't read leaves the layer's own. Anything but an object changes nothing.
 pub fn apply(layer: &mut Layer, drawing_info: &Value, readable: &dyn Fn(&str) -> Result<(), &'static str>, notes: &mut Notes) {
     if !drawing_info.is_object() || layer.is_raster() {
@@ -136,7 +136,7 @@ pub fn apply(layer: &mut Layer, drawing_info: &Value, readable: &dyn Fn(&str) ->
         }
         Some("uniqueValue") => unique(layer, renderer, g, pictures, notes),
         Some("classBreaks") => class_breaks(layer, renderer, g, pictures, notes),
-        _ => notes.add("its renderer, of a kind RustGIS doesn't read, drawn with RustGIS's single symbol"),
+        _ => notes.add("its renderer, of a kind HuaGIS doesn't read, drawn with HuaGIS's single symbol"),
     }
     if renderer.get("visualVariables").and_then(Value::as_array).is_some_and(|v| !v.is_empty()) {
         notes.add("sizes, colours or rotations by value (visual variables), left out");
@@ -387,7 +387,7 @@ fn label(v: &Value, key: &str, notes: &mut Notes) -> Option<String> {
 
 /// A class's symbol for a `g` layer and its line's dash pattern: its own; a picture marker whose
 /// image can't be drawn as a circle in `picture`, a ramp's colour so that its classes tell apart
-/// (grey without one); one RustGIS can't draw, or none, as its own symbol in `color` (noted).
+/// (grey without one); one HuaGIS can't draw, or none, as its own symbol in `color` (noted).
 fn class_symbol(
     s: Option<&Value>,
     g: GeometryType,
@@ -417,8 +417,8 @@ fn strokes(dash: Dash) -> Vec<LineStroke> {
     vec![LineStroke { dash: Some(dash), ..LineStroke::default() }]
 }
 
-/// An ArcGIS symbol as a RustGIS symbol for a `g` layer, with a line's dash pattern; `None` (noted)
-/// for a symbol that isn't for that geometry or that RustGIS can't draw. A picture marker draws
+/// An ArcGIS symbol as a HuaGIS symbol for a `g` layer, with a line's dash pattern; `None` (noted)
+/// for a symbol that isn't for that geometry or that HuaGIS can't draw. A picture marker draws
 /// its image at its width; one whose image can't be drawn is a circle in `picture`, a ramp's
 /// colour, or grey without one.
 fn symbol(s: &Value, g: GeometryType, picture: Option<Rgba>, pictures: &mut Pictures, notes: &mut Notes) -> Option<(Symbol, Option<Dash>)> {
@@ -492,7 +492,7 @@ fn symbol(s: &Value, g: GeometryType, picture: Option<Rgba>, pictures: &mut Pict
                 // Sized by its width, as a picture marker is: its height follows the image's own
                 // proportion, which a service draws its symbol at. Without a width above 0, its
                 // height stands in as its width, said, since an image that isn't square is then
-                // drawn that wide, not that tall; with neither (a height of 0 is none), RustGIS's
+                // drawn that wide, not that tall; with neither (a height of 0 is none), HuaGIS's
                 // size does. A height of 0 beside a width is said: the width alone draws it.
                 Ok(p) => {
                     // A side that isn't a number is said as the circle says it, whether this uses it or not.
@@ -509,7 +509,7 @@ fn symbol(s: &Value, g: GeometryType, picture: Option<Rgba>, pictures: &mut Pict
                         notes.add("picture markers with no width, drawn with their height as their width");
                         height
                     } else {
-                        notes.add("picture markers with no size, drawn at RustGIS's");
+                        notes.add("picture markers with no size, drawn at HuaGIS's");
                         None
                     };
                     let size = size(sized_by, base.size, notes);
@@ -526,10 +526,10 @@ fn symbol(s: &Value, g: GeometryType, picture: Option<Rgba>, pictures: &mut Pict
                 (h, w) => h.or(w),
             };
             let larger = if num("height") > num("width") { s.get("height") } else { s.get("width") };
-            // With no size above 0 (a size of 0 isn't shown), or none given, RustGIS's, said as the drawn one is.
+            // With no size above 0 (a size of 0 isn't shown), or none given, HuaGIS's, said as the drawn one is.
             let none = top.is_none_or(|t| t <= 0.0);
             if none {
-                notes.add("picture markers with no size, drawn at RustGIS's");
+                notes.add("picture markers with no size, drawn at HuaGIS's");
             }
             let size = size(if none { None } else { larger }, base.size, notes);
             Some((Symbol { fill, size, ..base }, None))
@@ -646,7 +646,7 @@ fn size(v: Option<&Value>, default: f32, notes: &mut Notes) -> f32 {
 fn say_unreadable_sizes(s: &Value, notes: &mut Notes) {
     let unreadable = |k: &str| s.get(k).is_some_and(|v| !v.is_null()) && !s.get(k).and_then(Value::as_f64).is_some_and(f64::is_finite);
     if unreadable("width") || unreadable("height") {
-        notes.add("marker sizes RustGIS can't read, left out");
+        notes.add("marker sizes HuaGIS can't read, left out");
     }
 }
 
@@ -689,7 +689,7 @@ mod tests {
 
     /// The renderer's check stood in for (`map` doesn't decode images): a PNG's base64 begins so.
     fn png(b64: &str) -> Result<(), &'static str> {
-        if b64.starts_with("iVBORw0KGgo") { Ok(()) } else { Err("whose image isn't a PNG, JPEG or SVG RustGIS reads") }
+        if b64.starts_with("iVBORw0KGgo") { Ok(()) } else { Err("whose image isn't a PNG, JPEG or SVG HuaGIS reads") }
     }
 
     fn styled(g: GeometryType, info: Value) -> (Layer, Notes) {
@@ -797,13 +797,13 @@ mod tests {
             assert_eq!(s.size, 18.0, "width {width}");
             assert_eq!(notes.text(), "picture markers with no width, drawn with their height as their width");
         }
-        // With neither, RustGIS's size.
+        // With neither, HuaGIS's size.
         let info = json!({"renderer": {"type": "simple", "symbol": {"type": "esriPMS", "imageData": image}}});
         let (l, notes) = styled(GeometryType::Point, info);
         let Renderer::Single(s) = l.renderer else { panic!("a single symbol") };
         let Renderer::Single(base) = layer(GeometryType::Point).renderer else { panic!("a single symbol") };
         assert_eq!(s.size, base.size);
-        assert_eq!(notes.text(), "picture markers with no size, drawn at RustGIS's");
+        assert_eq!(notes.text(), "picture markers with no size, drawn at HuaGIS's");
         // Turned or shifted, it is drawn upright on its point, said.
         let info = json!({"renderer": {"type": "simple", "symbol": {"type": "esriPMS", "imageData": image, "width": 15, "angle": 30}}});
         let (l, notes) = styled(GeometryType::Point, info);
@@ -823,31 +823,31 @@ mod tests {
             (s, notes.text())
         };
         let Renderer::Single(base) = layer(GeometryType::Point).renderer else { panic!("a single symbol") };
-        // With no width above 0 either, it has no size: RustGIS's.
+        // With no width above 0 either, it has no size: HuaGIS's.
         let cases = [(json!(null), json!(0)), (json!(0), json!(0)), (json!(0), json!(-4))];
         for (width, height) in cases {
             let (s, text) = styled_pms(width.clone(), height.clone());
             assert_eq!(s.size, base.size, "width {width}, height {height}");
-            assert_eq!(text, "picture markers with no size, drawn at RustGIS's", "width {width}, height {height}");
+            assert_eq!(text, "picture markers with no size, drawn at HuaGIS's", "width {width}, height {height}");
         }
         // A side that isn't a number can't size it either, and is said, as the circle says it.
         for (width, height) in [(json!(null), json!("18")), (json!(0), json!("abc"))] {
             let (s, text) = styled_pms(width.clone(), height.clone());
             assert_eq!(s.size, base.size, "width {width}, height {height}");
             assert_eq!(
-                text, "marker sizes RustGIS can't read, left out; picture markers with no size, drawn at RustGIS's",
+                text, "marker sizes HuaGIS can't read, left out; picture markers with no size, drawn at HuaGIS's",
                 "width {width}, height {height}"
             );
         }
         // So is one a width makes no use of, and a width that isn't a number beside a height that is.
         let (s, text) = styled_pms(json!(15), json!("abc"));
         assert_eq!(s.size, 15.0);
-        assert_eq!(text, "marker sizes RustGIS can't read, left out");
+        assert_eq!(text, "marker sizes HuaGIS can't read, left out");
         let (s, text) = styled_pms(json!("abc"), json!(18));
         assert_eq!(s.size, 18.0);
         assert_eq!(
             text,
-            "marker sizes RustGIS can't read, left out; picture markers with no width, drawn with their height as their width"
+            "marker sizes HuaGIS can't read, left out; picture markers with no width, drawn with their height as their width"
         );
         // With a width, it is drawn by it, and the height's 0 said.
         let (s, text) = styled_pms(json!(15), json!(0));
@@ -877,12 +877,12 @@ mod tests {
             (json!(null), "picture markers with no image, drawn as circles"),
             (json!(""), "picture markers with no image, drawn as circles"),
             (json!(12), "picture markers with no image, drawn as circles"),
-            (json!(gif), "picture markers whose image isn't a PNG, JPEG or SVG RustGIS reads, drawn as circles"),
+            (json!(gif), "picture markers whose image isn't a PNG, JPEG or SVG HuaGIS reads, drawn as circles"),
             (json!(long), "picture markers past 2 MiB of base64, drawn as circles"),
         ] {
             assert_eq!(circle(json!({"type": "esriPMS", "imageData": image, "width": 15, "height": 18})), why);
         }
-        // Its image only at its `url`, which RustGIS doesn't fetch.
+        // Its image only at its `url`, which HuaGIS doesn't fetch.
         let url = json!({"type": "esriPMS", "url": "4d1f6b3c", "width": 15, "height": 18});
         assert_eq!(circle(url), "picture markers whose image is only at a URL, drawn as circles");
         // A height that isn't a number, with no width, isn't lost silently: size() says it can't read it.
@@ -895,7 +895,7 @@ mod tests {
         assert_eq!(s.size, base.size);
         assert_eq!(
             notes.text(),
-            "picture markers whose image isn't a PNG, JPEG or SVG RustGIS reads, drawn as circles; marker sizes RustGIS can't read, left out; picture markers with no size, drawn at RustGIS's"
+            "picture markers whose image isn't a PNG, JPEG or SVG HuaGIS reads, drawn as circles; marker sizes HuaGIS can't read, left out; picture markers with no size, drawn at HuaGIS's"
         );
         // Each side that isn't a number is said, whichever one the circle takes its size from.
         for (width, height, size, text) in [
@@ -903,33 +903,33 @@ mod tests {
                 json!("abc"),
                 json!(18),
                 18.0,
-                "picture markers whose image isn't a PNG, JPEG or SVG RustGIS reads, drawn as circles; marker sizes RustGIS can't read, left out",
+                "picture markers whose image isn't a PNG, JPEG or SVG HuaGIS reads, drawn as circles; marker sizes HuaGIS can't read, left out",
             ),
             (
                 json!(0),
                 json!("abc"),
                 0.0,
-                "picture markers whose image isn't a PNG, JPEG or SVG RustGIS reads, drawn as circles; marker sizes RustGIS can't read, left out; picture markers with no size, drawn at RustGIS's",
+                "picture markers whose image isn't a PNG, JPEG or SVG HuaGIS reads, drawn as circles; marker sizes HuaGIS can't read, left out; picture markers with no size, drawn at HuaGIS's",
             ),
             // A size below 0 is no size (not drawn at 0, not shown), as it is for the drawn picture.
             (
                 json!(-5),
                 json!(null),
                 0.0,
-                "picture markers whose image isn't a PNG, JPEG or SVG RustGIS reads, drawn as circles; picture markers with no size, drawn at RustGIS's",
+                "picture markers whose image isn't a PNG, JPEG or SVG HuaGIS reads, drawn as circles; picture markers with no size, drawn at HuaGIS's",
             ),
             // With neither side given at all, it has no size, as the drawn picture has none.
             (
                 json!(null),
                 json!(null),
                 0.0,
-                "picture markers whose image isn't a PNG, JPEG or SVG RustGIS reads, drawn as circles; picture markers with no size, drawn at RustGIS's",
+                "picture markers whose image isn't a PNG, JPEG or SVG HuaGIS reads, drawn as circles; picture markers with no size, drawn at HuaGIS's",
             ),
             (
                 json!("abc"),
                 json!("abc"),
                 0.0,
-                "picture markers whose image isn't a PNG, JPEG or SVG RustGIS reads, drawn as circles; marker sizes RustGIS can't read, left out; picture markers with no size, drawn at RustGIS's",
+                "picture markers whose image isn't a PNG, JPEG or SVG HuaGIS reads, drawn as circles; marker sizes HuaGIS can't read, left out; picture markers with no size, drawn at HuaGIS's",
             ),
         ] {
             let (l, notes) = styled(
@@ -942,7 +942,7 @@ mod tests {
             assert_eq!(s.size, expected, "width {width}, height {height}");
             assert_eq!(notes.text(), text, "width {width}, height {height}");
         }
-        // With no size above 0 either, the circle is RustGIS's size (not 0, not shown), said.
+        // With no size above 0 either, the circle is HuaGIS's size (not 0, not shown), said.
         let (l, notes) = styled(
             GeometryType::Point,
             json!({"renderer": {"type": "simple", "symbol": {"type": "esriPMS", "imageData": gif, "width": 0, "height": 0}}}),
@@ -952,7 +952,7 @@ mod tests {
         assert_eq!((s.marker, s.size), (Marker::Circle, base.size));
         assert_eq!(
             notes.text(),
-            "picture markers whose image isn't a PNG, JPEG or SVG RustGIS reads, drawn as circles; picture markers with no size, drawn at RustGIS's"
+            "picture markers whose image isn't a PNG, JPEG or SVG HuaGIS reads, drawn as circles; picture markers with no size, drawn at HuaGIS's"
         );
         assert_eq!(Picture::kept(gif), None, "an image that isn't drawn isn't kept");
     }
@@ -1104,7 +1104,7 @@ mod tests {
             let (l, notes) = styled(GeometryType::Point, info);
             let Renderer::Single(s) = l.renderer else { panic!("a single symbol") };
             assert_eq!(s.size, MAX_MARKER_SIZE);
-            assert_eq!(notes.text(), format!("{why}marker sizes past RustGIS's largest (80 points), drawn at it"));
+            assert_eq!(notes.text(), format!("{why}marker sizes past HuaGIS's largest (80 points), drawn at it"));
         }
         // Not an object: nothing changes.
         for info in [json!(null), json!([]), json!("simple"), json!({"renderer": null})] {

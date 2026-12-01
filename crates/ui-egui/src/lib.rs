@@ -298,23 +298,23 @@ fn is_qgis_project_file(lower: &str) -> bool {
 
 /// Every `ui.openItem` kind: `(kind, command, desktop extensions, filter label, web picker purpose)`.
 const OPEN_ITEMS: &[(&str, &str, &[&str], &str, &str)] = &[
-    ("map", "map.import", &["rgismap", "rgismpk", "rgis", "rgisx", "rgispkg"], "RustGIS maps and projects", "item"),
-    ("layer", "layer.addLayerFile", &["rgislyr"], "RustGIS layer file", "item"),
-    ("styles", "style.add", &["rgisstyle"], "RustGIS styles", "item"),
-    ("ramps", "ramp.add", &["rgisramp", "xml", "qml", "txt", "clr", "cpt"], "Colour ramps (RustGIS, QGIS, GDAL, GMT)", "ramp"),
-    ("importStyles", "style.import", &["rgislyr", "rgismap", "rgis", "rgisx"], "RustGIS layers, maps and projects", "item"),
+    ("map", "map.import", &["rgismap", "rgismpk", "rgis", "rgisx", "rgispkg"], "HuaGIS maps and projects", "item"),
+    ("layer", "layer.addLayerFile", &["rgislyr"], "HuaGIS layer file", "item"),
+    ("styles", "style.add", &["rgisstyle"], "HuaGIS styles", "item"),
+    ("ramps", "ramp.add", &["rgisramp", "xml", "qml", "txt", "clr", "cpt"], "Colour ramps (HuaGIS, QGIS, GDAL, GMT)", "ramp"),
+    ("importStyles", "style.import", &["rgislyr", "rgismap", "rgis", "rgisx"], "HuaGIS layers, maps and projects", "item"),
     ("geolibreProject", "project.importGeolibre", GEOLIBRE_EXTS, "GeoLibre project", "geolibre"),
     ("qgisProject", "project.importQgis", &["qgs", "qgz"], "QGIS project", "qgisProject"),
     ("qgisStyle", "style.importQgis", &["qml"], "QGIS layer style", "item"),
-    ("template", "project.fromTemplate", &["rgistemplate"], "RustGIS project template", "item"),
-    ("task", "task.import", &["rgistask"], "RustGIS task", "item"),
-    ("bookmarks", "bookmark.import", &["rgisbookmarks"], "RustGIS bookmarks", "item"),
-    ("report", "report.open", &["rgisreport", "rgisrpttemplate"], "RustGIS report or report template", "item"),
-    ("presentation", "presentation.import", &["rgispres"], "RustGIS presentation", "item"),
-    ("notebook", "notebook.open", &["rgisnb", "ipynb"], "RustGIS or Jupyter notebook", "item"),
-    ("dlPackage", "dl.import", &["rgisdlpk"], "RustGIS deep learning package", "item"),
+    ("template", "project.fromTemplate", &["rgistemplate"], "HuaGIS project template", "item"),
+    ("task", "task.import", &["rgistask"], "HuaGIS task", "item"),
+    ("bookmarks", "bookmark.import", &["rgisbookmarks"], "HuaGIS bookmarks", "item"),
+    ("report", "report.open", &["rgisreport", "rgisrpttemplate"], "HuaGIS report or report template", "item"),
+    ("presentation", "presentation.import", &["rgispres"], "HuaGIS presentation", "item"),
+    ("notebook", "notebook.open", &["rgisnb", "ipynb"], "HuaGIS or Jupyter notebook", "item"),
+    ("dlPackage", "dl.import", &["rgisdlpk"], "HuaGIS deep learning package", "item"),
     // A field package sent back from a phone: its edits, to the area it came from.
-    ("fieldPackage", "offline.bringBack", &["rgisfield"], "RustGIS field package", "item"),
+    ("fieldPackage", "offline.bringBack", &["rgisfield"], "HuaGIS field package", "item"),
 ];
 
 /// The largest script file the Script pane's Load… reads, as the assistant's command file; the
@@ -338,13 +338,13 @@ const LAYOUT_ARRANGEMENTS_PREF: &str = "layout_saved_arrangements";
 /// A result an asynchronous service fills in when it's done (the app polls it each frame).
 pub type Slot<T> = std::sync::Arc<std::sync::Mutex<Option<T>>>;
 
-/// What a bug RustGIS caught while doing `what` says, in the interface's language, with its
+/// What a bug HuaGIS caught while doing `what` says, in the interface's language, with its
 /// incident's reference: the session finds the incident by it and keeps its details in Messages
 /// once the text is said ([`rustgis_engine::data::incident`]).
 pub(crate) fn bug(what: &str, payload: &(dyn std::any::Any + Send)) -> String {
     let incident = rustgis_engine::data::incident::caught(payload);
     crate::i18n::fmt(
-        "{what} failed unexpectedly, a bug in RustGIS (incident {id}). The details are in Messages; please include them in a bug report",
+        "{what} failed unexpectedly, a bug in HuaGIS (incident {id}). The details are in Messages; please include them in a bug report",
         &[("what", what), ("id", &incident.id)],
     )
 }
@@ -1527,7 +1527,7 @@ impl RustGisApp {
         self.session.release_memory();
         if !std::mem::replace(&mut self.said_low_memory, true) {
             self.session.warn(tl!(
-                "The device is low on memory: RustGIS dropped the map tiles and drawings it kept to draw faster. They are made or downloaded again when needed."
+                "The device is low on memory: HuaGIS dropped the map tiles and drawings it kept to draw faster. They are made or downloaded again when needed."
             ));
         }
     }
@@ -1630,7 +1630,7 @@ pub struct RustGisApp {
     pub fixes_dropped: usize,
     /// Whether [`RustGisApp::release_memory`] has said so, which it does once.
     said_low_memory: bool,
-    /// Watches linked local files for changes made outside RustGIS and offers Reload Data
+    /// Watches linked local files for changes made outside HuaGIS and offers Reload Data
     /// (the desktop app; see [`diskwatch`]). Off for tests, unless one turns it on (as `ui_shot`'s
     /// `watchFiles` does).
     #[cfg(not(target_arch = "wasm32"))]
@@ -2271,7 +2271,7 @@ impl RustGisApp {
         self.ui.measurement_imperial =
             self.services.load_pref.as_ref().and_then(|load| load("measurement_units")).as_deref() == Some("imperial");
         // The pointer's coordinate format; a missing one reads in the map's coordinates. One this
-        // version doesn't know (a newer RustGIS may have saved it) is said and read in the map's
+        // version doesn't know (a newer HuaGIS may have saved it) is said and read in the map's
         // coordinates too. It stays saved until the user picks a format (`ui.coordinateFormat`).
         if let Some(code) = self.services.load_pref.as_ref().and_then(|load| load(coordreadout::PREF)) {
             match CoordReadout::from_code(&code) {
@@ -5557,7 +5557,7 @@ impl RustGisApp {
                 if kind == "fieldPackage" && self.reads_off_frame && self.services.download.is_none() {
                     exportjob::idle(self)?;
                     let name = rustgis_engine::cmd::field::suggested_name(&self.session, p);
-                    let Some(path) = dialogs::pick_save(&name, &["rgisfield"], tl!("RustGIS field package")) else {
+                    let Some(path) = dialogs::pick_save(&name, &["rgisfield"], tl!("HuaGIS field package")) else {
                         return Ok(Value::Null);
                     };
                     let mut params = p.clone();
@@ -8230,7 +8230,7 @@ mod language_coverage_tests {
             }
             let mark = app.session.notice_mark();
             let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
-                ui.label("Host text before RustGIS");
+                ui.label("Host text before HuaGIS");
                 app.logic(ui.ctx());
             });
             output.textures_delta.clear();
@@ -8592,7 +8592,7 @@ mod language_coverage_tests {
         let ctx = egui::Context::default();
         let mark = app.session.notice_mark();
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
-            ui.label("Host text before RustGIS");
+            ui.label("Host text before HuaGIS");
             app.logic(ui.ctx());
         });
         output.textures_delta.clear();
@@ -10530,7 +10530,7 @@ mod download_service_tests {
     }
 
     /// The browser's Save Layout File downloads what `layout.save` writes, its header included, so
-    /// an older RustGIS refuses what the layout uses that it can't keep (#2277).
+    /// an older HuaGIS refuses what the layout uses that it can't keep (#2277).
     #[test]
     fn layout_download_is_the_saved_layout_file() {
         let file = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));

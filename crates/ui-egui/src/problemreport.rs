@@ -64,7 +64,7 @@ pub(crate) fn show(app: &mut RustGisApp, ctx: &egui::Context) {
         .show(ctx, |ui| {
             crate::i18n::paragraph(
                 ui,
-                "These diagnostics help someone find what went wrong: this RustGIS and computer, the bugs met, the last commands as a script that runs them again, and Messages. Logins and secrets RustGIS recognises are taken out, but not every password can be told from other text, and file paths and layer names stay. Read them first, and delete anything you don't want to share: Copy and Report on GitHub use the text as you leave it.",
+                "These diagnostics help someone find what went wrong: this HuaGIS and computer, the bugs met, the last commands as a script that runs them again, and Messages. Logins and secrets HuaGIS recognises are taken out, but not every password can be told from other text, and file paths and layer names stay. Read them first, and delete anything you don't want to share: Copy and Report on GitHub use the text as you leave it.",
                 crate::theme::regular(12.0),
                 t.text,
             );

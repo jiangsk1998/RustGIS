@@ -54,12 +54,12 @@ fn model_import_refuses_unsupported_files_without_changing_session() {
         (json!({"version": "1", "steps": []}), "unsupported version"),
         (
             json!({"version": "1.0.0", "requires": ["futureLoops"], "graph": "unreadable future graph"}),
-            "can't read: futureLoops. Update RustGIS to import it",
+            "can't read: futureLoops. Update HuaGIS to import it",
         ),
         (json!({"version": 1, "requires": ["futureSteps", "futureSteps"], "steps": "unreadable"}), "can't read: futureSteps. Update"),
         (
             json!({"requires": "futureLoops", "steps": []}),
-            "other than names, so this RustGIS can't tell whether it reads it. It may be damaged, or from a newer RustGIS: update RustGIS to import it",
+            "other than names, so this HuaGIS can't tell whether it reads it. It may be damaged, or from a newer HuaGIS: update HuaGIS to import it",
         ),
         (json!({"graph": {"nodes": []}, "description": "Keep this"}), "file has unsupported fields"),
         (json!({"steps": [], "future": true}), "file has unsupported fields"),
@@ -171,7 +171,7 @@ fn model_import_refuses_unsupported_files_without_changing_session() {
                 || message.contains("unsupported fields")
                 || message.contains("can't read")
             {
-                assert!(error.contains("Update RustGIS"), "{error}");
+                assert!(error.contains("Update HuaGIS"), "{error}");
             }
             assert_eq!(serde_json::to_value(&s.project).unwrap(), before);
             assert_eq!((s.undo_depth(), s.undo_label(), s.redo_label()), history);

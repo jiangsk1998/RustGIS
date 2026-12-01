@@ -46,7 +46,7 @@ such addresses says how many, and names the first three. One that something rece
 internet named earlier in the session stays held, and the notice says so.
 
 This version already reads format 2, a newer `.rgis` format
-([#1853](https://github.com/opengeos/RustGIS/issues/1853)), when the file needs nothing this
+([#1853](https://github.com/huagis/HuaGIS/issues/1853)), when the file needs nothing this
 version lacks, and saves it in the format it writes today. A project, package, template, map,
 layer or layout file that needs something this version can't read (what it lists under `requires`) is
 refused, naming what it needs, rather than opened without it; one of a newer format still asks
@@ -243,7 +243,7 @@ with a note. Unsupported layer kinds and project sections are reported rather th
 Colour classes, proportional sizes and the two combined are supported. A combined
 colour-and-size style keeps its classes' colours and sizes each point by its field, by radius as
 GeoLibre does (**Size by** in the Symbology pane); graduated colour class boundaries are
-retained; a proportional size alone uses RustGIS's area scaling. Label halos use RustGIS defaults. Tile overlays draw above feature
+retained; a proportional size alone uses HuaGIS's area scaling. Label halos use HuaGIS defaults. Tile overlays draw above feature
 layers, and nested groups become flat folders with inherited visibility and opacity retained.
 Local data paths require a locally opened project or an explicit `dir`; URL and pasted-text imports cannot read local files without that folder.
 URL data downloaded in the browser fills its reserved layer position when it arrives; wait for
@@ -262,7 +262,7 @@ A QGIS project (`.qgs`, or a `.qgz` archive) opens as a new map of the current p
 on the desktop, or **Project › New › QGIS Project…** (`project.importQgis={"path": "…/towns.qgs"}`).
 The QGIS Project picker filters for `.qgs` and `.qgz` files on both desktop and web.
 Its layers come in the layer tree's order, each from its file (GeoPackage, Shapefile, GeoJSON,
-GeoTIFF and the other formats RustGIS reads, a SpatiaLite table, a GPX file's waypoints, routes
+GeoTIFF and the other formats HuaGIS reads, a SpatiaLite table, a GPX file's waypoints, routes
 or tracks), a CSV of points or WKT geometry, XYZ tiles (raster or vector, from their address),
 an MBTiles file on this computer (raster or vector), a PMTiles archive (raster or vector, a file
 or a web address) or a web service, unchecked layers and groups hidden. A web service's layer
@@ -272,7 +272,7 @@ WHERE …` becomes its definition query; another query is noted); an ArcGIS feat
 feature or map service) as features, a map service's map or one of its layers drawn alone (the whole
 map, noted, when the service doesn't list that layer), an image service's image, or a vector tile
 service's tiles in the service's own style; a WCS coverage, read once over the view the project was
-saved with (all the way round a pole it holds), or whole when the project has no saved view RustGIS
+saved with (all the way round a pole it holds), or whole when the project has no saved view HuaGIS
 can use (or no coordinate system its view could be read in), noted either way (QGIS asks for each
 view). A WMTS layer is drawn from the service's Web Mercator tile matrix set where it has one, else
 from one in its own system, noted, as QGIS's choice of set isn't read. An OGC API collection its
@@ -280,21 +280,21 @@ service answers with tiles comes in as tiles, its filter and style noted; one th
 tiles, which a QGIS OGC API Features layer can't name, is left out, noted. Two layers on the same tiles (two map service layers drawn
 as its whole map, say) come in once, noted. A login the layer used (a user name and password, a
 token or key, or QGIS's saved authentication) isn't carried over and is noted: the service is asked
-with the login saved in RustGIS for it, if there is one. Other source settings RustGIS doesn't read
+with the login saved in HuaGIS for it, if there is one. Other source settings HuaGIS doesn't read
 (a WMS layer's own style, say) are noted by name (the first 32, the rest counted); one with no
 value, which may be a key written on its own, is taken as a login, never named. A service that
 doesn't answer, or doesn't list the layer, leaves that layer out, noted. In the web app, a web
 service's layer is left out, noted: add it with **Home › Add › Add Data › From Service**. On the
 desktop, the import runs in the background, with its progress (layers done of the project's) and
 Cancel: the map comes in once every layer has been read and every service has answered, and a
-cancelled import adds nothing. A service whose login RustGIS keeps is asked with that login, which
+cancelled import adds nothing. A service whose login HuaGIS keeps is asked with that login, which
 is opened first if it isn't yet (a saved login read, or a choice of connection asked for); one that
 can't be opened leaves the layer out, noted. A memory
 layer comes in empty with its fields, as QGIS opens it (QGIS doesn't save its features). A
 virtual layer that selects every column of one file's layer (`SELECT * FROM t`, with or without
 a `WHERE` clause, its fields named with or without the table, or no query) comes in as that
 layer, the clause its filter; another query, or one on a layer that isn't a file's (a memory,
-CSV, database or web layer), is noted. Vector tiles are drawn in RustGIS's colours, noted: QGIS's own vector tile style (and a
+CSV, database or web layer), is noted. Vector tiles are drawn in HuaGIS's colours, noted: QGIS's own vector tile style (and a
 MapLibre style it was made from) isn't read. A PostGIS or SQL Server table isn't connected to on
 import. On the desktop, the notes name a saved connection to its database to log in to and add
 the table from: one already saved, else one made from the project's (without its password, at
@@ -427,19 +427,19 @@ before, the rest (functions, arithmetic, `CASE`, `@map_scale`) as they are, for 
 [expression language](expressions.md), QGIS's map scale (`@map_scale`, `$scale`) read as HuaGIS's
 (see below), in filters and in data-defined symbol and label settings. One it can't read on the layer (a function or variable it
 lacks, a field the layer hasn't) is noted and left out, as is one measuring with `$area`,
-`$perimeter` or `$length`, which QGIS gives in the project's units. RustGIS matches text ignoring
+`$perimeter` or `$length`, which QGIS gives in the project's units. HuaGIS matches text ignoring
 letter case (`=`, `IN`, `LIKE`, `<`, `>`, `BETWEEN`), where QGIS's rules, and `=`, `IN`, `<`, `>` and
 `BETWEEN` in a GeoPackage's or virtual layer's filter, tell case apart (GDAL's `LIKE` ignores case in
 a GeoPackage's filter too, SQLite's in a virtual layer's ignores it for ASCII letters). A Shapefile's
 filter, read by OGR SQL, ignores ASCII case in `=`, `IN`, `<`, `>` and `BETWEEN` too, and tells it
 apart in `LIKE`. A layer whose filter or rules compare text that way is noted, as is a `NOT IN` list
-holding `NULL`, which QGIS takes as unknown and RustGIS skips. What RustGIS doesn't draw as QGIS does is drawn as
+holding `NULL`, which QGIS takes as unknown and HuaGIS skips. What HuaGIS doesn't draw as QGIS does is drawn as
 near as it can, or left out, and said: the import's notes list, layer by layer, what was
-approximated (vector tile styles, text matched ignoring letter case, a memory layer's fields of kinds RustGIS hasn't as text, gradient and shapeburst fills' offsets left out and colour ramps other than gradients drawn from their first colour to their last, SVG, raster and random fills and dense brushes as a tint of their colour,
-raster image and SVG markers whose image RustGIS can't use as circles (one at a web address, which it
-doesn't fetch, on a network share (`\\host\share`, `file://host/share`), a relative name with `://` in it, or kept inside a `.qgz`; one a field or an expression gives, which RustGIS doesn't evaluate; a file that doesn't open or isn't a PNG, JPEG or SVG; one past
+approximated (vector tile styles, text matched ignoring letter case, a memory layer's fields of kinds HuaGIS hasn't as text, gradient and shapeburst fills' offsets left out and colour ramps other than gradients drawn from their first colour to their last, SVG, raster and random fills and dense brushes as a tint of their colour,
+raster image and SVG markers whose image HuaGIS can't use as circles (one at a web address, which it
+doesn't fetch, on a network share (`\\host\share`, `file://host/share`), a relative name with `://` in it, or kept inside a `.qgz`; one a field or an expression gives, which HuaGIS doesn't evaluate; a file that doesn't open or isn't a PNG, JPEG or SVG; one past
 2 MiB of base64, 2048 × 2048 pixels or as much to draw, an SVG with filters, text, images, animation or links to other files, the images it keeps or the pixels or memory of marker images it decodes
-until it restarts; an SVG of QGIS's own library, which RustGIS doesn't bring),
+until it restarts; an SVG of QGIS's own library, which HuaGIS doesn't bring),
 custom parameters a style gives an SVG marker left unapplied, an SVG marker in its layer's colours
 as a circle when a field or an expression sets its colours or outline width, image markers of a fixed aspect ratio in their image's own,
 see-through ones opaque and those anchored off their centre along lines centred,
@@ -452,8 +452,8 @@ a group layer's opacity applied to each of its layers and its blending mode draw
 relation on several pairs of fields related by the first, features shown over time from a start date
 alone, events lasting a fixed time shown at their date, a layer accumulating its features over time, features at the very end of a time step) and what was skipped (arrow lines, group layers' draw effects, other data-defined
 settings, draw effects, label callouts, contours and other raster
-renderers RustGIS has no match for, PostGIS and SQL Server tables, WFS and other sources
-RustGIS doesn't read, virtual layers with other queries, histogram, stacked bar and text diagrams, joins, virtual fields, a layer's other styles,
+renderers HuaGIS has no match for, PostGIS and SQL Server tables, WFS and other sources
+HuaGIS doesn't read, virtual layers with other queries, histogram, stacked bar and text diagrams, joins, virtual fields, a layer's other styles,
 time from an expression, a fixed range or redrawn as the time changes, a raster's or a service's time, and the project's print layouts, QGIS 3's older annotation balloons, map themes,
 bookmark groups and bookmarks the map's projection doesn't reach, polymorphic relations and its time span and steps). A database
 password in a project never reaches the notes.
@@ -532,7 +532,7 @@ The macOS native menu keeps some keys, such as ⌘Q. Its forwarded ⌘A remains 
 Select All, but cannot be assigned to another command.
 
 Use **Import…** and **Export…** in the editor to back up shortcuts or share them between desktop,
-macOS and browser sessions. Export writes `rustgis-shortcuts.json`, containing only differences from
+macOS and browser sessions. Export writes `huagis-shortcuts.json`, containing only differences from
 the current defaults. `Mod` means Ctrl, or ⌘ on macOS, so the same file works across platforms.
 Import merges with your current shortcuts: review the counts of bindings, conflicts and unknown
 commands, plus any skipped native menu bindings and their keys, then choose **Import** or
@@ -708,7 +708,7 @@ duplication and nudging have their own [layout shortcuts](layouts.md#layouts).
   name or code as in [Finding a coordinate system](maps.md#finding-a-coordinate-system)), and the
   **Extent** it opens on (the full extent, or **Use Current View** to keep the view you are looking
   at). A project opened at start keeps its own projection and view; the Projection and Extent
-  settings apply to the sample and a blank map. If the project no longer opens (moved or deleted), RustGIS starts with the sample
+  settings apply to the sample and a blank map. If the project no longer opens (moved or deleted), HuaGIS starts with the sample
   and says why. After a crash it starts with the sample too, in case the project is what crashed, and offers
   back the [recovery copy](#autosave-and-recovery) autosave kept of unsaved work, if any;
   starting `huagis --sample` also skips the start-up project. The choices are remembered on this

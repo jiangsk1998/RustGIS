@@ -151,7 +151,7 @@ fn cased(c: char) -> bool {
     c.is_lowercase() || c.is_uppercase()
 }
 
-/// Whether `expr`, read under `d`'s rules, compares a field with text that RustGIS, ignoring
+/// Whether `expr`, read under `d`'s rules, compares a field with text that HuaGIS, ignoring
 /// letter case, can match where QGIS doesn't. A field compared with a field isn't noted (types
 /// aren't known at import).
 pub(super) fn case_differs(expr: &str, d: Dialect) -> bool {
@@ -292,7 +292,7 @@ fn cut_at_joins(expr: &str) -> Vec<String> {
     parts
 }
 
-/// Whether `expr` has `NOT IN` with NULL in its list: RustGIS skips the NULL, so a value in none
+/// Whether `expr` has `NOT IN` with NULL in its list: HuaGIS skips the NULL, so a value in none
 /// of the rest is kept, where SQL (QGIS's expressions, SQLite) takes it as unknown.
 pub(super) fn null_in_not_in(expr: &str) -> bool {
     let expr = expr.trim();
@@ -350,7 +350,7 @@ pub(super) fn null_in_not_in(expr: &str) -> bool {
 /// Words of the expression language beyond a clause's: a bare one is never a field.
 const EXPRESSION_WORDS: [&str; 6] = ["CASE", "WHEN", "THEN", "ELSE", "END", "BETWEEN"];
 
-/// The words RustGIS's SQL has.
+/// The words HuaGIS's SQL has.
 fn keyword(w: &str) -> Option<&'static str> {
     Some(match w.to_ascii_uppercase().as_str() {
         "AND" => "AND",

@@ -156,7 +156,7 @@ pub enum Event {
         name: String,
         /// Where its copy is.
         path: PathBuf,
-        /// The picked document itself, when the system lets RustGIS write it back
+        /// The picked document itself, when the system lets HuaGIS write it back
         /// ([`Platform::write_back`]): a project file opened for reading and writing.
         document: Option<String>,
     },
@@ -178,7 +178,7 @@ pub enum Event {
     /// The outcome of a project save, including a picker that closed without saving.
     ProjectSave(Result<String, String>),
     /// The document a project save is about to report written ([`Event::ProjectSave`] follows),
-    /// when the system lets RustGIS write it back later ([`Platform::write_back`]).
+    /// when the system lets HuaGIS write it back later ([`Platform::write_back`]).
     ProjectDocument(String),
     /// A project couldn't be written back to its document ([`Platform::write_back`]): it answers
     /// the save as a failed [`Event::ProjectSave`] does.
@@ -258,8 +258,8 @@ impl Event {
             ["project-saved", name @ ..] if !name.is_empty() => Event::ProjectSave(Ok(name.join("\t"))),
             ["project-save-failed", text @ ..] if !text.is_empty() => Event::ProjectSave(Err(text.join("\t"))),
             ["position", lon, lat, accuracy, rest @ ..] if rest.len() <= 2 => {
-                let unknown = || Event::Failed(format!("The system reported something RustGIS doesn't know: {line}"));
-                // A time given that isn't one is a line RustGIS doesn't know, as below.
+                let unknown = || Event::Failed(format!("The system reported something HuaGIS doesn't know: {line}"));
+                // A time given that isn't one is a line HuaGIS doesn't know, as below.
                 let time = match rest.first() {
                     None => None,
                     Some(ms) => match ms.parse::<i64>() {
@@ -308,7 +308,7 @@ pub trait Platform {
     /// Other requests answer with [`Event::Saved`] or [`Event::Failed`].
     fn save_file(&self, name: &str, bytes: Vec<u8>, project: bool) -> Result<(), String>;
 
-    /// Writes the project `bytes` back to `document`, one the system said RustGIS may write
+    /// Writes the project `bytes` back to `document`, one the system said HuaGIS may write
     /// ([`Event::Picked`]'s or [`Event::ProjectDocument`]'s), with no picker. `Ok` means the
     /// request was accepted; it answers with [`Event::ProjectSave`], or [`Event::WriteBackFailed`]
     /// saying whether the document may be damaged and where the project as saved is kept then. A
@@ -350,7 +350,7 @@ pub trait Platform {
     /// while another is open replaces it, which closes first. `Ok` means it was asked for.
     fn enter_text(&self, entry: &TextEntry) -> Result<(), String> {
         let _ = entry;
-        Err("this system has no text field for RustGIS to open".into())
+        Err("this system has no text field for HuaGIS to open".into())
     }
 
     /// What happened since the last call, oldest first.

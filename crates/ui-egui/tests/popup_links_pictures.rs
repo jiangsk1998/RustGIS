@@ -1,6 +1,6 @@
 //! The identify pop-up links web addresses and shows a picture fetched from one, through the
 //! tile cache's downloads (here a fake fetcher, as the browser installs its own, which keeps
-//! every request: nothing reaches the network). A picture from RustGIS's asset server is fetched
+//! every request: nothing reaches the network). A picture from HuaGIS's asset server is fetched
 //! as the pop-up opens; one from anywhere else only once the user clicks Show Picture.
 
 use std::sync::{Arc, Mutex, MutexGuard};

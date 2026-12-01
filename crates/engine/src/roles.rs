@@ -459,7 +459,7 @@ fn text_document<T: DeserializeOwned + Serialize + Durable>(text: &str, depth: u
 
 /// A task document is cleaned through the typed task, as it always was (a key the task doesn't
 /// have is not kept), and then `format` and `requires` are put back from the document: `task.import`
-/// reads them (it refuses a newer format and what `requires` lists that this RustGIS doesn't know),
+/// reads them (it refuses a newer format and what `requires` lists that this HuaGIS doesn't know),
 /// and the typed copy has neither. Neither is a place for a credential, so a document whose header
 /// holds one is withheld whole (`[parameters withheld]`, which no replay reads as a task), as a
 /// document that doesn't read is; dropping only the header would let a replay skip the check.

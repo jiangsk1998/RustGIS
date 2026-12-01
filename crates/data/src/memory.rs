@@ -57,7 +57,7 @@ fn reading() -> (Option<u64>, &'static str) {
     }
 }
 
-/// What a phone's system allows RustGIS ([`set_phone`]).
+/// What a phone's system allows HuaGIS ([`set_phone`]).
 #[cfg(not(target_arch = "wasm32"))]
 struct Phone {
     /// The bytes it plans with, in place of the device's memory.
@@ -71,7 +71,7 @@ struct Phone {
 #[cfg(not(target_arch = "wasm32"))]
 static PHONE: std::sync::OnceLock<Option<Phone>> = std::sync::OnceLock::new();
 
-/// Says RustGIS runs on a phone, for the phone app to call once, before anything asks for a limit.
+/// Says HuaGIS runs on a phone, for the phone app to call once, before anything asks for a limit.
 /// The limits then plan with `allowed` bytes in place of the memory read here ([`physical`]):
 /// what the system lets the app use where it says (iOS), else the device's memory (Android). They
 /// plan for no more than `free` says is free each time it is asked
@@ -165,7 +165,7 @@ pub fn undo_history() -> usize {
     scaled(physical(), floor, ceiling, 1)
 }
 
-/// The memory RustGIS plans to hold on a computer with `memory` bytes (`None`: not known), what the
+/// The memory HuaGIS plans to hold on a computer with `memory` bytes (`None`: not known), what the
 /// session's layers, rasters and Undo history may take together before an edit that copies a
 /// layer is refused (#2431 fix 3): all of it but [`SHARE`], which is left for drawing, the window
 /// and a job running at the same time.
@@ -199,14 +199,14 @@ pub fn share(memory: Option<u64>, held: u64, free: Option<u64>) -> Option<u64> {
 }
 
 /// What is kept free beside a job or an edit's copy on a computer with `memory` bytes, for what
-/// RustGIS's estimates don't count (drawing, the window, the allocator's slack): a twentieth of
+/// HuaGIS's estimates don't count (drawing, the window, the allocator's slack): a twentieth of
 /// the memory, from 256 MiB up to 2 GiB, as drawing doesn't grow with the memory.
 pub fn margin(memory: u64) -> u64 {
     (memory / 20).clamp(256 << 20, 2 << 30)
 }
 
 /// The memory the computer has free now, read each time (#2431): what the system can give without
-/// swapping, the cache it can drop counted as free, with RustGIS's own use already taken off.
+/// swapping, the cache it can drop counted as free, with HuaGIS's own use already taken off.
 /// It reads files or asks the system, so it is read once a job or an edit, never in a loop.
 ///
 /// `None`:
@@ -215,9 +215,9 @@ pub fn margin(memory: u64) -> u64 {
 ///   runs;
 /// - in a container whose limit the limits follow: its usage counts the file cache the kernel only
 ///   drops near the limit, so it would read as nearly full after any large read; the limit itself
-///   bounds RustGIS there.
+///   bounds HuaGIS there.
 ///
-/// Memory RustGIS freed that its allocator keeps for reuse still counts as used here. On macOS
+/// Memory HuaGIS freed that its allocator keeps for reuse still counts as used here. On macOS
 /// the system counts pages programs are using as available too, so this rarely bounds anything
 /// there. On a phone it is what the app says its system has free ([`set_phone`]).
 pub fn available() -> Option<u64> {

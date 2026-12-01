@@ -362,7 +362,7 @@ fn a_system_counted_other_than_east_then_north_is_refused() {
     let e = s.run("map.goToXY", &json!({"position": "10000 3000000 EPSG:22275"})).unwrap_err();
     assert!(e.contains("counts a westing, then a southing"), "{e}");
     // A system whose EPSG definition names the northing first (LAEA Europe) still takes an
-    // easting, then a northing, as RustGIS holds and writes its coordinates.
+    // easting, then a northing, as HuaGIS holds and writes its coordinates.
     s.run("map.goToXY", &json!({"position": "4200000 2600000 EPSG:3035"})).unwrap();
 }
 

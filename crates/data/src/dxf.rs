@@ -1169,7 +1169,7 @@ struct Drawing {
 }
 
 /// Entities that can't be drawn, counted by layer (as written; compared ignoring case), paper
-/// space, and kind: one RustGIS doesn't draw (its name), or one it can't read (`None`).
+/// space, and kind: one HuaGIS doesn't draw (its name), or one it can't read (`None`).
 type LostCounts = BTreeMap<(String, bool, Option<String>), usize>;
 
 /// The magnitude of an ACI color index (negative means its layer is off). The one signed
@@ -1352,7 +1352,7 @@ struct Out {
     vertex_capped: bool,
     /// The copies the arrays above make together on the current nesting path.
     copies: usize,
-    /// Entities placed that RustGIS doesn't draw, by kind, and that couldn't be read.
+    /// Entities placed that HuaGIS doesn't draw, by kind, and that couldn't be read.
     unread: BTreeMap<String, usize>,
     bad: usize,
 }
@@ -1761,7 +1761,7 @@ pub fn read(file_name: &str, bytes: &[u8], opts: &Options) -> Result<Vec<(Datase
         let kinds: Vec<String> = out.unread.iter().map(|(k, n)| format!("{n} {k}")).collect();
         report.messages.push(crate::loss::Note::loss(
             crate::loss::LossCode::DroppedFeature,
-            format!("entities RustGIS doesn't draw were left out: {}", kinds.join(", ")),
+            format!("entities HuaGIS doesn't draw were left out: {}", kinds.join(", ")),
         ));
     }
     let skipped = out.bad + out.cut;
@@ -1933,7 +1933,7 @@ pub fn layers(file_name: &str, bytes: &[u8]) -> Result<Vec<String>> {
 mod tests {
     use super::*;
 
-    /// An entity RustGIS doesn't draw, or can't read, is counted where it would have been drawn:
+    /// An entity HuaGIS doesn't draw, or can't read, is counted where it would have been drawn:
     /// not at all in a block the drawing never places, and once for each placement of one it does.
     #[test]
     fn lost_entities_are_counted_where_they_would_be_drawn() {
@@ -1961,7 +1961,7 @@ mod tests {
         assert!(said(&redefined).is_empty(), "{:?}", said(&redefined));
         assert_eq!(
             said(&drawing("0 INSERT 2 B 10 5 20 5 0 INSERT 2 B 10 9 20 9")),
-            [("entities RustGIS doesn't draw were left out: 2 IMAGE".to_string(), Some(crate::loss::LossCode::DroppedFeature))]
+            [("entities HuaGIS doesn't draw were left out: 2 IMAGE".to_string(), Some(crate::loss::LossCode::DroppedFeature))]
         );
         // Blocks left out, or a layer not asked for: their contents aren't drawn, so nothing of
         // them is lost.

@@ -123,16 +123,16 @@ size. A radius in % is counted as that share of the largest size the SVG gives i
 isn't taken either when the SVG's own width or height is in em or ex and it has no `viewBox`, or
 when the width or height of a `<symbol>` or `<use>` inside it, or of an `<svg>` inside it with no
 `viewBox`, is in em or ex or past 100%. An `<svg>` with a `viewBox` takes the % from it whatever its
-own size. Each image is decoded once until RustGIS restarts, and kept decoded, at most 700 pixels a
+own size. Each image is decoded once until HuaGIS restarts, and kept decoded, at most 700 pixels a
 side: in all at most 256 megapixels of different marker images and 128 MiB once decoded (as many
 images as it keeps, at 177 × 177 each), so that a crafted file can't hold it for minutes; past it a
-new image is refused, or drawn as a circle, with a notice saying so, until RustGIS is restarted. A
+new image is refused, or drawn as a circle, with a notice saying so, until HuaGIS is restarted. A
 vector export keeps a compressed copy of each image it draws, at most about as much again (some 256
 MiB in all), which counts too and leaves less for new images.
 
 An image marker's size is its width, and it is as tall as its proportions make it, as QGIS draws a
 raster image or SVG marker; the symbol's fill and outline don't show. It turns with **Rotation**, is ringed
-when selected, and is kept in the project file. A project that has one opens only in a RustGIS that
+when selected, and is kept in the project file. A project that has one opens only in a HuaGIS that
 draws them. An image that doesn't decode draws a circle, so the point still shows; opening a
 project, map file or layer file, or adding styles, says which layers and styles have such an image,
 or one too large to keep. A PDF or SVG export keeps the image once, however many points and lines
@@ -416,8 +416,8 @@ strokes: a casing, a core and ticks across it. A marker can also be an image, wi
 at most 2048 × 2048 pixels, an SVG with no more to draw than such an image): as wide as its **Size**
 and as tall as its proportions make it, turned with the line, the stroke's colour and outline left
 out; selected, each is framed. An image a file gave that can't be drawn (too large to keep, one that
-doesn't decode, that has too many pixels or that is an SVG RustGIS can't draw) shows as a circle;
-changing the strokes in the pane makes it the circle, and says so. One past what RustGIS decodes
+doesn't decode, that has too many pixels or that is an SVG HuaGIS can't draw) shows as a circle;
+changing the strokes in the pane makes it the circle, and says so. One past what HuaGIS decodes
 until it restarts shows as a circle and is kept as it is. By command, `"markers"` on a stroke:
 
 ```text

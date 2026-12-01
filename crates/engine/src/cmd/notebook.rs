@@ -486,18 +486,18 @@ fn jupyter_outputs(outputs: &[Value]) -> (String, bool) {
 fn parse(text: &str, fallback_name: &str) -> Result<Notebook, String> {
     let v: Value = serde_json::from_str(text).map_err(|e| format!("not a notebook: {e}"))?;
     // Jupyter notebooks must be nbformat 4: older ones keep cells in worksheets and newer ones
-    // may hold structure RustGIS would lose on save.
+    // may hold structure HuaGIS would lose on save.
     if let Some(nbformat) = v.get("nbformat") {
         match nbformat.as_u64() {
             Some(4) => {}
             Some(major) if major < 4 => {
                 return Err(format!(
-                    "this is an nbformat {major} notebook; RustGIS opens nbformat 4 notebooks (Jupyter converts older ones)"
+                    "this is an nbformat {major} notebook; HuaGIS opens nbformat 4 notebooks (Jupyter converts older ones)"
                 ));
             }
             Some(major) => {
                 return Err(format!(
-                    "this is an nbformat {major} notebook; RustGIS opens nbformat 4 notebooks. Update RustGIS to open newer ones."
+                    "this is an nbformat {major} notebook; HuaGIS opens nbformat 4 notebooks. Update HuaGIS to open newer ones."
                 ));
             }
             None => {

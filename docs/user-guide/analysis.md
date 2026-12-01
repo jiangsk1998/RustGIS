@@ -1528,7 +1528,7 @@ The suite is an optional download, so HuaGIS itself stays small: the **GeoLibre 
 single `geolibre` program (about 20 MB to download). In the Tools pane, click
 **Install Whitebox and GeoLibre tools** under *Whitebox and GeoLibre tools*: HuaGIS downloads the runner for your
 platform from the geolibre-rust release it was built and tested with
-([1.8.3](https://github.com/opengeos/geolibre-rust/releases/tag/v1.8.3), the same runner the browser
+([1.8.3](https://github.com/huagis/geolibre-rust/releases/tag/v1.8.3), the same runner the browser
 uses), checks it against its published SHA-256 checksum (which catches a corrupted download; the
 release itself is trusted as when you download it by hand), checks that it starts and reports a
 version HuaGIS works with, and only then installs it in its data folder
@@ -1544,8 +1544,8 @@ you located yourself, and one on your `PATH` are left alone; HuaGIS looks for a 
 You can install the tools again at any time. In the browser,
 **Remove** unloads the tools and stops loading them when HuaGIS starts.
 
-An existing desktop runner is kept when RustGIS updates. To update a runner installed by RustGIS
-in place, run `gp.installGeolibre` from the command line in the updated RustGIS build. It downloads
+An existing desktop runner is kept when HuaGIS updates. To update a runner installed by HuaGIS
+in place, run `gp.installGeolibre` from the command line in the updated HuaGIS build. It downloads
 and checks the replacement before changing the installed program, so a download or verification
 failure leaves the installed runner in place. Restart the desktop app afterwards to reload its
 tools. For a runner you located yourself, download the new release and use **Locate…**.
@@ -1556,9 +1556,9 @@ after checking the result. Save the project or export the corrected layer as nee
 
 **In your language.** The tools' names, descriptions, parameters and toolboxes come in English.
 GeoLibre translates them into some twenty languages, in
-[language packs](https://github.com/opengeos/geolibre-language-packs) of about 2 MB each that it
-keeps out of its builds, and RustGIS reads the same packs. With the interface in a language GeoLibre
-has a pack for, click **Translate tools** beside *GeoLibre* at the top of the Tools pane: RustGIS
+[language packs](https://github.com/huagis/geolibre-language-packs) of about 2 MB each that it
+keeps out of its builds, and HuaGIS reads the same packs. With the interface in a language GeoLibre
+has a pack for, click **Translate tools** beside *GeoLibre* at the top of the Tools pane: HuaGIS
 downloads that language's pack from `languages.geolibre.app`, checks it as GeoLibre does (its format
 and version, text only, 5 MB at most) and keeps it in a `geolibre-languages` folder in its data
 folder, so it works offline from then on, and in later sessions, whenever the interface is in that
@@ -1613,14 +1613,14 @@ list syntax, and check the tool's own help for what a weight field left blank me
   **Panchromatic Sharpening** writes by default) becomes a colour layer of red, green, blue and
   alpha byte bands, exactly, with alpha 0 see-through; the messages say so. A 32-bit band with a
   top byte other than 0 or 255, or none at 255 (IDs, counts), stays one band.
-- LiDAR and other inputs RustGIS doesn't open as layers take a file path, read like Add Data
+- LiDAR and other inputs HuaGIS doesn't open as layers take a file path, read like Add Data
   reads one. Outputs are written to a fresh scratch folder and loaded from there.
 - **Output Name** names the new layer, as on the built-in tools; left empty, the layer takes the
   tool's name (in English). A tool with several outputs adds each output's name to it
   (`Flow streams`, `Flow basins`). A name a layer or table already has gets a number
   (`Contours 2`), and a name you typed that gets one is said in the messages. From the command
   line it is the same `output` key: `"params":{"input":"dem","output":"Slope 30 m"}`.
-- Each run is a separate `geolibre` process, so a tool that fails can't take RustGIS down.
+- Each run is a separate `geolibre` process, so a tool that fails can't take HuaGIS down.
 - From the command line: `gp.run={"tool":"geolibre:slope","params":{"input":"dem"}}`;
   `gp.tools` lists every tool's parameters, `gp.geolibre` shows the runner in use and
   `gp.setGeolibre={"path":"…"}` picks one.
@@ -1769,26 +1769,26 @@ cores; `gp.env` returns the threads and cores as `limits.threads` and `limits.co
 runs on one thread.
 
 `gp.env` also returns the memory limits on this computer (`limits`). On the desktop they follow the
-computer's memory, or on Linux the lowest memory limit of the control groups RustGIS runs in, its
+computer's memory, or on Linux the lowest memory limit of the control groups HuaGIS runs in, its
 own and those above it (set by a container runtime, or by systemd's `MemoryMax` for a service),
 when it is lower: each plans for a quarter of it, never below the web app's fixed limits and never
 above a ceiling. `limits.memorySource` says what they follow: `computer`, `container` (such a limit, lower than the computer's memory),
 `phone`, `override` or `unknown`. For tests, or to reproduce a smaller computer, set the environment
 variable `RUSTGIS_MEMORY_BYTES` to the memory in bytes (such as `8589934592` for 8 GiB) before
-starting RustGIS: it replaces the memory read from the computer and any container limit, and the
+starting HuaGIS: it replaces the memory read from the computer and any container limit, and the
 command line says so on every run. It isn't a way to go faster: a value above the computer's
 memory raises every limit past what it has, and a large job can then run out of memory.
 
 On a phone the limits plan the same way from what its system allows: on Android, the memory the
 device has, and no more than is free before Android starts ending processes; on iOS, what iOS says
 the app may still use. Where the web app's floor is lower (`rasterSamples`, `bufferBytes`), a
-phone takes it. There `undoBytes` plans for what is free too, once as RustGIS starts, and
+phone takes it. There `undoBytes` plans for what is free too, once as HuaGIS starts, and
 `threadScratchBytes` is the web app's 256 MiB (see [Memory](field-work.md#memory)).
 
 The limits below other than `threadScratchBytes`, `undoBytes` and `projectBytes` plan for less
 when memory is short, never below their floors. They plan for the smallest of three figures:
 - a quarter of the memory;
-- what is left of three quarters of it after what RustGIS holds, which matters once it holds more
+- what is left of three quarters of it after what HuaGIS holds, which matters once it holds more
   than half: on a 16 GiB computer holding 10 GiB, 2 GiB instead of 4 GiB;
 - what the computer has free now, less what is kept for drawing and the window (a twentieth of the
   memory, from 256 MiB up to 2 GiB), which matters when other programs use most of it.
@@ -1798,7 +1798,7 @@ copies of edits running in the background, in every project open in the process,
 command; `limits.heldBytes` gives it, and `limits.freeBytes` what is free. What is free is read each
 time, so the same job can pass now and be refused a minute later when another program has taken
 memory meanwhile. It isn't read when `RUSTGIS_MEMORY_BYTES` is set (`freeBytes` is then `null`), so
-tests give the same limits whatever else runs, nor in a container whose memory limit RustGIS
+tests give the same limits whatever else runs, nor in a container whose memory limit HuaGIS
 follows (the container's own count includes file cache, so the limit bounds it instead). On macOS
 the system counts memory other programs are using as available too, so this figure rarely lowers
 anything there. A file refused for its size says what is held and
@@ -1820,11 +1820,11 @@ too, so a file that opened earlier in the session can be refused later.
 | `fileBytes`: the largest file read into memory whole (CityGML, CityJSON, zips, DXF, GeoJSON not read in place, and the like; KML, KMZ, LandXML, RSS, Atom and GeoRSS stay at 256 MiB, as does every file on a phone; see [Data formats](data-formats.md)) | 256 MiB | 8 bytes for each byte of the file (about 512 MiB for every 16 GiB) | 4 GiB |
 
 Undo history keeps up to 40 steps. When the estimated memory for saved copies of features
-exceeds `undoBytes`, RustGIS drops the oldest Undo steps first, then the farthest Redo steps.
+exceeds `undoBytes`, HuaGIS drops the oldest Undo steps first, then the farthest Redo steps.
 It keeps the newest Undo step even if that step alone exceeds the limit. The first time this
 happens in a project, a message says so. Edits can still create a temporary full copy of a layer.
 
-Before an edit of a layer's or table's features or fields, RustGIS checks that this copy fits
+Before an edit of a layer's or table's features or fields, HuaGIS checks that this copy fits
 beside what it already holds: the open layers, tables and rasters, what only Undo and Redo keep,
 and the copies of edits still running in the background, all within three quarters of the
 computer's memory, and that the copy fits in what the computer has free now, less what is kept for
@@ -1840,7 +1840,7 @@ the size of the copy and what is held, or what is free when other programs use t
 steps set aside while another such edit is still running is refused, to run again once that one
 has finished. Edits made by a
 script, model, task or plugin aren't checked, nor is Paste Special (it makes a layer of its own) or
-reloading or repairing a layer's data. Nothing is checked where RustGIS can't read the computer's
+reloading or repairing a layer's data. Nothing is checked where HuaGIS can't read the computer's
 memory: in the web app, and on a computer that doesn't report it. Sizes are estimated, counting
 each text and part as the block of memory it takes, so they come out above the bytes themselves.
 
@@ -2073,7 +2073,7 @@ commands described here aren't on the tab or part of the extension, and run whet
   than EPSG:4326 is refused.
 - **Georeference** places a raster from control points (column, row, longitude, latitude) or
   stretches it over the map view (**Fit To Map View**, `"extent": "view"`). Those only shift and
-  scale a north-up grid, as RustGIS's geotransform has no rotation. Fitted to the view, the raster
+  scale a north-up grid, as HuaGIS's geotransform has no rotation. Fitted to the view, the raster
   is placed in the map's own system on a flat map of the Earth (Web Mercator's EPSG:3857, the map's
   EPSG or ESRI code, or a preset's definition), so it fills the view as drawn; on the globe and
   another body's map, over the longitude and latitude box the view shows. A turned or tilted map
@@ -2425,18 +2425,18 @@ and firstDate is the data cube summary's only.
   coarser cell size or a smaller area. First and firstDate read one group after another, so they
   hold the totals of the groups of the dates being read, one at a time read in turn (16 bytes a
   cell, and 4 more for the best date's rank).
-  `rustgis-cli run` takes a STAC collection's search up to
+  `huagis-cli run` takes a STAC collection's search up to
   10,000 items, as for a trend (the app and Python 2,000), and prints a summary's progress
   (`cube.reduce: 42%`). The layers
   are named after what they hold (`NDVI mean 2001`, `NDVI mean 2001–2025 month 03`, or the
   `"name"` given and the group) and kept in the project as GeoTIFFs.
 
 ```sh
-rustgis-cli run --cmd 'cube.reduce={"layers":["ndvi_2015","ndvi_2016","ndvi_2017","ndvi_2018"],"stat":"max"}'
-rustgis-cli run --data cobertura_1985.tif --data cobertura_1986.tif --data cobertura_1987.tif --cmd 'cube.reduce={"layers":["cobertura_1985","cobertura_1986","cobertura_1987"],"stat":"changes"}'
-rustgis-cli run --cmd 'cube.reduce={"url":"https://data.inpe.br/bdc/stac/v1","collection":"mod13q1-6.1","asset":"NDVI","bbox":[-44.8,-7.5,-44.3,-7.0],"start":"2001","end":"2025","cellSize":1000,"stat":"mean","by":"year","minValid":0.5,"name":"NDVI"}' --save urucui.rgis
-rustgis-cli run --cmd 'cube.reduce={"url":"https://data.inpe.br/bdc/stac/v1","collection":"S2-16D-2","asset":"B04","mask":{"asset":"SCL","keep":[2,4,5,6,7]},"bbox":[-43.003,-20.838,-42.754,-20.655],"start":"2025-06-01","end":"2025-08-31","stat":"first","name":"B04 cloud-free"}' --save vicosa.rgis
-rustgis-cli run --cmd 'cube.reduce={"url":"https://data.inpe.br/bdc/stac/v1","collection":"S2-16D-2","assets":["B04","B03","B02"],"mask":{"asset":"SCL","keep":[2,4,5,6,7]},"bbox":[-43.003,-20.838,-42.754,-20.655],"start":"2025-06-01","end":"2025-08-31","stat":"median","name":"RGB cloud-free"}' --save vicosa_rgb.rgis
+huagis-cli run --cmd 'cube.reduce={"layers":["ndvi_2015","ndvi_2016","ndvi_2017","ndvi_2018"],"stat":"max"}'
+huagis-cli run --data cobertura_1985.tif --data cobertura_1986.tif --data cobertura_1987.tif --cmd 'cube.reduce={"layers":["cobertura_1985","cobertura_1986","cobertura_1987"],"stat":"changes"}'
+huagis-cli run --cmd 'cube.reduce={"url":"https://data.inpe.br/bdc/stac/v1","collection":"mod13q1-6.1","asset":"NDVI","bbox":[-44.8,-7.5,-44.3,-7.0],"start":"2001","end":"2025","cellSize":1000,"stat":"mean","by":"year","minValid":0.5,"name":"NDVI"}' --save urucui.rgis
+huagis-cli run --cmd 'cube.reduce={"url":"https://data.inpe.br/bdc/stac/v1","collection":"S2-16D-2","asset":"B04","mask":{"asset":"SCL","keep":[2,4,5,6,7]},"bbox":[-43.003,-20.838,-42.754,-20.655],"start":"2025-06-01","end":"2025-08-31","stat":"first","name":"B04 cloud-free"}' --save vicosa.rgis
+huagis-cli run --cmd 'cube.reduce={"url":"https://data.inpe.br/bdc/stac/v1","collection":"S2-16D-2","assets":["B04","B03","B02"],"mask":{"asset":"SCL","keep":[2,4,5,6,7]},"bbox":[-43.003,-20.838,-42.754,-20.655],"start":"2025-06-01","end":"2025-08-31","stat":"median","name":"RGB cloud-free"}' --save vicosa_rgb.rgis
 ```
 
 ## Categorical raster area by zone

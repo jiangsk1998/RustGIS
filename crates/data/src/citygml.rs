@@ -911,7 +911,7 @@ impl Index {
                 self.other.get_or_insert_with(|| cut(srs));
                 Ok(())
             }
-            // One RustGIS doesn't know may be the same system as the other: said as unknown.
+            // One HuaGIS doesn't know may be the same system as the other: said as unknown.
             (a, b) if a.is_none() || b.is_none() => {
                 let (unknown, other) = if a.is_none() { (first.as_str(), srs) } else { (srs, first.as_str()) };
                 let both = if a.is_none() && b.is_none() { "two coordinate systems" } else { "a coordinate system" };
@@ -921,7 +921,7 @@ impl Index {
                     "which aren't read together; give the coordinate system (crs) to read it in one"
                 };
                 Err(DataError::Unsupported(format!(
-                    "{file_name}: it names {both} RustGIS doesn't know ({} beside {}), {then}",
+                    "{file_name}: it names {both} HuaGIS doesn't know ({} beside {}), {then}",
                     cut(unknown),
                     cut(other)
                 )))

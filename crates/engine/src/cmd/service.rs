@@ -41,7 +41,7 @@ pub fn commands() -> Vec<C> {
             r#"{"url": "a WCS address", "type"?: "wcs", "layer": "the coverage's name", "text"?: "the capabilities document, when already fetched", "documents"?: "additional fetched documents, as service.layers", "source_url"?: "the listed coverage's source_url", "describe"?: "its DescribeCoverage answer, when already fetched", "bbox"?: [west, south, east, north] | "view" (the default) | "full", "connection"?: "the saved web-service connection id whose login the request uses", "anonymous"?: boolean (never use a saved login for the coverage or its description)} → the GetCoverage address of a GeoTIFF (layer.addUrl adds it), its area in longitude/latitude, and "coverageCrs": the coverage's own system when it is asked in it (as layer.addUrl takes it, for an answer that doesn't say its system)"#,
         ),
         C::new("catalog.search", "Search Catalogue", "Home › Add", catalog_search).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Network)).view().params(
-            r#"{"url": "a catalogue's CSW address", "query"?: "words anywhere in the records", "bbox"?: [west, south, east, north] | "view" (none by default; one across the antimeridian isn't asked for, which a note says), "start"?: "the first record's position (a page's next)", "bboxCrs"?: "CRS84" | "none" (how the area's coordinate system is named to the catalogue; by default CRS84, and none when the catalogue answers that with an exception to a request RustGIS makes (a supplied text isn't asked again); the answer's bboxCrs says which was read, to give with its next page), "text"?: "the GetRecords answer, when already fetched", "connection"?: "as service.layers", "anonymous"?: bool (read without any saved login, S3 connection or implicit credentials)} → records with their service and download links (service.add or layer.addUrl add them; a link with "fromDocument": true came from a catalogue read from the internet: give layer.addUrl that too)"#,
+            r#"{"url": "a catalogue's CSW address", "query"?: "words anywhere in the records", "bbox"?: [west, south, east, north] | "view" (none by default; one across the antimeridian isn't asked for, which a note says), "start"?: "the first record's position (a page's next)", "bboxCrs"?: "CRS84" | "none" (how the area's coordinate system is named to the catalogue; by default CRS84, and none when the catalogue answers that with an exception to a request HuaGIS makes (a supplied text isn't asked again); the answer's bboxCrs says which was read, to give with its next page), "text"?: "the GetRecords answer, when already fetched", "connection"?: "as service.layers", "anonymous"?: bool (read without any saved login, S3 connection or implicit credentials)} → records with their service and download links (service.add or layer.addUrl add them; a link with "fromDocument": true came from a catalogue read from the internet: give layer.addUrl that too)"#,
         ),
     ];
     commands.extend(group::commands());
@@ -657,7 +657,7 @@ pub(crate) fn add_service_layer(
     };
     let first = fetch(s, url);
     // A WFS type asked in its own system that the server refuses (an error, or an exception
-    // report where features were expected) is asked once more in EPSG:4326, as before RustGIS
+    // report where features were expected) is asked once more in EPSG:4326, as before HuaGIS
     // asked types in their own system, and that is said.
     let refused = |r: &Result<(Downloaded, Drawing), String>| match r {
         Err(_) => true,
@@ -1513,7 +1513,7 @@ fn add_discovered(s: &mut Session, p: &Value, url: &str, want: &str, found: &Dis
             s.notify_counted(
                 Some(rustgis_data::loss::LossCode::DroppedLegend),
                 LEGENDS_LEFT_OUT_NOTICE,
-                // Those its address checks refused, and those the service offered that RustGIS
+                // Those its address checks refused, and those the service offered that HuaGIS
                 // can't show (another format, or an `ftp:` address).
                 u32::try_from(offered.saturating_sub(legends.len()).saturating_add(layer.legends_left_out)).unwrap_or(u32::MAX),
             );
@@ -2056,7 +2056,7 @@ pub(super) fn catalog_search_read(s: &mut Session, p: &Value, read: Option<Reach
         .collect();
     let mut out = json!({"matched": page.matched, "count": records.len(), "next": page.next, "records": records, "request": request});
     if dropped > 0 {
-        notes.push(format!("{dropped} links point to addresses RustGIS won't fetch for a catalogue on the web and are left out"));
+        notes.push(format!("{dropped} links point to addresses HuaGIS won't fetch for a catalogue on the web and are left out"));
     }
     if !notes.is_empty() {
         out["notes"] = json!(notes);
@@ -2415,7 +2415,7 @@ mod tests {
                 } else if url.contains("SORTBY=k") {
                     assert_eq!(budget, 0);
                     exhausted = true;
-                    return Err("the pages are larger than RustGIS downloads".into());
+                    return Err("the pages are larger than HuaGIS downloads".into());
                 } else if url.contains("STARTINDEX=3") {
                     return Err("HTTP 400".into());
                 } else {

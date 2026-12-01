@@ -1,4 +1,4 @@
-//! A conversion between two systems whose direct operation needs a datum grid RustGIS doesn't have
+//! A conversion between two systems whose direct operation needs a datum grid HuaGIS doesn't have
 //! is said as a system's is: by both systems' names, pointing to the setting that downloads it;
 //! with downloads on, a read waits for its grid, and turning them on asks for it. Its own test binary: grid folders and
 //! downloads are process-wide.
