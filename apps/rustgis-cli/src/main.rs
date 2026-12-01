@@ -560,9 +560,7 @@ fn ask(s: &mut Session, args: &[String], saved: Option<&Saved>, env: &Environmen
             return Ok(());
         };
         if let Err(e) = chatgpt::revoke(&r) {
-            eprintln!(
-                "signed out on this computer, but OpenAI didn't confirm it ({e}); disconnect HuaGIS in ChatGPT's settings if needed"
-            );
+            eprintln!("signed out on this computer, but OpenAI didn't confirm it ({e}); disconnect HuaGIS in ChatGPT's settings if needed");
             return Ok(());
         }
         eprintln!("signed out of ChatGPT");
@@ -1134,8 +1132,7 @@ fn cli() -> ExitCode {
     // Opting in reads the preferences once and touches no secret; the keychain is asked only when
     // a command needs one, and a keychain that can't be used is warned about once.
     let saved: Option<Saved> = if args.iter().any(|a| a == "--use-saved-secrets") {
-        let prefs =
-            rustgis_engine::prefs::opt_in(&mut s, rustgis_keychain::Keychain::default(), |w| eprintln!("huagis-cli: warning: {w}"));
+        let prefs = rustgis_engine::prefs::opt_in(&mut s, rustgis_keychain::Keychain::default(), |w| eprintln!("huagis-cli: warning: {w}"));
         // The ChatGPT sign-in shares the session's store.
         s.database_logins.secret_store().cloned().map(|store| {
             rustgis_assistant::chatgpt::set_secret_store(Some(store.clone()));

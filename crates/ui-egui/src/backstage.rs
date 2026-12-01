@@ -193,12 +193,7 @@ fn about(ui: &mut Ui, t: &Tokens) {
     ui.add_space(4.0);
     crate::chrome::project_links(ui);
     ui.add_space(8.0);
-    crate::i18n::paragraph(
-        ui,
-        "Sample data © Natural Earth (public domain).",
-        regular(12.5),
-        t.text_dim,
-    );
+    crate::i18n::paragraph(ui, "Sample data © Natural Earth (public domain).", regular(12.5), t.text_dim);
     crate::chrome::licence_links(ui);
 }
 

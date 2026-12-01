@@ -2990,10 +2990,7 @@ fn diagrams_carry_over_as_pie_diagrams() {
         "",
     ));
     assert!(
-        said(
-            &report,
-            r#"1 diagram category with a label of its own, which HuaGIS's legend shows by its field (the first: a as "Apples")"#
-        ),
+        said(&report, r#"1 diagram category with a label of its own, which HuaGIS's legend shows by its field (the first: a as "Apples")"#),
         "{:?}",
         report.notes
     );

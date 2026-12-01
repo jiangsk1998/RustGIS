@@ -572,9 +572,7 @@ fn add_layer(
                     name,
                     NoteKind::Skipped,
                     LossCode::DroppedFeature,
-                    format!(
-                        "the tile archive {at}: HuaGIS reads MBTiles files on this computer, and PMTiles archives there or on the web"
-                    ),
+                    format!("the tile archive {at}: HuaGIS reads MBTiles files on this computer, and PMTiles archives there or on the web"),
                 );
                 return Ok(None);
             }

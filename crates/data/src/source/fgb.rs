@@ -325,10 +325,7 @@ impl FgbSource {
             notes,
             zm_dropped: false,
         };
-        info.note_columns(
-            &left_out,
-            ["of a type HuaGIS has no field for was left out", "of types HuaGIS has no field for were left out"],
-        );
+        info.note_columns(&left_out, ["of a type HuaGIS has no field for was left out", "of types HuaGIS has no field for were left out"]);
         if has_zm {
             info.drop_zm((count > 0).then_some(count));
         }

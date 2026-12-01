@@ -2174,8 +2174,7 @@ pub(crate) mod tests {
         };
         finish(&mut app, None);
         assert!(app.session.notices.is_empty());
-        let warning =
-            rustgis_assistant::Error::new(rustgis_assistant::Recovery::Auth, "the ChatGPT sign-ins were saved by a newer HuaGIS");
+        let warning = rustgis_assistant::Error::new(rustgis_assistant::Recovery::Auth, "the ChatGPT sign-ins were saved by a newer HuaGIS");
         finish(&mut app, Some(warning.clone()));
         finish(&mut app, Some(warning));
         assert_eq!(app.session.notices.len(), 1);

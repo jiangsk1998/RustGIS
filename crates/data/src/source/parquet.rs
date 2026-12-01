@@ -375,10 +375,7 @@ impl ParquetSource {
             notes,
             zm_dropped: false,
         };
-        info.note_columns(
-            &left_out,
-            ["of a type HuaGIS has no field for was left out", "of types HuaGIS has no field for were left out"],
-        );
+        info.note_columns(&left_out, ["of a type HuaGIS has no field for was left out", "of types HuaGIS has no field for were left out"]);
         // An empty file loses nothing.
         if zm && count != Some(0) {
             info.drop_zm(if all_zm { count } else { None });

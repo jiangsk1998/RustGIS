@@ -167,9 +167,7 @@ fn crs_of(vlrs: &[Vlr]) -> Option<std::result::Result<(Crs, Option<String>), Str
         }
     }
     let code = code?;
-    Some(
-        Crs::from_epsg(u32::from(code)).map(|c| (c, None)).ok_or_else(|| format!("EPSG:{code} isn't a coordinate system HuaGIS converts")),
-    )
+    Some(Crs::from_epsg(u32::from(code)).map(|c| (c, None)).ok_or_else(|| format!("EPSG:{code} isn't a coordinate system HuaGIS converts")))
 }
 
 /// The horizontal part of a compound WKT (a projected or geographic system with a vertical one,

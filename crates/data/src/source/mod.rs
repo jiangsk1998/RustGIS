@@ -170,11 +170,7 @@ pub(crate) fn not_pictures_note(dropped: &[String]) -> String {
         [one] => format!("{one} holds data that isn't pictures HuaGIS can show, so it isn't read"),
         _ => {
             let names: Vec<&str> = dropped.iter().map(String::as_str).collect();
-            format!(
-                "{} columns hold data that isn't pictures HuaGIS can show and aren't read: {}",
-                dropped.len(),
-                crate::name_list(&names)
-            )
+            format!("{} columns hold data that isn't pictures HuaGIS can show and aren't read: {}", dropped.len(), crate::name_list(&names))
         }
     }
 }

@@ -845,10 +845,7 @@ mod tests {
         assert_eq!(text, "marker sizes HuaGIS can't read, left out");
         let (s, text) = styled_pms(json!("abc"), json!(18));
         assert_eq!(s.size, 18.0);
-        assert_eq!(
-            text,
-            "marker sizes HuaGIS can't read, left out; picture markers with no width, drawn with their height as their width"
-        );
+        assert_eq!(text, "marker sizes HuaGIS can't read, left out; picture markers with no width, drawn with their height as their width");
         // With a width, it is drawn by it, and the height's 0 said.
         let (s, text) = styled_pms(json!(15), json!(0));
         assert_eq!(s.size, 15.0);

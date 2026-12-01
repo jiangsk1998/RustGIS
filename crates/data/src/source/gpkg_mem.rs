@@ -243,10 +243,7 @@ impl GpkgMemSource {
             notes,
             zm_dropped: false,
         };
-        info.note_columns(
-            &left_out,
-            ["of a type HuaGIS has no field for was left out", "of types HuaGIS has no field for were left out"],
-        );
+        info.note_columns(&left_out, ["of a type HuaGIS has no field for was left out", "of types HuaGIS has no field for were left out"]);
         let mut src = GpkgMemSource { info, db, table, geom_col, field_cols, reproject };
         // The extent the file declares, else the envelopes in the geometry headers.
         let native = match declared.filter(|e| !e.is_empty()) {

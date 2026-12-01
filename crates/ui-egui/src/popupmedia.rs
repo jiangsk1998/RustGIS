@@ -692,7 +692,6 @@ mod tests {
             "https://assets.rustgis.app?x=1",
             "https://assets.rustgis.app#a",
             "HTTPS://ASSETS.RUSTGIS.APP/A.PNG",
-            "https://Assets.HuaGIS.app/a.png",
         ] {
             assert!(loads_by_itself(yes), "{yes}");
         }

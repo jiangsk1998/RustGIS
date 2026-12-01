@@ -2150,39 +2150,42 @@ pub fn about(app: &mut RustGisApp, ctx: &egui::Context) {
     if app.ui.about {
         let logo_tex = app.logo(ctx);
         let mut open = true;
-        egui::Window::new(tl!("About HuaGIS")).open(&mut open).collapsible(false).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.set_width(420.0);
-            ui.horizontal(|ui| {
-                let (r, _) = ui.allocate_exact_size(vec2(56.0, 56.0), Sense::hover());
-                logo_tex.inspect(|id| {
-                    ui.painter().image(*id, r, egui::Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), egui::Color32::WHITE);
+        egui::Window::new(tl!("About HuaGIS"))
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .pivot(Align2::CENTER_CENTER)
+            .default_pos(ctx.content_rect().center())
+            .show(ctx, |ui| {
+                ui.set_width(420.0);
+                ui.horizontal(|ui| {
+                    let (r, _) = ui.allocate_exact_size(vec2(56.0, 56.0), Sense::hover());
+                    logo_tex.inspect(|id| {
+                        ui.painter().image(*id, r, egui::Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), egui::Color32::WHITE);
+                    });
+                    ui.vertical(|ui| {
+                        ui.label(egui::RichText::new(tl!("HuaGIS")).font(semibold(20.0)));
+                        ui.label(
+                            egui::RichText::new(crate::i18n::fmt("Version {version}", &[("version", env!("CARGO_PKG_VERSION"))])).weak(),
+                        );
+                    });
                 });
-                ui.vertical(|ui| {
-                    ui.label(egui::RichText::new(tl!("HuaGIS")).font(semibold(20.0)));
-                    ui.label(egui::RichText::new(crate::i18n::fmt("Version {version}", &[("version", env!("CARGO_PKG_VERSION"))])).weak());
-                });
+                ui.add_space(8.0);
+                let t = Tokens::get(ctx);
+                crate::i18n::paragraph(
+                    ui,
+                    "HuaGIS is a modern GIS for mapping, analyzing and sharing geospatial data on the desktop and in the browser.",
+                    regular(12.5),
+                    t.text,
+                );
+                ui.add_space(4.0);
+                project_links(ui);
+                ui.add_space(6.0);
+                crate::i18n::paragraph(ui, "Sample data: Natural Earth (public domain).", regular(10.5), ui.visuals().weak_text_color());
+                let (fonts_from, _) = (rustgis_engine::render::fonts::ui_fonts().source.clone(), ());
+                ui.label(egui::RichText::new(crate::i18n::fmt("Interface font: {font}", &[("font", &fonts_from)])).small().weak());
+                licence_links(ui);
             });
-            ui.add_space(8.0);
-            let t = Tokens::get(ctx);
-            crate::i18n::paragraph(
-                ui,
-                "HuaGIS is a modern GIS for mapping, analyzing and sharing geospatial data on the desktop and in the browser.",
-                regular(12.5),
-                t.text,
-            );
-            ui.add_space(4.0);
-            project_links(ui);
-            ui.add_space(6.0);
-            crate::i18n::paragraph(
-                ui,
-                "Sample data: Natural Earth (public domain).",
-                regular(10.5),
-                ui.visuals().weak_text_color(),
-            );
-            let (fonts_from, _) = (rustgis_engine::render::fonts::ui_fonts().source.clone(), ());
-            ui.label(egui::RichText::new(crate::i18n::fmt("Interface font: {font}", &[("font", &fonts_from)])).small().weak());
-            licence_links(ui);
-        });
         app.ui.about = open;
     }
     if app.ui.shortcuts {

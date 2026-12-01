@@ -390,10 +390,7 @@ impl GpkgSource {
             notes,
             zm_dropped: false,
         };
-        info.note_columns(
-            &left_out,
-            ["of a type HuaGIS has no field for was left out", "of types HuaGIS has no field for were left out"],
-        );
+        info.note_columns(&left_out, ["of a type HuaGIS has no field for was left out", "of types HuaGIS has no field for were left out"]);
         let file = Some((path.to_path_buf(), id));
         let mut src = GpkgSource {
             info,
