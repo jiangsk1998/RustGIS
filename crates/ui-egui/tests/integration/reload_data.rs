@@ -19,7 +19,7 @@ fn fixture() -> (tempfile::TempDir, Harness<'static, RustGisApp>, u32) {
         data.push(Some(Geometry::Point(Coord::new(x, 20.0))), vec![Value::Text("original".into())]);
     }
     gpkg::write_in(&data, &path, Crs::LonLat).unwrap();
-    let mut app = RustGisApp::new(Session::new(Project::default()));
+    let mut app = super::english(RustGisApp::new(Session::new(Project::default())));
     let id =
         app.run("gpkg.addLayer", json!({"path": path, "table": "places", "name": "My Places"})).unwrap()["layer"].as_u64().unwrap() as u32;
     app.run("edit.enable", json!({"on": true})).unwrap();

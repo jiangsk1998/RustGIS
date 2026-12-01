@@ -9,7 +9,7 @@ fn harness() -> egui_kittest::Harness<'static, RustGisApp> {
 }
 
 fn harness_with_services(services: Services) -> egui_kittest::Harness<'static, RustGisApp> {
-    let mut app = RustGisApp::new(Session::new(Project::default())).with_services(services);
+    let mut app = super::english(RustGisApp::new(Session::new(Project::default()))).with_services(services);
     app.run("layer.template", json!({"template": "lines", "name": "Paths"})).unwrap();
     app.run("edit.addFeature", json!({"geometry": {"type": "LineString", "coordinates": [[0, 0], [0, 0.001]]}})).unwrap();
     app.run("select.rows", json!({"layer": "Paths", "rows": [0]})).unwrap();
@@ -381,7 +381,7 @@ fn measurement_unit_choice_is_saved_restored_and_available_to_scripts() {
     h.get_by_role_and_label(egui::accesskit::Role::RadioButton, "Imperial").click();
     h.step();
     assert!(saved.lock().unwrap().contains(&("measurement_units".into(), "imperial".into())));
-    let mut restored = RustGisApp::new(Session::new(Project::default())).with_services(Services {
+    let mut restored = super::english(RustGisApp::new(Session::new(Project::default()))).with_services(Services {
         load_pref: Some(Box::new(|k| (k == "measurement_units").then(|| "imperial".into()))),
         ..Services::default()
     });

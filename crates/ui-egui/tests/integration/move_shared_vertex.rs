@@ -35,7 +35,7 @@ fn harness() -> Harness<'static, RustGisApp> {
     session.map_mut().camera.res = 0.8;
     session.map_mut().camera.set_bearing(17.);
     session.map_mut().editing.snapping.enabled = false;
-    let mut app = RustGisApp::new(session);
+    let mut app = super::english(RustGisApp::new(session));
     app.run("tool.set", json!({"tool":"editVertices"})).unwrap();
     app.ui.tab = "Edit".into();
     app.session.clear_history();
@@ -116,7 +116,7 @@ fn ribbon_toggle_routes_polygon_drag_and_undoes_all_neighbours() {
     h.state_mut().run("edit.redo", json!(null)).unwrap();
     assert_eq!(geometries(&h), after);
     let project = serde_json::to_string(&h.state().session.project).unwrap();
-    let fresh = RustGisApp::new(Session::new(Project::from_json(&project).unwrap()));
+    let fresh = super::english(RustGisApp::new(Session::new(Project::from_json(&project).unwrap())));
     assert!(!fresh.map.move_shared_vertices);
 }
 

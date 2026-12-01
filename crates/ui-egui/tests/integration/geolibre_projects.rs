@@ -13,7 +13,7 @@ fn project() -> Vec<u8> {
 fn geolibre_card_picker_completion_imports_a_map_without_replacing_work() {
     let calls = Arc::new(Mutex::new(Vec::new()));
     let picked = calls.clone();
-    let mut app = RustGisApp::with_sample().with_services(Services {
+    let mut app = super::english(RustGisApp::with_sample()).with_services(Services {
         open_async: Some(Box::new(move |purpose| picked.lock().unwrap().push(purpose.to_string()))),
         ..Default::default()
     });
@@ -44,7 +44,7 @@ fn geolibre_card_picker_completion_imports_a_map_without_replacing_work() {
 #[test]
 fn geolibre_drop_and_legacy_name_share_the_import_path() {
     for name in ["MAP.GEOLIBRE", "map.geolibre.json", "plan#2.geolibre", "plan?2.geolibre.json"] {
-        let mut app = RustGisApp::with_sample();
+        let mut app = super::english(RustGisApp::with_sample());
         let maps = app.session.project.maps.len();
         app.open_bytes(name, &project()).unwrap();
         assert_eq!(app.session.project.maps.len(), maps + 1);

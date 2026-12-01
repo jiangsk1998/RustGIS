@@ -18,7 +18,7 @@ fn harness(prefs: Arc<Mutex<HashMap<String, String>>>) -> egui_kittest::Harness<
         })),
         ..Services::default()
     };
-    let app = RustGisApp::new(Session::new(Project::default())).with_services(services);
+    let app = super::english(RustGisApp::new(Session::new(Project::default()))).with_services(services);
     egui_kittest::Harness::builder().with_size(egui::vec2(1400.0, 900.0)).with_max_steps(64).build_ui_state(
         |ui, app: &mut RustGisApp| {
             let ctx = ui.ctx().clone();
@@ -40,7 +40,7 @@ fn native_select_all_app(changes: Option<&str>) -> RustGisApp {
     let layer = session.map_mut().add_dataset(data);
     session.active_layer = Some(layer);
     let chord = egui::KeyboardShortcut::new(egui::Modifiers::COMMAND, egui::Key::A);
-    let mut app = RustGisApp::new(session);
+    let mut app = super::english(RustGisApp::new(session));
     app.ui.reserved_shortcuts = vec![chord];
     app.ui.forwarded_shortcuts = vec![(chord, "select.all")];
     let mut services = Services::default();
@@ -98,7 +98,7 @@ fn native_forwarded_keys_preserve_preferences_and_refuse_other_commands() {
     let file = |bindings: &str| format!(r#"{{"rustgis_shortcuts":1,"bindings":{bindings}}}"#);
     // Export on a shell without native reservations: a rebind includes the default's removal
     // as well as its replacement, so importing must leave out both halves of a rejected rebind.
-    let mut source = RustGisApp::new(Session::new(Project::default()));
+    let mut source = super::english(RustGisApp::new(Session::new(Project::default())));
     source.run("ui.shortcuts.set", json!({"keys":"Mod+A","command":"select.clear"})).unwrap();
     source.run("ui.shortcuts.set", json!({"keys":"Mod+J","command":"select.clear"})).unwrap();
     let mixed = source.run("ui.shortcuts.export", json!({"text":true})).unwrap()["text"].as_str().unwrap().to_owned();
@@ -427,7 +427,7 @@ fn browser_picker_payload_and_download_use_the_portable_document() {
 #[test]
 fn import_counts_final_conflicting_keys_and_recognizes_help() {
     use serde_json::json;
-    let mut app = RustGisApp::new(Session::new(Project::default()));
+    let mut app = super::english(RustGisApp::new(Session::new(Project::default())));
     let text = json!({"rustgis_shortcuts":1,"bindings":[
         {"keys":"Mod+T","command":"select.clear"},
         {"keys":"Mod+T","command":"ui.shortcuts"},
@@ -449,7 +449,7 @@ fn desktop_file_round_trip_and_failed_download() {
     use serde_json::json;
     let folder = tempfile::tempdir().unwrap();
     let path = folder.path().join("keys.json");
-    let mut app = RustGisApp::new(Session::new(Project::default()));
+    let mut app = super::english(RustGisApp::new(Session::new(Project::default())));
     app.run("ui.shortcuts.set", json!({"keys":"F8","command":"select.clear"})).unwrap();
     app.run("ui.shortcuts.export", json!({"path":path})).unwrap();
     app.run("ui.shortcuts.reset", Value::Null).unwrap();

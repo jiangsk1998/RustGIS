@@ -10,7 +10,7 @@ const KEY: &str = "layout_favourite_arrangement";
 fn the_favourite_arrangement_is_saved_and_restored() {
     let saved = Arc::new(Mutex::new(Vec::<(String, String)>::new()));
     let writes = saved.clone();
-    let mut app = RustGisApp::new(Session::new(Project::default())).with_services(Services {
+    let mut app = super::english(RustGisApp::new(Session::new(Project::default()))).with_services(Services {
         save_pref: Some(Box::new(move |k, v| writes.lock().unwrap().push((k.to_string(), v.to_string())))),
         ..Services::default()
     });
@@ -23,14 +23,14 @@ fn the_favourite_arrangement_is_saved_and_restored() {
         app.run("layout.arrangement", json!({"favourite": favourite})).unwrap();
         let value = saved.lock().unwrap().iter().rev().find(|(k, _)| k == KEY).map(|(_, v)| v.clone()).unwrap();
         // A new app reading it back has it as its favourite.
-        let restored = RustGisApp::new(Session::new(Project::default()))
+        let restored = super::english(RustGisApp::new(Session::new(Project::default())))
             .with_services(Services { load_pref: Some(Box::new(move |k| (k == KEY).then(|| value.clone()))), ..Services::default() });
         assert_eq!(restored.session.layout_favourite, favourite);
         // A valid one says nothing.
         assert!(!restored.session.notices.iter().any(|n| n.text.contains("favourite arrangement")));
     }
     // A saved null is the default, named, with nothing to say.
-    let restored = RustGisApp::new(Session::new(Project::default()))
+    let restored = super::english(RustGisApp::new(Session::new(Project::default())))
         .with_services(Services { load_pref: Some(Box::new(|k| (k == KEY).then(|| "null".to_string()))), ..Services::default() });
     assert_eq!(restored.session.layout_favourite, json!("classic"));
     assert!(!restored.session.notices.iter().any(|n| n.text.contains("favourite arrangement")));
@@ -38,7 +38,7 @@ fn the_favourite_arrangement_is_saved_and_restored() {
     for bad in ["\"tidy\"", "not json", "{\"locator\": \"top-left\"}"] {
         let mut session = Session::new(Project::default());
         session.layout_favourite = json!("mirrored");
-        let restored = RustGisApp::new(session)
+        let restored = super::english(RustGisApp::new(session))
             .with_services(Services { load_pref: Some(Box::new(move |k| (k == KEY).then(|| bad.to_string()))), ..Services::default() });
         assert_eq!(restored.session.layout_favourite, json!("classic"), "{bad}");
         // ... and says so.
@@ -55,7 +55,7 @@ fn saved_arrangements_are_kept_and_restored() {
     const SAVED: &str = "layout_saved_arrangements";
     let saved = Arc::new(Mutex::new(Vec::<(String, String)>::new()));
     let writes = saved.clone();
-    let mut app = RustGisApp::new(Session::new(Project::default())).with_services(Services {
+    let mut app = super::english(RustGisApp::new(Session::new(Project::default()))).with_services(Services {
         save_pref: Some(Box::new(move |k, v| writes.lock().unwrap().push((k.to_string(), v.to_string())))),
         ..Services::default()
     });
@@ -66,7 +66,7 @@ fn saved_arrangements_are_kept_and_restored() {
     let last = |key: &str| saved.lock().unwrap().iter().rev().find(|(k, _)| k == key).map(|(_, v)| v.clone()).unwrap();
     let (arrangements, favourite) = (last(SAVED), last(KEY));
     assert_eq!(serde_json::from_str::<serde_json::Value>(&arrangements).unwrap(), json!({"Atlas": atlas}));
-    let restored = RustGisApp::new(Session::new(Project::default())).with_services(Services {
+    let restored = super::english(RustGisApp::new(Session::new(Project::default()))).with_services(Services {
         load_pref: Some(Box::new(move |k| match k {
             SAVED => Some(arrangements.clone()),
             KEY => Some(favourite.clone()),
@@ -81,7 +81,7 @@ fn saved_arrangements_are_kept_and_restored() {
     let half = json!({"locator": "top-left"});
     let text = json!({"Atlas": atlas, "atlas": half, "best": atlas, "Half": half}).to_string();
     let writes = saved.clone();
-    let mut restored = RustGisApp::new(Session::new(Project::default())).with_services(Services {
+    let mut restored = super::english(RustGisApp::new(Session::new(Project::default()))).with_services(Services {
         load_pref: Some(Box::new(move |k| (k == SAVED).then(|| text.clone()))),
         save_pref: Some(Box::new(move |k, v| writes.lock().unwrap().push((k.to_string(), v.to_string())))),
         ..Services::default()
@@ -102,7 +102,7 @@ fn saved_arrangements_are_kept_and_restored() {
     assert_eq!(written["Half"]["locator"], "top-right", "{written}");
     // Text that isn't a list of arrangements is said, and never saved over.
     let writes = saved.clone();
-    let mut restored = RustGisApp::new(Session::new(Project::default())).with_services(Services {
+    let mut restored = super::english(RustGisApp::new(Session::new(Project::default()))).with_services(Services {
         load_pref: Some(Box::new(|k| (k == SAVED).then(|| "a newer format".to_string()))),
         save_pref: Some(Box::new(move |k, v| writes.lock().unwrap().push((k.to_string(), v.to_string())))),
         ..Services::default()
@@ -117,7 +117,7 @@ fn saved_arrangements_are_kept_and_restored() {
     let mirrored = json!({"locator": "top-right", "northArrow": "top-left", "legend": "bottom-right", "scaleBar": "bottom-left"});
     let text = json!({"Atlas": atlas, "atlas": mirrored, "ATLAS": {"locator": "middle"}, "Keep": mirrored}).to_string();
     let writes = saved.clone();
-    let mut restored = RustGisApp::new(Session::new(Project::default())).with_services(Services {
+    let mut restored = super::english(RustGisApp::new(Session::new(Project::default()))).with_services(Services {
         load_pref: Some(Box::new(move |k| (k == SAVED).then(|| text.clone()))),
         save_pref: Some(Box::new(move |k, v| writes.lock().unwrap().push((k.to_string(), v.to_string())))),
         ..Services::default()
@@ -130,7 +130,7 @@ fn saved_arrangements_are_kept_and_restored() {
     // the next start keeps the new one; one this version can't read stays.
     let text = json!({"Atlas": atlas, "atlas": mirrored, "zed": {"locator": "middle"}}).to_string();
     let writes = saved.clone();
-    let mut restored = RustGisApp::new(Session::new(Project::default())).with_services(Services {
+    let mut restored = super::english(RustGisApp::new(Session::new(Project::default()))).with_services(Services {
         load_pref: Some(Box::new(move |k| (k == SAVED).then(|| text.clone()))),
         save_pref: Some(Box::new(move |k, v| writes.lock().unwrap().push((k.to_string(), v.to_string())))),
         ..Services::default()
@@ -138,7 +138,7 @@ fn saved_arrangements_are_kept_and_restored() {
     // Replaced under its very name, it takes the place of the usable entry passed over beside it.
     let replaced = json!({"Atlas": atlas, "atlas": mirrored}).to_string();
     let writes = saved.clone();
-    let mut kept = RustGisApp::new(Session::new(Project::default())).with_services(Services {
+    let mut kept = super::english(RustGisApp::new(Session::new(Project::default()))).with_services(Services {
         load_pref: Some(Box::new(move |k| (k == SAVED).then(|| replaced.clone()))),
         save_pref: Some(Box::new(move |k, v| writes.lock().unwrap().push((k.to_string(), v.to_string())))),
         ..Services::default()

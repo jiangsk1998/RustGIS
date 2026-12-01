@@ -20,7 +20,7 @@ fn harness(app: RustGisApp) -> Harness {
 }
 
 fn empty_app() -> RustGisApp {
-    RustGisApp::new(Session::new(Project::default()))
+    super::english(RustGisApp::new(Session::new(Project::default())))
 }
 
 fn click(h: &mut Harness, label: &str) {

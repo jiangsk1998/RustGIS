@@ -19,7 +19,7 @@ fn harness(tool: &str, values: serde_json::Value) -> Harness<'static, RustGisApp
     table.push(None, vec![Value::Text("North".into()), Value::Text("A".into()), Value::Float(2.0)]);
     session.project.add_table(table);
     session.map_mut().add_dataset(Dataset::new("Target", GeometryType::Point, vec![Field::new("target_only", FieldType::Text)]));
-    let mut app = RustGisApp::new(session);
+    let mut app = super::english(RustGisApp::new(session));
     app.run("ui.gp.open", json!({"tool": tool, "values": values})).unwrap();
     let mut h = Harness::builder().with_size(egui::vec2(1500.0, 1400.0)).with_max_steps(64).build_ui_state(
         |ui, app: &mut RustGisApp| {

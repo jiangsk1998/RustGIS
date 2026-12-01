@@ -2039,7 +2039,7 @@ mod tests {
     #[test]
     fn landscape_capture_scrolls_actions_and_form_into_view() {
         let ctx = egui::Context::default();
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         app.chrome = Some(chrome);
         let target = target(&mut app, GeometryType::Polygon);
         let field = &app.session.map().layer(target.id).unwrap().dataset.fields[0];
@@ -2102,7 +2102,7 @@ mod tests {
     #[test]
     fn portrait_capture_keeps_finish_visible_while_the_form_scrolls() {
         let ctx = egui::Context::default();
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         app.chrome = Some(chrome);
         let target = target(&mut app, GeometryType::Polygon);
         for i in 0..8 {
@@ -2155,7 +2155,7 @@ mod tests {
     #[test]
     fn every_sheet_draws_for_the_sample_and_for_an_empty_map() {
         let ctx = egui::Context::default();
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         for shown in [Sheet::None, Sheet::Layers, Sheet::Capture, Sheet::More, Sheet::Assistant] {
             frame(&mut app, &ctx, shown);
             assert_eq!(sheet(&ctx), shown);
@@ -2171,7 +2171,7 @@ mod tests {
 
     #[test]
     fn a_map_with_a_tile_layer_draws_its_sheet_and_takes_the_rows_commands() {
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         run(&mut app, "map.addTiles", json!({"url": "https://tiles.example.com/{z}/{x}/{y}.png", "name": "Imagery"}));
         assert_eq!(app.session.map().tiles.len(), 1);
         frame(&mut app, &egui::Context::default(), Sheet::Layers);
@@ -2181,7 +2181,7 @@ mod tests {
 
     #[test]
     fn a_project_with_unsaved_changes_is_kept_until_the_user_answers() {
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         app.session.mark_saved();
         let layers = app.session.map().layers.len();
         assert!(layers > 0);
@@ -2195,10 +2195,17 @@ mod tests {
 
     #[test]
     fn a_saved_project_is_replaced_without_a_question() {
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         app.session.mark_saved();
         run(&mut app, "project.new", Value::Null);
         assert!(app.session.map().layers.is_empty());
+    }
+
+    /// The tests read the words the interface paints in English, so each app starts in English
+    /// whatever the system's language: an unset `language` preference follows the system's.
+    pub(crate) fn english(mut app: RustGisApp) -> RustGisApp {
+        app.ui.language = "en".into();
+        app
     }
 
     /// The whole app in the touch interface, in a phone's window, worked by one finger.
@@ -2213,7 +2220,7 @@ mod tests {
     impl Held {
         pub(crate) fn new() -> Held {
             let mut held =
-                Held { app: RustGisApp::with_sample(), ctx: egui::Context::default(), time: 0.0, screen: Vec2::new(411.0, 800.0) };
+                Held { app: english(RustGisApp::with_sample()), ctx: egui::Context::default(), time: 0.0, screen: Vec2::new(411.0, 800.0) };
             held.app.chrome = Some(chrome);
             // The fonts and the panels take a few frames to settle.
             for _ in 0..5 {
@@ -2584,7 +2591,7 @@ mod tests {
     #[test]
     fn a_point_is_captured_where_the_map_is_centred_with_what_the_form_holds() {
         let ctx = egui::Context::default();
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         // The sample's Cities are points.
         let cities = target(&mut app, GeometryType::Point);
         assert_eq!(cities.name, "Cities");
@@ -2621,7 +2628,7 @@ mod tests {
     #[test]
     fn a_line_and_a_polygon_are_captured_through_their_vertices() {
         let ctx = egui::Context::default();
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         // Too few vertices make no geometry; enough make the kind's own.
         let square = [(10.0, 10.0), (11.0, 10.0), (11.0, 11.0), (10.0, 11.0)];
         assert_eq!(geometry(GeometryType::Polyline, &square[..1]), None);
@@ -2668,7 +2675,7 @@ mod tests {
 
     #[test]
     fn the_sheet_follows_the_active_layer_until_a_chip_chooses_another() {
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         let cities = target(&mut app, GeometryType::Point);
         let rivers = target(&mut app, GeometryType::Polyline);
         // Nothing chosen: the active layer, whichever it is, and it is followed as it changes.
@@ -2695,7 +2702,7 @@ mod tests {
     #[test]
     fn text_in_a_field_of_numbers_keeps_the_point_from_being_added_and_is_said() {
         use rustgis_ui_egui::rustgis_engine::data::FieldType;
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         let id = target(&mut app, GeometryType::Point).id;
         let layer = app.session.map().layer(id).unwrap();
         let before = layer.dataset.features.len();
@@ -2720,7 +2727,7 @@ mod tests {
     fn a_fields_list_range_and_template_come_from_the_layers_design() {
         use rustgis_ui_egui::rustgis_engine::data::{Field, FieldType};
         let ctx = egui::Context::default();
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         let cities = target(&mut app, GeometryType::Point);
         let fields = app.session.map().layer(cities.id).unwrap().dataset.fields.clone();
         let text = fields.iter().find(|f| f.ty == FieldType::Text).unwrap().clone();
@@ -2788,7 +2795,7 @@ mod tests {
     fn the_devices_position_is_drawn_and_the_map_goes_to_it() {
         use rustgis_ui_egui::rustgis_engine::platform::Fix;
         let ctx = egui::Context::default();
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         // No position yet: going to it says so, and the map stays.
         let before = cross_place(&app);
         let mark = app.session.notice_mark();
@@ -2813,7 +2820,7 @@ mod tests {
 
     #[test]
     fn a_map_naming_a_missing_area_is_not_offered_for_sending() {
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         app.session.map_mut().offline_area_id = Some("gone".into());
         assert!(!can_send_field_package(&app));
     }
@@ -2822,7 +2829,7 @@ mod tests {
     fn live_position_prefers_a_recent_accurate_android_fix() {
         use rustgis_ui_egui::rustgis_engine::platform::Event;
 
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         app.locate = true;
         let mut received = Vec::new();
         for (line, expected_lat) in [
@@ -2852,7 +2859,7 @@ mod tests {
     fn live_position_uses_the_fix_timestamp_without_a_monotonic_clock() {
         use rustgis_ui_egui::rustgis_engine::platform::Fix;
 
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         let current = Fix { lon: 30.0, lat: -2.0, accuracy: Some(5.0), time: Some(10_000), elapsed_realtime_nanos: None };
         app.report_position(current);
         // A little less accurate: GPS jitter still moves the marker.
@@ -2881,7 +2888,7 @@ mod tests {
     fn a_required_field_left_empty_is_named_and_a_default_fills_it() {
         use rustgis_ui_egui::rustgis_engine::data::FieldType;
         let ctx = egui::Context::default();
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         let cities = target(&mut app, GeometryType::Point);
         let text =
             app.session.map().layer(cities.id).unwrap().dataset.fields.iter().find(|f| f.ty == FieldType::Text).unwrap().name.clone();
@@ -2923,7 +2930,7 @@ mod tests {
     #[test]
     fn the_snap_is_looked_for_again_once_a_layers_shapes_change() {
         let ctx = egui::Context::default();
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         target(&mut app, GeometryType::Polyline);
         frame(&mut app, &ctx, Sheet::Capture);
         assert!(form(&ctx).snap_for.is_some());
@@ -2943,7 +2950,7 @@ mod tests {
     #[test]
     fn a_vertex_put_on_the_one_next_to_it_is_found_and_a_place_apart_is_not() {
         let ctx = egui::Context::default();
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         let rivers = target(&mut app, GeometryType::Polyline);
         let shape = app.session.map().layer(rivers.id).unwrap().dataset.features[0].geometry.clone().unwrap();
         let vertices = shape.vertices();
@@ -2967,7 +2974,7 @@ mod tests {
     #[test]
     fn a_feature_under_the_cross_is_picked_and_its_vertices_moved_inserted_and_deleted() {
         let ctx = egui::Context::default();
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         let rivers = target(&mut app, GeometryType::Polyline);
         let shape = app.session.map().layer(rivers.id).unwrap().dataset.features[0].geometry.clone().unwrap();
         let feature = app.session.map().layer(rivers.id).unwrap().dataset.features[0].id;
@@ -3030,7 +3037,7 @@ mod tests {
     #[test]
     fn with_snapping_on_the_cross_snaps_to_a_feature_in_reach() {
         let ctx = egui::Context::default();
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         let cities = target(&mut app, GeometryType::Point);
         let at = match app.session.map().layer(cities.id).unwrap().dataset.features[0].geometry.clone().unwrap() {
             rustgis_ui_egui::rustgis_engine::data::Geometry::Point(c) => c,
@@ -3062,7 +3069,7 @@ mod tests {
     #[test]
     fn positions_are_kept_coming_out_of_sight_while_a_track_is_recorded() {
         let ctx = egui::Context::default();
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         frame(&mut app, &ctx, Sheet::None);
         assert!(!app.keep_locating);
         start_track(&mut app, &ctx);
@@ -3090,7 +3097,7 @@ mod tests {
     #[test]
     fn a_field_typed_into_with_the_systems_text_field_fills_the_feature() {
         let ctx = egui::Context::default();
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         let cities = target(&mut app, GeometryType::Point);
         run(&mut app, "edit.addField", json!({"layer": cities.id, "name": "note", "type": "text"}));
         let index = app.session.map().layer(cities.id).unwrap().dataset.field_index("note").unwrap();
@@ -3182,7 +3189,7 @@ mod tests {
     #[test]
     fn a_photo_taken_goes_with_the_next_feature_or_to_the_feature_being_edited() {
         let ctx = egui::Context::default();
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         let cities = target(&mut app, GeometryType::Point);
         assert!(photos::field(app.session.map().layer(cities.id).unwrap()).is_none());
         // A photo arrives while the sheet is up: kept for the next feature.
@@ -3220,7 +3227,7 @@ mod tests {
 
     #[test]
     fn a_subtype_the_template_chooses_fills_a_required_field_with_its_default() {
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         let cities = target(&mut app, GeometryType::Point);
         run(&mut app, "edit.addField", json!({"layer": cities.id, "name": "kind", "type": "long"}));
         run(&mut app, "edit.addField", json!({"layer": cities.id, "name": "status", "type": "text"}));
@@ -3244,7 +3251,7 @@ mod tests {
     #[test]
     fn an_average_being_taken_stops_with_the_position() {
         let ctx = egui::Context::default();
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         app.locate = true;
         track::set_field(&ctx, track::Field { averaging: Some(std::sync::Arc::default()), ..Default::default() });
         frame(&mut app, &ctx, Sheet::Capture);
@@ -3257,7 +3264,7 @@ mod tests {
 
     #[test]
     fn a_photos_field_made_for_a_feature_refused_is_taken_away_again() {
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         let cities = target(&mut app, GeometryType::Point);
         let fields = app.session.map().layer(cities.id).unwrap().dataset.fields.len();
         // A line into a point layer: refused, after the photos field was made for it.
@@ -3276,7 +3283,7 @@ mod tests {
 
     #[test]
     fn a_photos_field_the_layer_has_stays_typeable_and_one_not_of_text_is_said() {
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         let cities = target(&mut app, GeometryType::Point);
         run(&mut app, "edit.addField", json!({"layer": cities.id, "name": "Photo", "type": "text"}));
         // What is typed in it stays, the photo after it.
@@ -3323,7 +3330,7 @@ mod tests {
     #[test]
     fn a_feature_with_no_place_in_longitude_latitude_says_why_it_cant_be_edited() {
         use rustgis_ui_egui::rustgis_engine::data::{Coord, Geometry, raster::Crs};
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         let cities = target(&mut app, GeometryType::Point);
         let layer = app.session.map_mut().layer_mut(cities.id).unwrap();
         layer.dataset.hold_in(Crs::from_epsg(8857).unwrap()).unwrap();
@@ -3338,7 +3345,7 @@ mod tests {
 
     #[test]
     fn move_point_here_moves_a_point_and_refuses_a_multipoint() {
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         let cities = target(&mut app, GeometryType::Point);
         assert!(edit::move_point(&mut app, cities.id, 0, (12.0, 34.0)));
         let moved = app.session.map().layer(cities.id).unwrap().dataset.features[0].geometry.clone();
@@ -3358,7 +3365,7 @@ mod tests {
     fn a_track_that_cant_be_added_is_kept_being_recorded() {
         use rustgis_ui_egui::rustgis_engine::platform::Fix;
         let ctx = egui::Context::default();
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         start_track(&mut app, &ctx);
         // A position the line can't hold makes the layer refuse the track.
         for lon in [f64::NAN, 10.0, 10.01] {
@@ -3382,7 +3389,7 @@ mod tests {
     fn positions_dropped_past_the_cap_are_said_while_a_track_is_recorded() {
         use rustgis_ui_egui::rustgis_engine::platform::Fix;
         let ctx = egui::Context::default();
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         start_track(&mut app, &ctx);
         for i in 0..rustgis_ui_egui::FIXES_KEPT + 5 {
             app.report_position(Fix {
@@ -3403,7 +3410,7 @@ mod tests {
     fn the_desktop_interface_adds_the_track_being_recorded_first() {
         use rustgis_ui_egui::rustgis_engine::platform::Fix;
         let ctx = egui::Context::default();
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         start_track(&mut app, &ctx);
         for i in 0..3 {
             app.report_position(Fix {
@@ -3456,7 +3463,7 @@ mod tests {
 
     #[test]
     fn a_refused_command_is_said() {
-        let mut app = RustGisApp::with_sample();
+        let mut app = english(RustGisApp::with_sample());
         let before = app.session.notice_mark();
         run(&mut app, "layer.zoomTo", json!({"layer": "no such layer"}));
         // Once: the front end reports a refusal itself.

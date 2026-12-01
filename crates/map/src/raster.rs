@@ -825,8 +825,9 @@ impl RasterLayer {
             );
             return Ok(());
         }
-        // A scan goes back where it was laid (a GeoTIFF opened as a scan is one again).
-        let r = if let Some(bytes) = &self.embedded {
+        // A scan goes back where it was laid (a GeoTIFF opened as a scan is one again), and
+        // layers naming one file share the read.
+        let r: Result<Arc<Raster>, String> = if let Some(bytes) = &self.embedded {
             rustgis_data::raster::read_shared_page(
                 self.file_name.as_deref().unwrap_or("raster.tif"),
                 bytes.clone(),
@@ -834,8 +835,10 @@ impl RasterLayer {
                 self.placement.is_none(),
             )
             .and_then(|r| placed(r, self.placement))
+            .map(Arc::new)
+            .map_err(|e| e.to_string())
         } else if let Some(p) = &self.path {
-            self.read_placed(p, self.subdataset.as_deref(), true)
+            read_shared(p, self.subdataset.as_deref(), self.crs.as_deref(), self.placement)
         } else {
             return Err("the raster has no source".into());
         };
@@ -843,16 +846,16 @@ impl RasterLayer {
             Ok(r) => {
                 self.forget_ignored_options();
                 self.style.repair(&r);
-                self.data = Some(Arc::new(r));
+                self.data = Some(r);
                 self.pixels_dropped = false;
                 self.pixels_said = false;
                 self.lost_said = false;
                 Ok(())
             }
             Err(e) => {
-                self.error = Some(e.to_string());
+                self.error = Some(e.clone());
                 self.data = None;
-                Err(e.to_string())
+                Err(e)
             }
         }
     }

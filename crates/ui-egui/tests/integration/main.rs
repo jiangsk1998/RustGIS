@@ -1,5 +1,12 @@
 //! Consolidated integration tests (one binary per crate to cut link time in CI).
 
+/// The tests look their labels and notices up in English, so each app starts in English whatever
+/// the system's language: an unset `language` preference follows the system's.
+pub(crate) fn english(mut app: rustgis_ui_egui::RustGisApp) -> rustgis_ui_egui::RustGisApp {
+    app.ui.language = "en".into();
+    app
+}
+
 mod autosave;
 mod capture_layout;
 mod coordinate_readout;

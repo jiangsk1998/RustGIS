@@ -17,7 +17,7 @@ fn harness() -> egui_kittest::Harness<'static, RustGisApp> {
         s.map_mut().add_dataset(ds);
     }
     s.run("layer.select", &json!({"layer": "Parcels"})).unwrap();
-    let app = RustGisApp::new(s);
+    let app = super::english(RustGisApp::new(s));
     let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1400.0, 1000.0)).with_max_steps(64).build_ui_state(
         |ui, app: &mut RustGisApp| {
             let ctx = ui.ctx().clone();

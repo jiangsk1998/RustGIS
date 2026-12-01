@@ -6,7 +6,7 @@ use serde_json::json;
 
 #[test]
 fn diagnostics_preserves_closed_history_filters_copies_and_clears() {
-    let mut app = RustGisApp::new(Session::new(Project::default()));
+    let mut app = super::english(RustGisApp::new(Session::new(Project::default())));
     app.session.map_mut().tiles.clear();
     app.ui.tab = "View".into();
     app.session.diagnostics.clear();
@@ -87,7 +87,7 @@ fn diagnostics_preserves_closed_history_filters_copies_and_clears() {
 /// on GitHub copies it and opens the bug report form, sending nothing itself.
 #[test]
 fn report_a_problem_shows_copies_and_opens_the_bug_report_form() {
-    let mut app = RustGisApp::new(Session::new(Project::default()));
+    let mut app = super::english(RustGisApp::new(Session::new(Project::default())));
     app.session.map_mut().tiles.clear();
     app.session.diagnostics.clear();
     app.last_run = rustgis_engine::problem_report::LastRun::Left("RustGIS didn't close normally last time, between commands.".into());

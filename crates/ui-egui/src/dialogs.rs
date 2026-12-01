@@ -2875,13 +2875,12 @@ fn source_layer_edits(app: &mut RustGisApp, ui: &mut egui::Ui, prefix: &'static 
         };
         let counted = if prefix == "pg" { app.dialogs.layer.clone() } else { target.map(|(id, _)| id.to_string()).unwrap_or_default() };
         let invalid = match prefix {
-            "gpkg" => app.dialogs.source_target(&app.session, prefix).err(),
             "sqlite" => app.dialogs.sqlite_target(&app.session).err(),
-            _ => None,
+            _ => app.dialogs.source_target(&app.session, prefix).err(),
         };
         if invalid.is_some()
             || app.dialogs.counted != counted
-            || (prefix != "pg" && app.dialogs.counted_revision != Some(app.session.revision))
+            || app.dialogs.counted_revision != Some(app.session.revision)
             || (prefix != "pg" && app.dialogs.counted_instance != target.map(|(_, instance)| instance))
         {
             app.dialogs.counted = counted;

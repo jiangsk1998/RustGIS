@@ -8,6 +8,7 @@ use rustgis_ui_egui::{CoordReadout, MapSystem, RustGisApp, Services};
 use serde_json::{Value, json};
 
 fn harness(app: RustGisApp) -> egui_kittest::Harness<'static, RustGisApp> {
+    let app = super::english(app);
     egui_kittest::Harness::builder().with_size(egui::vec2(1600.0, 900.0)).with_max_steps(64).build_ui_state(
         |ui, app: &mut RustGisApp| {
             let ctx = ui.ctx().clone();
@@ -22,7 +23,7 @@ fn harness(app: RustGisApp) -> egui_kittest::Harness<'static, RustGisApp> {
 fn the_format_cycles_persists_and_is_restored() {
     let saved = Arc::new(Mutex::new(Vec::<(String, String)>::new()));
     let writes = saved.clone();
-    let mut app = RustGisApp::with_sample().with_services(Services {
+    let mut app = super::english(RustGisApp::with_sample()).with_services(Services {
         save_pref: Some(Box::new(move |k, v| writes.lock().unwrap_or_else(|e| e.into_inner()).push((k.to_string(), v.to_string())))),
         ..Services::default()
     });
@@ -49,7 +50,7 @@ fn the_format_cycles_persists_and_is_restored() {
         ("map", CoordReadout::Map),
         ("layer", CoordReadout::Layer),
     ] {
-        let restored = RustGisApp::with_sample().with_services(Services {
+        let restored = super::english(RustGisApp::with_sample()).with_services(Services {
             load_pref: Some(Box::new(move |k| (k == "coordinate_format").then(|| pref.to_string()))),
             ..Services::default()
         });
@@ -66,7 +67,7 @@ fn said_unknown(app: &RustGisApp) -> bool {
 fn an_unknown_saved_format_is_said_and_kept_until_the_user_picks_one() {
     let saved = Arc::new(Mutex::new(Vec::<(String, String)>::new()));
     let writes = saved.clone();
-    let app = RustGisApp::with_sample().with_services(Services {
+    let app = super::english(RustGisApp::with_sample()).with_services(Services {
         load_pref: Some(Box::new(|k| (k == "coordinate_format").then(|| "lambert".to_string()))),
         save_pref: Some(Box::new(move |k, v| writes.lock().unwrap_or_else(|e| e.into_inner()).push((k.to_string(), v.to_string())))),
         ..Services::default()
@@ -279,7 +280,7 @@ fn the_position_is_dropped_on_another_map_or_project() {
 #[test]
 fn layer_coordinates_read_in_the_active_layers_system() {
     use rustgis_engine::data::{Dataset, GeometryType, raster::Crs};
-    let mut app = RustGisApp::with_sample();
+    let mut app = super::english(RustGisApp::with_sample());
     fn add_to(app: &mut RustGisApp, crs: Option<Crs>) -> u32 {
         let mut ds = Dataset::new("held", GeometryType::Point, Vec::new());
         ds.crs = crs;
