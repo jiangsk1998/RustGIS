@@ -67,6 +67,9 @@ jobs:
             [ "$(printf '%s' "$picked" | jq length)" -eq 1 ] \
               || { echo "::error::Unknown platform '$PLATFORM'"; exit 1; }
           fi
+          # One line: `$GITHUB_OUTPUT` reads each line as `key=value`, so the multiline
+          # `$all` must be compacted or the second row fails as an invalid format.
+          picked="$(printf '%s' "$picked" | jq -c .)"
           printf 'matrix={"include":%s}\n' "$picked" >> "$GITHUB_OUTPUT"
 
   build:
