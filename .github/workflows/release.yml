@@ -301,7 +301,7 @@ jobs:
       - name: Upload workflow artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: rustgis-${{ matrix.os }}
+          name: huagis-${{ matrix.os }}
           path: dist/*
           if-no-files-found: error
 
@@ -340,11 +340,11 @@ jobs:
             echo "::error::Release tag does not match workspace version $crate."
             exit 1
           fi
-          (cd dist/web && zip -r "../RustGIS-$version-web.zip" .)
+          (cd dist/web && zip -r "../HuaGIS-$version-web.zip" .)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: rustgis-web
-          path: dist/RustGIS-*-web.zip
+          name: huagis-web
+          path: dist/HuaGIS-*-web.zip
           if-no-files-found: error
 
   # The packages ship THIRD-PARTY-LICENSES.txt as committed: it must match Cargo.lock and the
@@ -384,7 +384,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: rustgis-sha256sums
+          name: huagis-sha256sums
           path: dist/SHA256SUMS
 
   publish:
