@@ -57,7 +57,7 @@ jobs:
             {"name":"Linux arm64","os":"ubuntu-22.04-arm"},
             {"name":"Windows x64","os":"windows-latest"},
             {"name":"Windows arm64","os":"windows-11-arm","target":"aarch64-pc-windows-msvc"},
-            {"name":"macOS Apple Silicon","os":"macos-latest"},
+            {"name":"macOS Apple Silicon","os":"macos-15"},
             {"name":"macOS Intel","os":"macos-15-intel"}
           ]'
           if [ "$PLATFORM" = all ]; then
