@@ -238,17 +238,17 @@ jobs:
       - name: Check the .deb installs
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get install -y ./dist/rustgis_*.deb
-          dpkg-deb -f dist/rustgis_*.deb Depends
-          rustgis-cli logo "$RUNNER_TEMP/logo.png" --size 64
-          test -s /usr/share/doc/rustgis/THIRD-PARTY-LICENSES.txt
+          sudo apt-get install -y ./dist/huagis_*.deb
+          dpkg-deb -f dist/huagis_*.deb Depends
+          huagis-cli logo "$RUNNER_TEMP/logo.png" --size 64
+          test -s /usr/share/doc/huagis/THIRD-PARTY-LICENSES.txt
 
       - name: Check the .rpm installs on Fedora
         if: runner.os == 'Linux'
         run: |
-          rpm -qp --requires dist/rustgis-*.rpm
+          rpm -qp --requires dist/huagis-*.rpm
           docker run --rm -v "$PWD/dist:/dist:ro" fedora:latest sh -c \
-            'dnf install -y -q /dist/rustgis-*.rpm && rustgis-cli logo /tmp/logo.png --size 64'
+            'dnf install -y -q /dist/huagis-*.rpm && huagis-cli logo /tmp/logo.png --size 64'
 
       - name: Check the AppImage runs
         if: runner.os == 'Linux'
@@ -256,14 +256,14 @@ jobs:
           chmod +x dist/*.AppImage
           cd "$RUNNER_TEMP" && rm -rf squashfs-root
           "$GITHUB_WORKSPACE"/dist/*.AppImage --appimage-extract > /dev/null
-          squashfs-root/usr/bin/rustgis-cli logo logo.png --size 64
+          squashfs-root/usr/bin/huagis-cli logo logo.png --size 64
           test -x squashfs-root/AppRun
           # The embedded update information points at the .zsync published beside it.
           "$GITHUB_WORKSPACE"/dist/*.AppImage --appimage-updateinformation | tee update.txt
-          grep -q "^gh-releases-zsync|.*|latest|RustGIS-\*-linux-$(uname -m).AppImage.zsync$" update.txt
+          grep -q "^gh-releases-zsync|.*|latest|HuaGIS-\*-linux-$(uname -m).AppImage.zsync$" update.txt
           test -s "$GITHUB_WORKSPACE"/dist/*.AppImage.zsync
           # The GUI cannot start on a headless runner: check that its libraries resolve.
-          if ldd squashfs-root/usr/bin/rustgis | grep 'not found'; then exit 1; fi
+          if ldd squashfs-root/usr/bin/huagis | grep 'not found'; then exit 1; fi
           rm -rf squashfs-root
 
       - name: Upload workflow artifact
