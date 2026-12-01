@@ -4434,6 +4434,11 @@ impl RustGisApp {
         if let Some(why) = self.session.extensions().blocks(id) {
             return Err(why);
         }
+        // The AI Assistant also needs a license this copy can confirm (the desktop shell
+        // enforces it): its pane, and a question asked through it, says what to do.
+        if let Some(why) = extensionsui::license_blocks(self, id) {
+            return Err(why);
+        }
         // A pane's command toggles it; `{"close": true}` closes it, in view or not (a tab's ✕),
         // whatever else the command is given (SQL to run, a question to ask).
         if p.get("close").and_then(Value::as_bool) == Some(true) && panes::close_pane_of(self, id) {

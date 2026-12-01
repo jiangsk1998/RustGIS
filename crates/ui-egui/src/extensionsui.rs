@@ -22,6 +22,8 @@ pub struct ExtensionsState {
     pub message: Option<(bool, String)>,
     /// The choices last written to the setting (or read from it at start).
     saved: Option<extensions::State>,
+    /// Whether the license last allowed the AI Assistant (`None` before the first frame).
+    licensed: Option<bool>,
 }
 
 /// Takes the saved choices (at start).
@@ -31,16 +33,34 @@ pub fn load(app: &mut RustGisApp) {
     app.extensions.saved = Some(app.session.extensions().clone());
 }
 
-/// Whether command `id` belongs to an extension that is off: no button, menu item or search
-/// row offers it.
+/// Whether command `id` belongs to an extension that is off or, for the AI Assistant on the
+/// desktop, needs a license this copy doesn't have: no button, menu item or search row offers it.
 pub(crate) fn hidden(app: &RustGisApp, id: &str) -> bool {
-    app.session.extensions().blocks(id).is_some()
+    app.session.extensions().blocks(id).is_some() || license_blocks(app, id).is_some()
+}
+
+/// Why `id` can't run although its extension is on: the AI Assistant needs an active license
+/// confirmed within the last 7 days, enforced by the desktop shell. `None` for other commands and
+/// on the shells without a license.
+pub(crate) fn license_blocks(app: &RustGisApp, id: &str) -> Option<String> {
+    if extensions::owner(id).is_none_or(|e| e.id != extensions::ASSISTANT.id) {
+        return None;
+    }
+    #[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
+    {
+        crate::licensingui::assistant_blocks(app)
+    }
+    #[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))]
+    {
+        let _ = app;
+        None
+    }
 }
 
 /// Closes the panes of extensions that are off: one open as it was turned off, or brought back
-/// by a saved pane set.
+/// by a saved pane set. The Assistant also closes when the license stops covering it.
 pub(crate) fn close_panes(app: &mut RustGisApp) {
-    if !app.session.extensions().is_on(extensions::ASSISTANT.id) {
+    if !app.session.extensions().is_on(extensions::ASSISTANT.id) || license_blocks(app, extensions::ASSISTANT.id).is_some() {
         app.ui.close_right(RightPane::Assistant);
     }
 }
@@ -50,6 +70,13 @@ pub(crate) fn close_panes(app: &mut RustGisApp) {
 pub fn persist(app: &mut RustGisApp) {
     close_panes(app);
     let assistant = extensions::ASSISTANT.id;
+    // The license covering the Assistant can run out while it works (its offline allowance
+    // passes, a check fails): everything it would still do stops, as when the extension is off.
+    let licensed = license_blocks(app, assistant).is_none();
+    if app.extensions.licensed == Some(true) && !licensed {
+        crate::assistant::turned_off(app);
+    }
+    app.extensions.licensed = Some(licensed);
     let now = app.session.extensions();
     if app.extensions.saved.as_ref() == Some(now) {
         return;

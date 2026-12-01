@@ -880,9 +880,12 @@ fn end_threads(app: &mut RustGisApp) {
 /// Carries out what the agent asked for.
 pub(crate) fn follow(app: &mut RustGisApp, step: Step, ctx: &egui::Context) {
     app.map.invalidate();
-    // A command it ran, approved, may have turned its own extension off: nothing more is sent,
-    // and the next frame stops the run.
-    if !app.session.extensions().is_on(rustgis_engine::extensions::ASSISTANT.id) {
+    // A command it ran, approved, may have turned its own extension off, or the license
+    // covering the Assistant may have stopped: nothing more is sent, and the next frame stops
+    // the run.
+    if !app.session.extensions().is_on(rustgis_engine::extensions::ASSISTANT.id)
+        || crate::extensionsui::license_blocks(app, "ui.pane.assistant").is_some()
+    {
         return;
     }
     if let Step::Retry(after) = step {
@@ -972,9 +975,11 @@ pub(crate) fn turned_off(app: &mut RustGisApp) {
 /// Per-frame: responses that arrived, a message waiting or asked for by a command, and settings to
 /// save.
 pub(crate) fn poll(app: &mut RustGisApp, ctx: &egui::Context) {
-    // While the extension is off nothing is sent or run: what is already on its way (a model
-    // list, a picture being read) waits for it to be on again. Keys and settings are still kept.
-    let on = app.session.extensions().is_on(rustgis_engine::extensions::ASSISTANT.id);
+    // While the extension is off, or the license no longer covers the Assistant, nothing is sent
+    // or run: what is already on its way (a model list, a picture being read) waits for it to be
+    // available again. Keys and settings are still kept.
+    let on = app.session.extensions().is_on(rustgis_engine::extensions::ASSISTANT.id)
+        && crate::extensionsui::license_blocks(app, "ui.pane.assistant").is_none();
     let late = std::mem::take(&mut app.assistant.late_pictures);
     if late > 0 {
         let said = crate::i18n::fmt("The AI Assistant is off. Pictures not attached: {n}.", &[("n", &late.to_string())]);
@@ -1170,6 +1175,12 @@ pub fn send(app: &mut RustGisApp, text: String, ctx: &egui::Context) {
 /// until it goes: a message from elsewhere (a suggestion, a command's) is put in the box when it
 /// isn't sent, the box's own is already there.
 fn send_from(app: &mut RustGisApp, text: String, from_box: bool, ctx: &egui::Context) {
+    // The Assistant's pane isn't offered without a license that covers it; a message reaching
+    // here another way (a suggestion, a shortcut) says why instead of being sent.
+    if let Some(why) = crate::extensionsui::license_blocks(app, "ui.pane.assistant") {
+        app.session.notify(why, true);
+        return;
+    }
     ensure_loaded(app, ctx);
     // No text and no picture, ready or being read (Enter on an empty box): nothing to send, and
     // nothing waiting is disturbed.

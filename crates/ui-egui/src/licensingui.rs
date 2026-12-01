@@ -21,6 +21,9 @@ const PUBKEY_HEX: &str = "dee6f82cd4684c53e3866f3baae707a74cb5bc29718990ef7074c6
 const MAX_BYTES: usize = 256 * 1024;
 /// Ask the server again no more often than this to notice a revoked license (24 hours).
 const VERIFY_EVERY: i64 = 24 * 60 * 60;
+/// How long an activated copy may go without a successful check and still use the AI Assistant:
+/// the offline allowance. Past it the Assistant waits for an online check.
+const OFFLINE_ALLOWANCE: i64 = 7 * 86_400;
 /// The pref keys.
 const PREF_KEY: &str = "license_key";
 const PREF_TOKEN: &str = "license_token";
@@ -85,6 +88,9 @@ struct Pending {
 #[derive(Default)]
 pub struct LicenseState {
     pub open: bool,
+    /// Whether the desktop shell enforces the license (the AI Assistant needs a current one).
+    /// Tests that drive the app directly never turn it on, so their copies stay unaffected.
+    enforced: bool,
     /// The license server, without a trailing slash.
     server: String,
     /// This computer's stable identifier, sent with every request.
@@ -101,8 +107,14 @@ pub struct LicenseState {
     invalid: Option<String>,
     /// The plan's name, from the last good reply.
     plan: Option<String>,
-    /// When the server last confirmed the license (Unix seconds).
+    /// When the server last confirmed the license (Unix seconds). A failed check never moves it:
+    /// it measures the offline allowance.
     verified_at: Option<i64>,
+    /// When the server was last asked, whether it answered or not (Unix seconds): the retry
+    /// interval.
+    last_ask: Option<i64>,
+    /// A quiet verify is due so the plan's name shows after an activation.
+    plan_due: bool,
     /// The server refused the key (revoked, unknown): shown until a good activation.
     rejected: Option<String>,
     /// A request in flight.
@@ -150,6 +162,7 @@ impl LicenseState {
 
     fn start_verify(&mut self, ctx: &egui::Context, quiet: bool) {
         let Some(key) = self.key.clone() else { return };
+        self.plan_due = false;
         let url = format!("{}/api/v1/license/verify", self.server);
         self.spawn(ctx, Op::Verify, url, key, quiet);
     }
@@ -165,6 +178,7 @@ impl LicenseState {
         if self.pending.is_some() {
             return;
         }
+        self.last_ask = Some(unix_now());
         let body = serde_json::json!({"license_key": key, "identifier": self.identifier});
         let slot: Slot<Result<(u16, Vec<u8>), String>> = Slot::default();
         let out = slot.clone();
@@ -249,7 +263,7 @@ pub fn show(app: &mut RustGisApp, ctx: &egui::Context) {
     // failure just leaves the kept token in force.
     if app.license.pending.is_none()
         && let Status::Active { .. } = app.license.status()
-        && app.license.verified_at.is_none_or(|t| unix_now().saturating_sub(t) >= VERIFY_EVERY)
+        && (app.license.plan_due || app.license.last_ask.is_none_or(|t| unix_now().saturating_sub(t) >= VERIFY_EVERY))
     {
         app.license.start_verify(ctx, true);
     }
@@ -354,6 +368,9 @@ pub fn show(app: &mut RustGisApp, ctx: &egui::Context) {
 /// notice, and the window once when there's no usable license (so the way to activate is in
 /// sight).
 pub fn startup_prompt(app: &mut RustGisApp) {
+    // The desktop shell is the one place that enforces the license; tests that drive the app
+    // directly never call this.
+    app.license.enforced = true;
     match app.license.status() {
         Status::Active { in_grace: false, .. } => {}
         Status::Active { in_grace: true, grace_until, .. } => {
@@ -372,15 +389,47 @@ pub fn startup_prompt(app: &mut RustGisApp) {
     }
 }
 
+/// Why the AI Assistant can't be used on this copy, or `None` when it can: the license is active
+/// and the server confirmed it within [`OFFLINE_ALLOWANCE`]. An inactive or unconfirmed license
+/// leaves everything else in HuaGIS working; only the Assistant waits.
+pub fn assistant_blocks(app: &RustGisApp) -> Option<String> {
+    if !app.license.enforced {
+        return None;
+    }
+    match app.license.status() {
+        Status::Active { .. } => match app.license.verified_at {
+            Some(at) if unix_now().saturating_sub(at) <= OFFLINE_ALLOWANCE => None,
+            _ => Some(
+                tl!("The AI Assistant needs an online license check: connect to the internet, then verify in Settings › License.")
+                    .to_string(),
+            ),
+        },
+        Status::NotActivated => {
+            Some(tl!("The AI Assistant needs an activated HuaGIS license. Open Settings › License to activate this copy.").to_string())
+        }
+        Status::Expired { .. } => {
+            Some(tl!("The AI Assistant is unavailable: the HuaGIS license has expired. Open Settings › License to renew it.").to_string())
+        }
+        Status::Rejected(reason) => Some(crate::i18n::fmt(
+            "The AI Assistant is unavailable: the license server refused this copy's license ({reason}).",
+            &[("reason", reason.as_str())],
+        )),
+        Status::Invalid(why) => {
+            Some(crate::i18n::fmt("The AI Assistant is unavailable: the kept license can't be trusted ({why}).", &[("why", why.as_str())]))
+        }
+    }
+}
+
 /// Applies a finished request's reply to the state.
 fn handle(app: &mut RustGisApp, what: Op, quiet: bool, res: Result<(u16, Vec<u8>), String>) {
     let (code, body) = match res {
         Ok(ok) => ok,
         Err(e) => {
             // A failed check still waits its interval before trying again (otherwise an offline
-            // launch would ask every frame).
+            // launch would ask every frame). It never moves `verified_at`, which measures the
+            // offline allowance.
             if what == Op::Verify {
-                app.license.verified_at = Some(unix_now());
+                app.license.last_ask = Some(unix_now());
             }
             if !quiet {
                 app.license.message = Some((crate::i18n::fmt("Couldn't reach the license server: {error}", &[("error", &e)]), true));
@@ -414,10 +463,12 @@ fn handle(app: &mut RustGisApp, what: Op, quiet: bool, res: Result<(u16, Vec<u8>
                             app.license.claims = Some(c);
                             app.license.invalid = None;
                             app.license.rejected = None;
-                            // The activation reply carries no plan name, only verify does. Leaving
-                            // the check due after an activation makes the window ask once more
-                            // straight away (a quiet verify) so the plan name shows at once.
-                            app.license.verified_at = if what == Op::Verify { Some(unix_now()) } else { None };
+                            // A successful reply is server contact, so it starts the offline
+                            // allowance. The activation reply carries no plan name, only verify
+                            // does: a verify is due straight away (a quiet one) so the plan
+                            // name shows at once.
+                            app.license.verified_at = Some(unix_now());
+                            app.license.plan_due = what == Op::Activate;
                             if let Some(p) = plan {
                                 app.license.plan = Some(p);
                             }
@@ -467,7 +518,7 @@ fn handle(app: &mut RustGisApp, what: Op, quiet: bool, res: Result<(u16, Vec<u8>
         }
         _ => {
             if what == Op::Verify {
-                app.license.verified_at = Some(unix_now());
+                app.license.last_ask = Some(unix_now());
             }
             app.license.message = Some((crate::i18n::fmt("The license server refused: {reason}", &[("reason", &reason)]), true));
         }
@@ -648,4 +699,40 @@ fn short_id(id: &str) -> String {
 /// Seconds since the Unix epoch.
 fn unix_now() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An enforced app with an active license last confirmed `days` ago (`None`: never).
+    fn licensed(days: Option<i64>) -> RustGisApp {
+        let mut app = RustGisApp::with_sample();
+        app.license.enforced = true;
+        app.license.token = Some("token".into());
+        app.license.claims = Some(Claims { did: String::new(), exp: unix_now() + 30 * 86_400, vun: 0, grc: 0 });
+        app.license.verified_at = days.map(|d| unix_now() - d * 86_400);
+        app
+    }
+
+    #[test]
+    fn the_assistant_needs_a_license_confirmed_within_seven_days() {
+        let mut app = RustGisApp::with_sample();
+        app.license.enforced = true;
+        // Nothing activated: the Assistant is refused and hidden, with the way to activate.
+        assert!(assistant_blocks(&app).is_some_and(|w| w.contains("activate")));
+        assert!(crate::extensionsui::hidden(&app, "ui.pane.assistant"));
+        assert!(app.run("ui.pane.assistant", Value::Null).is_err());
+
+        // A check six days ago covers it; eight days ago is past the offline allowance.
+        assert_eq!(assistant_blocks(&licensed(Some(6))), None);
+        let stale = licensed(Some(8));
+        assert!(assistant_blocks(&stale).is_some_and(|w| w.contains("online")));
+        assert!(crate::extensionsui::hidden(&stale, "ui.pane.assistant"));
+
+        // A shell that doesn't enforce the license (tests, the browser) leaves it alone.
+        let mut off = licensed(Some(8));
+        off.license.enforced = false;
+        assert_eq!(assistant_blocks(&off), None);
+    }
 }
