@@ -12,7 +12,7 @@ impl Drop for TempDir {
 }
 
 fn cli(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_huagis-cli")).args(["run", "--no-plugins"]).args(args).output().unwrap()
+    Command::new(env!("CARGO_BIN_EXE_rustgis-cli")).args(["run", "--no-plugins"]).args(args).output().unwrap()
 }
 
 /// A GeoRSS feed of one polygon with this hole.
@@ -119,7 +119,7 @@ fn allow_takes_a_known_kind_or_code_and_needs_strict() {
 
 #[test]
 fn explain_says_what_a_code_means_and_what_to_do_offline() {
-    let explain = |args: &[&str]| Command::new(env!("CARGO_BIN_EXE_huagis-cli")).arg("explain").args(args).output().unwrap();
+    let explain = |args: &[&str]| Command::new(env!("CARGO_BIN_EXE_rustgis-cli")).arg("explain").args(args).output().unwrap();
     let out = explain(&["dropped.ring"]);
     let text = String::from_utf8_lossy(&out.stdout);
     assert!(out.status.success(), "{text}");

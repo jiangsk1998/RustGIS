@@ -111,7 +111,7 @@ fn a_large_value_or_shape_is_not_copied_for_a_download() {
     // A dBase column keeps 254 bytes of a value, so the Shapefile fits.
     let ds = layer(point(), "note", plain());
     let grew = growth(|| {
-        rustgis_data::io::write_bytes_noted_within(&ds, "shp", Crs::LonLat, "t", &Limit::new(ROOM)).unwrap();
+        rustgis_data::io::write_bytes_noted_within(&ds, "shp", Crs::LonLat, "t", &Limit::new(ROOM), None).unwrap();
     });
     check("dBase value", grew);
     let grew = growth(|| assert_eq!(rustgis_data::io::shapefile_values_notes(&ds, "t", None).len(), 1));
@@ -126,7 +126,7 @@ fn a_large_value_or_shape_is_not_copied_for_a_download() {
         let ds = layer(geometry, "note", String::new());
         let limit = Limit::new(ROOM);
         let grew = growth(|| {
-            assert!(rustgis_data::io::write_bytes_noted_within(&ds, "shp", Crs::LonLat, "t", &limit).is_err(), "{name}");
+            assert!(rustgis_data::io::write_bytes_noted_within(&ds, "shp", Crs::LonLat, "t", &limit, None).is_err(), "{name}");
         });
         assert!(limit.passed(), "{name}");
         check(name, grew);
@@ -142,7 +142,7 @@ fn a_large_value_or_shape_is_not_copied_for_a_download() {
         let mut ds = layer(empty, "note", String::new());
         ds.push(Some(drawn), vec![Value::Text(String::new())]);
         let grew = growth(|| {
-            rustgis_data::io::write_bytes_noted_within(&ds, "shp", Crs::LonLat, "t", &Limit::new(ROOM)).unwrap();
+            rustgis_data::io::write_bytes_noted_within(&ds, "shp", Crs::LonLat, "t", &Limit::new(ROOM), None).unwrap();
         });
         check(name, grew);
     }
@@ -152,7 +152,7 @@ fn a_large_value_or_shape_is_not_copied_for_a_download() {
     let ds = large_shape_after_a_large_table(vertices());
     let limit = Limit::new(SHARED_ROOM);
     let grew = growth(|| {
-        assert!(rustgis_data::io::write_bytes_noted_within(&ds, "shp", Crs::LonLat, "t", &limit).is_err());
+        assert!(rustgis_data::io::write_bytes_noted_within(&ds, "shp", Crs::LonLat, "t", &limit, None).is_err());
     });
     assert!(limit.passed());
     if grew >= TABLE as u64 + MOST {

@@ -16,7 +16,7 @@ impl Drop for TempDir {
 /// Exports the sample's Cities to `path` with `SOURCE_DATE_EPOCH` set to `epoch`.
 fn export(path: &std::path::Path, epoch: &str) -> std::process::Output {
     let cmd = format!(r#"share.exportLayer={{"layer":"Cities","path":{}}}"#, serde_json::json!(path));
-    Command::new(env!("CARGO_BIN_EXE_huagis-cli"))
+    Command::new(env!("CARGO_BIN_EXE_rustgis-cli"))
         .args(["run", "--no-plugins", "--sample", "--cmd", &cmd])
         .env("SOURCE_DATE_EPOCH", epoch)
         .output()

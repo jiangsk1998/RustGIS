@@ -27,7 +27,7 @@ fn cli(dir: &TempDir, args: &[&str]) -> Output {
     // plugin or setting of the person running the test is read, and `RUSTGIS_WORLDVIEW` doesn't
     // choose a view to download. (`--no-plugins` would sit where `render` and `logo` read their
     // first argument.)
-    Command::new(env!("CARGO_BIN_EXE_huagis-cli"))
+    Command::new(env!("CARGO_BIN_EXE_rustgis-cli"))
         .current_dir(&dir.0)
         .env("RUSTGIS_CONFIG_DIR", dir.0.join("config"))
         .env("RUSTGIS_PLUGINS_DIR", dir.0.join("plugins"))

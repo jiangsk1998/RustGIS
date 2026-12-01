@@ -23,7 +23,7 @@ fn saved_connections_are_loaded_only_with_the_opt_in() {
     }]});
     std::fs::write(dir.join("prefs.json"), json!({"connections": connections.to_string()}).to_string()).unwrap();
     let list = |opted_in| {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_huagis-cli"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_rustgis-cli"));
         command.args(["run", "--no-plugins", "--cmd", "connection.list"]).env("RUSTGIS_CONFIG_DIR", dir);
         if opted_in {
             command.arg("--use-saved-secrets");

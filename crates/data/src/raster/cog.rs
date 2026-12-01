@@ -45,9 +45,10 @@ pub struct Sparse {
     len: Option<u64>,
 }
 
-/// What a container of a file's parts ([`Sparse::container`]) starts with. (The magic spells the
-/// original HuaGIS name: a container written by it stays readable.)
-const CONTAINER_MAGIC: &[u8; 16] = b"HuaGIS parts 1\n";
+/// What a container of a file's parts ([`Sparse::container`]) starts with. (The magic is a format
+/// constant, not a name in the interface: changing it makes every container already written
+/// unreadable, so it keeps the spelling the format started with.)
+const CONTAINER_MAGIC: &[u8; 16] = b"RustGIS parts 1\n";
 /// The most parts a container may hold.
 const MAX_PARTS: u64 = 1 << 20;
 

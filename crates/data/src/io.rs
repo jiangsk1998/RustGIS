@@ -5681,8 +5681,14 @@ pub fn shapefile_values_notes(ds: &Dataset, target: &str, encoding: Option<&Shap
             match field.ty {
                 // A date-time field is written as its text too, so text held in one is cut the same way.
                 FieldType::Text | FieldType::DateTime => {
-                    let text = value.to_string();
-                    if encoded_len(&text) > 254 {
+                    // Borrowed: a large value is counted where it lies, not copied first. The
+                    // encoding runs only on text few enough characters to fit, since each
+                    // character takes at least one byte.
+                    let text = match value {
+                        Value::Text(t) => std::borrow::Cow::Borrowed(t.as_str()),
+                        v => std::borrow::Cow::Owned(v.to_string()),
+                    };
+                    if text.chars().count() > 254 || encoded_len(&text) > 254 {
                         loss.text += 1;
                     }
                     loss.unencodable += text.chars().filter(|c| !encoding.can_encode(*c)).count();
