@@ -4,7 +4,7 @@
 #   packaging/package.sh <version> [rust-target]
 #
 # Linux: a .tar.gz, a .deb, an .rpm (when rpmbuild is installed) and an AppImage.
-# macOS: a .dmg holding RustGIS.app, plus a .tar.gz of the CLI
+# macOS: a .dmg holding HuaGIS.app, plus a .tar.gz of the CLI
 # (signed and notarized when the MACOS_SIGN_IDENTITY / APPLE_API_* variables are set).
 # Windows (Git Bash): a portable .zip, an NSIS setup.exe (per user), a WiX .msi (all users) and
 # an .msix for the Microsoft Store. The installers need makensis and the wix .NET tool with the
@@ -196,18 +196,18 @@ SPEC
     ;;
 
   macos)
-    app="$work/RustGIS.app"
+    app="$work/HuaGIS.app"
     mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
     cp "$bin/rustgis" "$app/Contents/MacOS/rustgis"
     # Bundle versions must be dot-separated numbers: drop a pre-release suffix (0.2.0-rc.1).
     sed "s/@VERSION@/${version%%-*}/g" "$root/packaging/macos/Info.plist" > "$app/Contents/Info.plist"
-    iconset="$work/rustgis.iconset"
+    iconset="$work/huagis.iconset"
     mkdir -p "$iconset"
     for s in 16 32 128 256 512; do
       logo "$iconset/icon_${s}x${s}.png" "$s"
       logo "$iconset/icon_${s}x${s}@2x.png" "$((s * 2))"
     done
-    iconutil -c icns "$iconset" -o "$app/Contents/Resources/rustgis.icns"
+    iconutil -c icns "$iconset" -o "$app/Contents/Resources/huagis.icns"
     cp "$root/LICENSE" "$notices" "$app/Contents/Resources/"
     # Signing: with MACOS_SIGN_IDENTITY (a Developer ID Application identity in the keychain)
     # the app and CLI get a hardened-runtime signature; without it, an ad-hoc one, which
@@ -242,8 +242,8 @@ SPEC
     # reaches Apple's servers at first launch (#89). Stapling adds a file outside the signed
     # contents, so the signature stays valid.
     if [ -n "$identity" ] && [ -n "${APPLE_API_KEY_PATH:-}" ]; then
-      ditto -c -k --keepParent "$app" "$work/RustGIS.app.zip"
-      notarize "$work/RustGIS.app.zip"
+      ditto -c -k --keepParent "$app" "$work/HuaGIS.app.zip"
+      notarize "$work/HuaGIS.app.zip"
       staple "$app"
     fi
 
@@ -255,7 +255,7 @@ SPEC
     # copying the app): size the image from the folder, with room to spare. UDZO compresses the
     # free space away.
     size_mb=$(($(du -sm "$stage" | cut -f1) + 64))
-    hdiutil create -volname "RustGIS $version" -srcfolder "$stage" -size "${size_mb}m" -ov -format UDZO "$dist/$name.dmg"
+    hdiutil create -volname "HuaGIS $version" -srcfolder "$stage" -size "${size_mb}m" -ov -format UDZO "$dist/$name.dmg"
     if [ -n "$identity" ]; then
       sign "$dist/$name.dmg"
       if notarize "$dist/$name.dmg" && [ -n "${APPLE_API_KEY_PATH:-}" ]; then

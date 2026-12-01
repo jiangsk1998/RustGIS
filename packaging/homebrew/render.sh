@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Renders the Homebrew tap (opengeos/homebrew-rustgis) for one release: the `rustgis` cask
-# (the signed and notarized RustGIS.app from the macOS DMGs) and the `rustgis-cli` formula
+# (the signed and notarized HuaGIS.app from the macOS DMGs) and the `rustgis-cli` formula
 # (the command line tool from the macOS CLI and Linux tarballs).
 #
 #   packaging/homebrew/render.sh <version> <SHA256SUMS> <tap folder>
@@ -27,8 +27,8 @@ sha() {
   echo "$h"
 }
 
-dmg_arm="$(sha "RustGIS-$version-macos-aarch64.dmg")"
-dmg_intel="$(sha "RustGIS-$version-macos-x86_64.dmg")"
+dmg_arm="$(sha "HuaGIS-$version-macos-aarch64.dmg")"
+dmg_intel="$(sha "HuaGIS-$version-macos-x86_64.dmg")"
 cli_mac_arm="$(sha "rustgis-cli-$version-macos-aarch64.tar.gz")"
 cli_mac_intel="$(sha "rustgis-cli-$version-macos-x86_64.tar.gz")"
 cli_linux_arm="$(sha "RustGIS-$version-linux-aarch64.tar.gz")"
@@ -51,18 +51,18 @@ cask "rustgis" do
   sha256 arm:   "$dmg_arm",
          intel: "$dmg_intel"
 
-  url "$releases/RustGIS-#{version}-macos-#{arch}.dmg"
-  name "RustGIS"
+  url "$releases/HuaGIS-#{version}-macos-#{arch}.dmg"
+  name "HuaGIS"
   desc "GIS platform"
   homepage "https://rustgis.app/"
 
   depends_on :macos
 
-  app "RustGIS.app"
+  app "HuaGIS.app"
 
   zap trash: [
-    "~/Library/Application Support/RustGIS",
-    "~/Library/Caches/RustGIS",
+    "~/Library/Application Support/HuaGIS",
+    "~/Library/Caches/HuaGIS",
     "~/Library/Saved Application State/org.rustgis.RustGIS.savedState",
   ]
 end

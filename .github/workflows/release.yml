@@ -162,7 +162,7 @@ jobs:
         shell: bash
         run: |
           hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/dmg" dist/*.dmg
-          codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/dmg/RustGIS.app"
+          codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/dmg/HuaGIS.app"
           # stapler validate looks the ticket up in Apple's CloudKit, which drops connections now
           # and then ("The network connection was lost", error 68): retry before failing.
           validate() {
@@ -173,8 +173,8 @@ jobs:
             return 1
           }
           if [ -n "${{ steps.macsign.outputs.api_key_path }}" ]; then
-            spctl --assess --type execute --verbose=2 "$RUNNER_TEMP/dmg/RustGIS.app"
-            validate "$RUNNER_TEMP/dmg/RustGIS.app"
+            spctl --assess --type execute --verbose=2 "$RUNNER_TEMP/dmg/HuaGIS.app"
+            validate "$RUNNER_TEMP/dmg/HuaGIS.app"
             # package.sh stapled the DMG and stapling validates the ticket it attaches, so ask
             # Gatekeeper here: it reads the stapled ticket locally, as a user's Mac does, instead
             # of another CloudKit lookup that the Intel runners keep losing.
