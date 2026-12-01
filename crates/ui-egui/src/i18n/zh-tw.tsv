@@ -15,6 +15,8 @@
 (edits not published, changed on disk)	（編輯未發布，磁碟上已變更）
 (expression)	（運算式）
 (filtered)	(已篩選)
+(linked)	（已連結）
+(linked, {note})	（已連結，{note}）
 (none)	（無）
 ({selected} of {total})	（{selected}/{total}）
 + Add Stop	+ 新增途經點
@@ -25,16 +27,19 @@
 /F	/F
 /PID	/PID
 /T	/T
+0 draws no border	0 表示不繪製邊框
 00:00 UTC	00:00 UTC
 06:00 UTC	06:00 UTC
 0° crosses the line square	0° 與線呈直角相交
 1 entry	1 個條目
+1 line doesn't fit the box	1 行超出方框
+1 line isn't drawn: a text draws 200 at most	1 行未繪製：一段文字最多繪製 200 行
 1 more class isn't listed: the list's limit doesn't change how it's drawn	還有 1 個類未列出：清單的數量上限不影響其繪製方式
 12:00 UTC	12:00 UTC
 16 imported Zarr stores are already queued	16 個已匯入的 Zarr 存放區已在佇列中
 18:00 UTC	18:00 UTC
-18TWL8395907350 · 18north 583959 4507351	18TWL8395907350 · 18north 583959 4507351
-3035, vn2000tm3	3035, vn2000tm3
+18TWL8395907350 · 2600000 mE 1200000 mN EPSG:2056	18TWL8395907350 · 2600000 mE 1200000 mN EPSG:2056
+3010, lv95	3010, lv95
 3D mesh	三維網格
 40.7128 · 40°42′46″N	40.7128 · 40°42′46″N
 <None>	<無>
@@ -42,6 +47,10 @@
 A .geolibre project as a map	將 .geolibre 專案作為地圖
 A .qgs or .qgz project as a map	將 .qgs 或 .qgz 專案作為地圖
 A 3D globe seen from space.	從太空看到的三維地球。
+A blank map with a basemap	帶底圖的空白地圖
+A box behind the element, which moves with it.	元素後方的方框，會隨元素一起移動。
+A call for the rustgis Python package	用於 rustgis Python 套件的呼叫
+A catalogue's (CSW 2.0.2) address: search its records by words and, if you like, the map's area, then add the services and files they link to.	目錄服務（CSW 2.0.2）的網址：依關鍵字（也可依地圖區域）搜尋其記錄，然後新增記錄所連結的服務和檔案。
 A ChatGPT plan or app usage limit was reached. Review Weekly usage before trying again.	已達到 ChatGPT 方案或應用程式的用量限制。請檢視每週用量後再重試。
 A ChatGPT sign-in can only be used with the OpenAI API.	ChatGPT 登入只能用於 OpenAI API。
 A GeoLens server's datasets, read as features (the first 1,000 of each).	GeoLens 伺服器的資料集，讀取為圖徵（每個資料集前 1,000 個）。
@@ -54,12 +63,13 @@ A catalogue's (CSW 2.0.2) address: search its records by words and, if you like,
 A colour, hatch lines, markers on a grid, a gradient, or a shapeburst (shaded from the edge inwards)	顏色、暈線、網格上的標記、漸層或形狀漸層（從邊緣向內著色）
 A command id is required.	需要命令 ID。
 A connection has this name: give this one another name to remember its keys.	已有同名連線：請為此連線另取名稱以記住其金鑰。
+a Copernicus Data Space sign-in	Copernicus Data Space 登入
 A copy of {name} with unsaved changes was kept a minute ago.	已在 1 分鐘前保留了含未儲存變更的 {name} 副本。
 A copy of {name} with unsaved changes was kept less than a minute ago.	已在不到 1 分鐘前保留了含未儲存變更的 {name} 副本。
 A copy of {name} with unsaved changes was kept {n} days ago.	已在 {n} 天前保留了含未儲存變更的 {name} 副本。
 A copy of {name} with unsaved changes was kept {n} hours ago.	已在 {n} 小時前保留了含未儲存變更的 {name} 副本。
 A copy of {name} with unsaved changes was kept {n} minutes ago.	已在 {n} 分鐘前保留了含未儲存變更的 {name} 副本。
-A country's administrative boundaries from geoBoundaries (CC BY 4.0): the country itself (ADM0), its first-level divisions (ADM1, such as states) and finer ones.	來自 geoBoundaries（CC BY 4.0）的國家行政邊界：國家本身（ADM0）、一級行政區（ADM1，如州或省）以及更細的層級。
+A country's administrative boundaries from geoBoundaries (CC BY 4.0): the country itself (ADM0), its first-level divisions (ADM1) and finer ones.	來自 geoBoundaries（CC BY 4.0）的國家行政邊界：國家本身（ADM0）、一級行政區（ADM1）以及更細的層級。
 A custom stretch is in this raster's own units: pick another stretch type to save it as the default.	自訂拉伸使用此網格自身的單位：請選擇其他拉伸類型以將其儲存為預設值。
 A data cube's trend needs its period: fill in From and To	資料立方體的趨勢需要時段：請填寫開始和結束
 A date is missing between two commas	兩個逗號之間缺少日期
@@ -67,13 +77,15 @@ A drawing never says its coordinate system: its coordinates are read in this one
 A field (known once the model runs)	欄位（模型執行後才可知）
 A field package opens on a computer or a phone, which have a folder for its basemaps: open it there. Bring Back (Data › Offline) takes its edits into the project here.	外業資料包在電腦或手機上開啟，它們有存放其底圖的資料夾：請在那裡開啟。「帶回」（「資料 › 離線」）會將其編輯帶入此處的專案。
 A flat scene centred on the view (azimuthal equidistant).	以檢視為中心的平面場景（方位等距投影）。
+A GeoLens server's datasets, read as features.	GeoLens 伺服器的資料集，以圖徵讀取。
 A globe scene.	地球儀場景。
 A hidden class leaves its features unlabelled.	隱藏的標註類不會為其圖徵新增標註。
-A huagis-cli command, for a POSIX shell (macOS, Linux, WSL, Git Bash)	huagis-cli 命令，用於 POSIX shell（macOS、Linux、WSL、Git Bash）
+A key entered now will be kept for this session only.	現在輸入的金鑰只會在本次工作階段中保留。
 A label along a line isn't moved.	沿線標註不會移動。
 A label every so far along the line.	沿線每隔一段距離放置一個標註。
 A large serif title; the note, the locator and the legend in a column at the right.	大號襯線標題；註釋、定位器和圖例位於右側一欄。
 A latitude and longitude (40.7, -74.0 or 40°42'N 74°0'W), a layer, a bookmark or a value in a layer's table. Enter picks the highlighted row; Search places looks the text up as a place	緯度和經度（40.7, -74.0 或 40°42'N 74°0'W）、圖層、書籤或圖層表中的值。按 Enter 選擇醒目提示列；「搜尋地點」將文字作為地點查詢
+a layer isn't cut: copy it, then remove it with Delete	圖層無法剪下：請先複製，再用 Delete 移除
 A layer keeps at most {max} label classes besides Default.	除「預設」外，一個圖層最多可保留 {max} 個標註類。
 A layer the model reads	模型讀取的圖層
 A light from the side opposite the sun that lightens the slopes turned toward it, from 0 (none) to 1	來自太陽對側的光，照亮朝向它的坡面，從 0（無）到 1
@@ -83,6 +95,9 @@ A line or polygon can't cross the 180° meridian: draw it in two parts, one on e
 A line, or markers or hash marks along it	一條線，或沿線的標記或短線標記
 A magnifying lens that follows the pointer.	跟隨指標的放大鏡。
 A map, feature or coverage service's address: WMS, WMTS, WFS, WCS, OGC API Features or Tiles, or an ArcGIS FeatureServer, MapServer, ImageServer or VectorTileServer (or a services directory, to browse).	地圖、圖徵或覆蓋服務的網址：WMS、WMTS、WFS、WCS、OGC API Features 或 Tiles，或者 ArcGIS FeatureServer、MapServer、ImageServer 或 VectorTileServer（也可以是服務目錄，以便瀏覽）。
+A message takes at most {n} pictures	一則訊息最多可附 {n} 張圖片
+A name or EPSG code, WKT or a PROJ string; empty: the map's own when it is projected, else the UTM zone at the view's centre	名稱或 EPSG 代碼、WKT 或 PROJ 字串；留空：已投影時使用地圖本身的坐標系統，否則使用檢視中心的 UTM 分帶
+a name, or owner/name such as giswqs/geospatial	名稱，或 owner/name 形式，例如 giswqs/geospatial
 A named endpoint you can reuse. Keys are kept until HuaGIS closes unless you choose to remember them on this computer; the connection itself never keeps them.	可重複使用的命名端點。除非選擇在此電腦上記住，否則金鑰保留到 HuaGIS 關閉為止；連線本身從不儲存金鑰。
 A named endpoint you can reuse. Passwords and keys last for this session unless you choose to remember them on this computer; the connection itself never keeps them.	可重複使用的具名端點。密碼和金鑰僅在本次工作階段中有效，除非您選擇在此電腦上記住它們；連線本身從不保存它們。
 A named endpoint you can reuse. Passwords last for this session unless you choose to remember them in this computer's password store.	可重複使用的命名端點。除非選擇在此電腦的密碼存放區中記住，否則密碼僅在本次工作階段中有效。
@@ -91,11 +106,17 @@ A new table in a GeoPackage	GeoPackage 中的新表
 A node cannot connect to itself.	節點不能連接到自身。
 A notebook of text and command cells.	由文字儲存格和命令儲存格組成的筆記本。
 A password or token in the address was left out of the saved connection definition.	網址中的密碼或權杖未寫入儲存的連線定義。
+A picture of the results is left out: {first}	結果圖片已省略：{first}
 A place or an address	地點或地址
+A PNG, JPEG or SVG file as the marker	作為標記的 PNG、JPEG 或 SVG 檔案
+A PostgreSQL/PostGIS connection (host=… port=… dbname=… user=…, or a postgresql:// address), a MySQL or MariaDB address (mysql://user@host:3306/database), a SQL Server address (mssql://user@host:1433/database) or a DuckDB file. PostGIS, MySQL, MariaDB and SQL Server tables are read live, large ones a view at a time; the password is kept until HuaGIS closes, never in the project.	PostgreSQL/PostGIS 連線（host=… port=… dbname=… user=…，或 postgresql:// 位址）、MySQL 或 MariaDB 位址（mysql://user@host:3306/database）、SQL Server 位址（mssql://user@host:1433/database），或 DuckDB 檔案。PostGIS、MySQL、MariaDB 和 SQL Server 的資料表會即時讀取，大型資料表一次讀取一個畫面範圍；密碼只保留到 HuaGIS 關閉，不會存入專案。
 A previously saved key is still kept unencrypted in the app's preferences until it can be moved to the system keychain.	之前儲存的金鑰在可以移入系統鑰匙圈之前，仍以未加密形式儲存在應用程式偏好設定中。
 A project keeps at least one map	專案至少保留一個地圖
+A project save is already in progress.	專案已在儲存中。
 A projected coordinate system.	投影坐標系統。
 A projected system such as EPSG:32616, or EPSG:4326 for degrees	投影坐標系統（如 EPSG:32616），或以度為單位的 EPSG:4326
+A raster file, read as the mosaic runs: it isn't added to the map	鑲嵌執行時讀取的網格檔案：不會新增到地圖
+a raster layer has no definition query or time binding: the Query and Time tabs are a feature layer's	網格圖層沒有定義查詢或時間繫結：「查詢」和「時間」索引標籤屬於圖徵圖層
 A rectangle behind the text.	文字後方的矩形。
 A report listing the selected layer's records, page after page.	逐頁列出所選圖層記錄的報表。
 A result that only feeds other tools is removed once the model has run; add an output to keep it.	僅供其他工具使用的結果會在模型執行後刪除；若要保留，請新增輸出。
@@ -104,45 +125,29 @@ A saved key could not be read. A key entered now will be kept for this session o
 A search area holds at most {n} shapes: Clear it to start again	搜尋區域最多容納 {n} 個形狀：清除後重新開始
 A service import or refresh is already running.	服務匯入或重新整理已在進行中。
 A service's layers stay in their service group.	服務的圖層保留在其服務群組中。
+A sign-in is remembered on this computer: it signs in when a file needs it.	此電腦上記住了一個登入：檔案需要時會自動登入。
 A small chart of several numeric fields, drawn on each feature over its symbol	在每個圖徵的符號上方繪製由多個數值欄位組成的小圖表
 A streamed layer needs Load All Features first	串流圖層需要先執行「載入所有圖徵」
 A table replaced in a GeoPackage	GeoPackage 中被取代的表
 A task holds at most 200 steps: stop recording to make it, then record the rest as another task.	一個任務最多包含 200 個步驟：請停止錄製以建立該任務，然後將其餘步驟錄製為另一個任務。
 A template with the first selected feature's values	使用第一個所選圖徵值的範本
 A theme file	主題檔案
+a theme file is at most {limit} KB	主題檔案最大 {limit} KB
 A theme file must be a JSON object.	主題檔案必須是 JSON 物件。
 A theme file was refused. Open Settings > Theme for the reason.	主題檔案被拒絕。請開啟「設定 › 主題」檢視原因。
 A tile layer per grid tile, each following the time slider through its dates.	每個網格圖磚一個圖磚圖層，各自隨時間滑桿遍歷其日期。
 A tile service's address: raster tiles with {z}/{x}/{y} (or {-y}, {q}, {bbox-epsg-3857} for WMS), vector tiles (.pbf) or TileJSON, a MapLibre style, a PMTiles archive (a web address, or a file on this computer), or an MBTiles file on this computer.	圖磚服務的網址：帶 {z}/{x}/{y} 的網格圖磚（WMS 可用 {-y}, {q}, {bbox-epsg-3857}）、向量圖磚（.pbf）或 TileJSON、MapLibre 樣式、PMTiles 封存檔（網址或本機檔案），或本機上的 MBTiles 檔案。
 A token for {server}	{server} 的權杖
+A token is already being generated for this connection. Cancel it first.	已在為此連線產生權杖。請先取消。
+A token is being generated. Cancel it before saving again.	正在產生權杖。請先取消再重新儲存。
 A token is set.	已設定權杖。
-A2 landscape sheet	A2 橫向圖紙
-A2 portrait sheet	A2 縱向圖紙
-A3 landscape sheet	A3 橫向圖紙
-A3 portrait sheet	A3 縱向圖紙
-A4 landscape sheet	A4 橫向圖紙
-A4 portrait sheet	A4 縱向圖紙
+A value of {field}	{field} 的值
+a vector a pixel	每個像素一個向量
+a vector an image patch	每個影像塊一個向量
+A WGS 84 UTM zone for MGRS labels, by its EPSG code (32632); empty: the map's when it is one, else the zone at the frame's centre.	用於 MGRS 標註的 WGS 84 UTM 分帶，以其 EPSG 代碼表示（32632）；留空：地圖坐標系統為 UTM 分帶時使用它，否則使用圖框中心所在的分帶。
+A Zarr store (format 2 or 3) by its web address, with consolidated metadata, or a folder on this computer. A variable's map is read for the steps picked of its other dimensions, such as time.	透過網址指定的 Zarr 存放區（格式 2 或 3，需含合併詮釋資料），或本機上的資料夾。變數的地圖依其他維度（如時間）中所選的步長讀取。
+A Zarr variable's values through time at points clicked on the map.	地圖上點選位置處的 Zarr 變數隨時間變化的值。
 A5 Grid	A5 網格
-A5's equal-area pentagonal cells at a resolution, over the map's extent, a layer or the world, as polygons with their ids.	依指定解析度在地圖範圍、某個圖層或全球範圍內產生 A5 等積五邊形單元，以帶 id 的多邊形輸出。
-ADM0	ADM0
-ADM0 — the country	ADM0 — 國家
-ADM1	ADM1
-ADM1 — states, provinces	ADM1 — 州、省
-ADM2	ADM2
-ADM2 — districts, counties	ADM2 — 地區、縣
-ADM3	ADM3
-ADM4	ADM4
-ADM5	ADM5
-AI	AI
-AI Assistant	AI 助理
-AI provider	AI 提供者
-AI\nAssistant	AI\n助理
-AND	AND
-API key	API 金鑰
-API key in a header	請求標頭中的 API 金鑰
-API key in the query	查詢參數中的 API 金鑰
-API's own order	API 本身的順序
-AWS, anonymous	AWS，匿名
 About	關於
 About HuaGIS	關於 HuaGIS
 About HuaGIS.	關於 HuaGIS。
@@ -247,10 +252,13 @@ Add a page to the presentation.	向簡報新增頁面。
 Add a presentation file.	新增簡報檔案。
 Add a raster and a polygon layer to calculate zonal statistics.	請新增一個網格圖層和一個多邊形圖層以計算分帶統計。
 Add a raster of two or more bands first, such as a Landsat or Sentinel-2 scene.	請先新增包含兩個或更多波段的網格，例如 Landsat 或 Sentinel-2 影像。
+Add a raster to mask by its values.	請新增要依值遮罩的網格。
+Add a raster's profile beside the map frame, along one of its section lines.	在地圖框旁新增網格沿其某條剖面線的剖面。
 Add a rectangle, to frame or highlight part of the page.	新增矩形，用於框出或突出顯示頁面的一部分。
 Add a report file, or a report template for the selected layer.	新增報表檔案，或所選圖層的報表範本。
 Add a scale bar for the map frame.	為地圖框新增比例尺。
 Add a second map frame first	請先新增第二個地圖框
+Add a spectral index of the item's bands, for the part of the map in view	為地圖目前檢視的範圍，新增此項目波段的光譜指數
 Add a straight line.	新增直線。
 Add a text element.	新增文字元素。
 Add a web basemap over the others instead of replacing them, to blend it with them. Click one that shows to take it off.	將 Web 底圖疊加在其他底圖之上而不是取代它們，以便與之混合。點選已顯示的底圖可將其移除。
@@ -271,23 +279,46 @@ Add data from public web services and catalogs.	從公開 Web 服務和目錄新
 Add field	新增欄位
 Add field boundaries	新增田塊邊界
 Add field density	新增田塊密度
+Add Fields of the World	新增 Fields of the World
+Add File…	新增檔案…
+Add Fill	新增填滿
+Add Folder	新增資料夾
+Add Folder…	新增資料夾…
 Add folder…	新增資料夾…
 Add more with plugins:	透過外掛新增更多：
+Add Open Data	新增開放資料
+Add or create a polygon feature layer using Data, then choose it here.	請使用「資料」新增或建立多邊形圖徵圖層，然後在此選擇它。
+Add Output	新增輸出
+Add Overture Maps Data	新增 Overture Maps 資料
+Add Page After	在後面新增頁面
+Add Page Before	在前面新增頁面
 Add pages, layouts, related reports and related records to the report.	向報表新增頁面、圖面配置、相關報表和相關記錄。
+Add Photos	新增照片
+Add Plugin Folder…	新增外掛資料夾…
+Add Point	新增點
 Add points	新增點
 Add raster tiles, vector tiles or a map style by address.	透過網址新增網格圖磚、向量圖磚或地圖樣式。
 Add rule	新增規則
 Add sample countries	新增範例國家資料
 Add skill…	新增技能…
+Add STAC Asset	新增 STAC 資產
+Add STAC Bands	新增 STAC 波段
+Add STAC Data Cube	新增 STAC 資料立方體
+Add STAC Footprints	新增 STAC 覆蓋範圍
+Add STAC Index	新增 STAC 指數
 Add statistic	新增統計量
 Add text that updates: page, date, scale, map and more.	新增會自動更新的文字：頁碼、日期、比例尺、地圖等。
 Add the attribute table of a layer in the map frame.	新增地圖框中某個圖層的屬性表。
 Add the current view as a keyframe.	將目前檢視新增為關鍵影格。
+Add the item's bands as one image, for the part of the map in view	為地圖目前檢視的範圍，將此項目的波段新增為一幅影像
+Add The National Map Service	新增 The National Map 服務
 Add this GeoTIFF to the map	將此 GeoTIFF 新增到地圖
 Add this MCP server to your agent:	將此 MCP 伺服器新增到您的代理程式：
 Add to Favourites	新增到我的最愛
 Add to Map	新增到地圖
 Add to Time Slider	新增到時間滑桿
+Add to: {layer}	新增至：{layer}
+Add two or more rasters	請新增兩個以上的網格
 Add view	新增檢視
 Add years	新增年份
 Add {language}	新增 {language}
@@ -295,7 +326,7 @@ Add {n}	新增 {n} 項
 Add ▾	新增 ▾
 Add\nData	新增\n資料
 Added	已新增
-Added Fixture	已新增的夾具
+Added from {start} to {end}: the time slider steps through it	已新增 {start} 至 {end}：時間滑桿將逐步遍歷
 Added Overture's {theme} as map tiles ({release}; some themes show only zoomed in): {attribution}	已將 Overture 的 {theme} 新增為地圖圖磚（{release}；部分主題僅在放大後顯示）：{attribution}
 Added from {start} to {end}: the time slider steps through it	已新增 {start} 至 {end}：時間滑桿將逐步遍歷
 Added {name}	已新增 {name}
@@ -311,20 +342,41 @@ Adds the cube where the map is, following the time slider through its dates	新�
 Adds the distance to the nearest feature of another layer, its id and the nearest point on it.	新增到另一圖層最近圖徵的距離、其 ID 及其上的最近點。
 Adds the whole cube, following the time slider through its dates	新增整個立方體，隨時間滑桿遍歷其日期
 Add…	新增…
+ADM0	ADM0
+ADM0 — the country	ADM0 — 國家
+ADM1	ADM1
+ADM1 — first-level divisions	ADM1 — 一級行政區
+ADM2	ADM2
+ADM2 — second-level divisions	ADM2 — 二級行政區
+ADM3	ADM3
+ADM3 — third-level divisions	ADM3 — 三級行政區
+ADM4	ADM4
+ADM4 — fourth-level divisions	ADM4 — 四級行政區
+ADM5	ADM5
+ADM5 — fifth-level divisions	ADM5 — 五級行政區
 Administrative Boundaries	行政邊界
+Aerial perspective	空氣透視
 After	之後
 After the event	事件之後
 Agent input exceeds the protocol line limit.	代理程式輸入超出了協定的行長度限制。
 Agent input pipe closed.	代理程式輸入管道已關閉。
 Agent input queue is full or disconnected; stop the agent and try again.	代理程式輸入佇列已滿或已中斷連線；請停止該代理程式後重試。
 Agent threads	代理程式執行緒
+Agent threads stopped: {n}.	已停止的代理程式執行緒：{n}。
 Agent work	Agent work
 Agents have full access: they may run scripts, tasks, models and plugins. Click to stop the MCP relay	代理程式擁有完全存取權限：它們可以執行指令碼、任務、模型和外掛。點選以停止 MCP 中繼
+Agents on this computer can still control HuaGIS: that isn't part of the extension. Click its status in the status bar to stop it.	這部電腦上的代理程式仍可控制 HuaGIS：這不屬於此擴充功能。若要停止，請點選狀態列中它的狀態。
 Agents on this computer that connect (Claude Code, Codex, Cursor and others) work on the map open here, with HuaGIS's tools: they can open and save files and use the web. Scripts and plugin management stay off.	已連線的本機代理程式（Claude Code、Codex、Cursor 等）使用 HuaGIS 的工具處理此處開啟的地圖：它們可以開啟和儲存檔案並使用網路。指令碼和外掛管理保持關閉。
 Agents then run commands, change files and use the web on this computer without asking you.	代理程式將不經詢問就在這台電腦上執行命令、變更檔案並使用網路。
 Aggregate Points to A5	將點聚合到 A5
+Aggregate Points to Grid	將點聚合到網格
 Aggregation	聚合
 Agricultural field boundaries the Fields of the World model found in Sentinel-2 imagery, worldwide, a year at a time (2nd Edition, CC BY 4.0). These are model predictions, not surveyed parcels.	Fields of the World 模型從 Sentinel-2 影像中辨識出的全球農田田塊邊界，依年份提供（第 2 版，CC BY 4.0）。這些是模型預測結果，並非測量得到的地塊。
+Agriculture	農業
+AI	AI
+AI\nAssistant	AI\n助理
+AI Assistant	AI 助理
+AI provider	AI 提供者
 Albers Equal Area Conic	亞爾勃斯等積圓錐投影
 Alignment	對齊
 All	全部
@@ -354,28 +406,45 @@ Altitude	高度角
 Always allow	一律允許
 Amazon S3	Amazon S3
 Amazon S3, or an S3-compatible service (MinIO, Cloudflare R2, Wasabi…) by its endpoint. Keys are kept until HuaGIS closes; a saved connection keeps its name, endpoint and region, never its secret.	Amazon S3，或透過端點指定的 S3 相容服務（MinIO、Cloudflare R2、Wasabi…）。金鑰保留到 HuaGIS 關閉為止；儲存的連線只儲存其名稱、端點和區域，從不儲存私密金鑰。
-An API key sent in a header must use plain ASCII characters.	透過請求標頭髮送的 API 金鑰只能使用純 ASCII 字元。
-An AWS profile	AWS 設定檔
-An ArcGIS Online organization's or an ArcGIS Enterprise portal's address; ArcGIS Online when blank	ArcGIS Online 組織或 ArcGIS Enterprise 入口網站的網址；留空時為 ArcGIS Online
-An EPSG code, WKT or a PROJ string; empty: the map's own when it is projected, else the UTM zone at the view's centre	EPSG 代碼、WKT 或 PROJ 字串；留空：已投影時使用地圖本身的坐標系統，否則使用檢視中心的 UTM 分帶
+Ambient	環境光
+amenity=cafe, shop	amenity=cafe, shop
 An agent on this computer asks to:	這台電腦上的一個代理程式請求：
+An API key in the URL path is saved as typed, not in the credential store.	URL 路徑中的 API 金鑰會依輸入原樣儲存，而不是存入認證存放區。
+An API key sent in a header must use plain ASCII characters.	透過請求標頭髮送的 API 金鑰只能使用純 ASCII 字元。
+An ArcGIS Online organization's or an ArcGIS Enterprise portal's address; ArcGIS Online when blank	ArcGIS Online 組織或 ArcGIS Enterprise 入口網站的網址；留空時為 ArcGIS Online
+an ArcGIS sign-in	ArcGIS 登入
+An AWS profile	AWS 設定檔
+An image picked for an earlier Image… was dropped: pick it again for that marker	先前為「影像…」選擇的影像已被捨棄：請為該標記重新選擇
 Analysis	分析工具
 Analyze	分析
 Analyze › AI	分析 › AI
+Analyze › Annotate	分析 › 註記
 Analyze › Workflows	分析 › 工作流程
 Angle	角度
 Angle (°)	角度（°）
 Animated GIF	GIF 動畫
 Animated GIF or PNG frames (zip)	GIF 動畫或 PNG 影格（zip）
 Animation	動畫
+Annotate	註記
+Annotation export uses GeoJSON.	註記匯出使用 GeoJSON。
 Another dropped file wasn't opened: drop it again once you've answered about the unsaved changes.	另一個拖放的檔案未開啟：請在回應未儲存變更後再次拖放。
+Another layer has a listed layer's name: rename one of them	另一個圖層與列出的圖層同名：請重新命名其中一個
 Another project is open now: open the dialog again from its table.	現在開啟的是另一個專案：請從其資料表再次開啟該對話方塊。
 Another run is under way.	另一個執行作業正在進行中。
 Any	任意
+any	不限
+anywhere in the records	記錄中的任意位置
+API key	API 金鑰
+API key in a header	請求標頭中的 API 金鑰
+API key in the query	查詢參數中的 API 金鑰
+API's own order	API 本身的順序
 Appends vector layers of the same geometry type into a new layer, optionally combining their attributes.	將幾何類型相同的向量圖層追加到新圖層，並可選擇合併其屬性。
 Application	應用程式
 Apply	套用
 Apply Control Points	套用控制點
+Apply Conversion	套用轉換
+Apply elevation	套用高程
+Apply Shape Conversion	套用形狀轉換
 Apply Style	套用樣式
 Apply a function to a raster	對網格套用函式
 Apply elevation	套用高程
@@ -387,9 +456,11 @@ ArcGIS	ArcGIS
 ArcGIS Hub	ArcGIS Hub
 ArcGIS Portal	ArcGIS 入口網站
 ArcGIS Portal…	ArcGIS 入口網站…
+ArcGIS Pro connection file	ArcGIS Pro 連線檔案
 ArcGIS REST	ArcGIS REST
 ArcGIS Sign-In Status	ArcGIS 登入狀態
 ArcGIS token	ArcGIS 權杖
+ArcGIS Token Status	ArcGIS 權杖狀態
 Archive	封存
 Archive History	封存歷史記錄
 Archiving	封存
@@ -398,6 +469,7 @@ Area of use: longitude {w}° to {e}°, latitude {s}° to {n}°	使用範圍: 經
 Area of use: the whole world	使用範圍: 全世界
 Area of use: within {r}° of the {lon}° meridian	使用範圍: 距 {lon}° 經線 {r}° 以內
 Area of use: within {r}° of {lon}°, {lat}°	使用範圍: 距 {lon}°, {lat}° {r}° 以內
+Area Unit	面積單位
 Area {area}   ·   Perimeter {perimeter}	面積 {area}   ·   周長 {perimeter}
 Areas (name, land use, area)	區域（名稱、土地利用、面積）
 Argentina	阿根廷
@@ -410,20 +482,27 @@ Ask Which Layers to Add	詢問要新增的圖層
 Ask a question about your data, or describe what to do with the map. The assistant runs HuaGIS commands for you; every change can be undone.	提出有關資料的問題，或描述要對地圖進行的操作。助理會為您執行 HuaGIS 命令；每項變更都可以復原。
 Ask about the map, or tell it what to do…	詢問有關地圖的問題，或告訴它要做什麼…
 Ask about your data, or tell the assistant what to do with the map.	詢問有關資料的問題，或告訴助理要對地圖做什麼。
+Ask OpenRouter to exclude endpoints that collect request data. Turning this off permits more endpoints, subject to your OpenRouter account settings.	要求 OpenRouter 排除會收集請求資料的端點。關閉後可使用更多端點，視您的 OpenRouter 帳戶設定而定。
+Ask Which Layers to Add	詢問要新增的圖層
 Asking NASA's CMR…	正在查詢 NASA 的 CMR…
 Asking the NLDI…	正在查詢 NLDI…
 Asking the catalog…	正在查詢目錄…
 Asking the map service…	正在詢問地圖服務…
 Asset	資產
+asset	資產
 Assign Escape	指派 Escape
 Assistant settings	助理設定
 At both ends	兩端
 At inner vertices	內部頂點
 At intervals	依間隔
+at most	最多
+At most {count} messages wait for the assistant: this one isn't sent.	最多可有 {count} 則訊息等待助理：此訊息未傳送。
+At the default address: {description}	預設位址：{description}
 At the end	在終點
 At the start	在起點
 At vertices	頂點處
 Atlas	地圖集
+Attach a picture (PNG, JPEG or WebP), or paste one into the message box	附加圖片（PNG、JPEG 或 WebP），或將圖片貼到訊息方塊中
 Attachments	附件
 Attribute Rules	屬性規則
 Attribute Table	屬性表
@@ -441,8 +520,12 @@ Automatic (mm to km)	自動（mm 至 km）
 Automatic (system language)	自動（系統語言）
 Automatic ({kind})	自動（{kind}）
 Automatic ({n})	自動（{n}）
+Automatic chooses columns using the whole file. Open a list to see the preview suggestions or choose columns yourself.	「自動」會依據整個檔案選擇欄。開啟清單可查看預覽建議，或自行選擇欄。
 Autosave	自動儲存
 Autosave couldn't keep a recovery copy: {error}	自動儲存無法保留復原副本：{error}
+autosave failed unexpectedly; it goes on with the next copy	自動儲存意外失敗；將繼續下一個副本
+autosave needs the desktop app	自動儲存需要桌面應用程式
+Availability for {level} couldn't be read ({error}); this level remains offered without unit counts.	無法讀取 {level} 的可用性（{error}）；此層級仍會提供，但不顯示單元數。
 Avoid	避開
 Azimuth	方位角
 Back	返回
@@ -451,19 +534,25 @@ Back to the map	返回地圖
 Back to tools	返回工具
 Backdrop	背景
 Background	背景
+Balanced light	平衡光照
 Band	波段
 Band Combination	波段組合
+Band combinations are made on the desktop for now	波段組合目前僅能在桌面版建立
 Band must be a positive integer, list of bands, or 'all'.	波段必須是正整數、波段清單或 'all'。
 Band {n}	波段 {n}
 Band {n}: {name}	波段 {n}：{name}
 Band {n}: {name}, {wavelength} nm	波段 {n}：{name}，{wavelength} nm
 Bands	波段
 Bands 1–{n}	波段 1–{n}
+Bands left out	略去的波段
 Bands: blue green red NIR SWIR	波段：藍 綠 紅 近紅外 短波紅外
+Bands: public items only	波段：僅限公開項目
 Bangladesh	孟加拉
 Banner	橫幅
 Bar	長條
 Bar Chart	長條圖
+Bar color	長條顏色
+Bars	長條
 Base	底部
 Base (m)	底部（m）
 Basemap	底圖
@@ -471,6 +560,7 @@ Basemaps	底圖
 Basic authentication	基本身分驗證
 Basin from hydrolocation	由水文位置取得流域
 Batch Run	批次執行
+Bathymetric	水深
 Bearing	方向角
 Before	之前
 Before the event	事件之前
@@ -508,6 +598,8 @@ Boundaries…	邊界…
 Bounding\nGeometry	邊界\n幾何
 Box Construction	矩形框建構
 Brazil	巴西
+Break the text into lines at spaces to fit the width of its box	在空格處將文字斷行，以符合方框寬度
+Breaks	分級斷點
 Brightness	亮度
 Brightness, contrast, saturation and sepia for the whole map.	整個地圖的亮度、對比度、飽和度和棕褐色調。
 Bring Back	帶回
@@ -528,6 +620,7 @@ Browser View	瀏覽器檢視
 Browser\nPane	瀏覽器\n窗格
 Browse…	瀏覽…
 Bucket	儲存貯體
+bucket	儲存貯體
 Bucket {bucket} at {endpoint}	{endpoint} 上的儲存貯體 {bucket}
 Buckets	儲存貯體
 Buffer	環域
@@ -543,12 +636,20 @@ Bundle the active map and its data.	打包作用中的地圖及其資料。
 Bundle the geoprocessing history with the layers it made.	將地理處理歷史記錄與其產生的圖層一起打包。
 Bundle the project and its data into one file to share.	將專案及其資料打包為一個檔案以便分享。
 Bundle the visible layers, with simplified geometry for phones and tablets.	打包可見圖層，並為手機和平板電腦簡化幾何。
+By\nAttributes	依\n屬性
+By\nLocation	依\n位置
+By area	依面積
+By area: a value twice another draws a marker of about twice the area. By radius: twice the size.	依面積：值為另一值兩倍時，標記面積約為兩倍。依半徑：尺寸為兩倍。
 By Coordinates	依坐標
 By Coordinates…	依坐標…
 By Expression	依運算式
+By label	依標註
+By layer	依圖層
 By Place or Address	依地點或地址
 By Place or Address…	依地點或地址…
-By layer	依圖層
+By radius	依半徑
+By the bars	在長條旁
+by {author}	作者：{author}
 By {field}	依 {field}
 By\nAttributes	依\n屬性
 By\nLocation	依\n位置
@@ -577,17 +678,25 @@ Camera Effect	相機效果
 Can't read this folder	無法讀取此資料夾
 Cancel	取消
 Cancel ArcGIS Sign-In	取消 ArcGIS 登入
+Cancel ArcGIS Token	取消 ArcGIS 權杖
 Cancel Caching	取消快取
+Cancel Fitting	取消擬合
+Cancel Grid Read	取消網格讀取
+Cancel token request	取消權杖請求
 Cancelled	已取消
+cancelled	已取消
 Cap	線端
 Capture To Clipboard	擷取到剪貼簿
 Cards on a light page: the map, the locator and the legend each in one.	淺色頁面上的卡片：地圖、定位器和圖例各佔一張。
 Cartography	製圖
+Case	大小寫
 Case Field	分組欄位
 Case Fields	分組欄位
 Cast Shadow	投射陰影
 Cast shadows	投射陰影
 Catalog	目錄
+catalog	目錄
+catalog is a static STAC catalog's catalog.json or collection.json	catalog 是靜態 STAC 目錄的 catalog.json 或 collection.json
 Catalogue (CSW)	目錄（CSW）
 Catalogue search (CSW)	目錄搜尋（CSW）
 Category	類別
@@ -596,6 +705,7 @@ Celestial Body	天體
 Celestial body: {body}	天體：{body}
 Cell size	網格大小
 Cells	單元
+Cells of a grid system (H3 hexagons, S2 quadrilaterals, A5 pentagons, or flat hexagons anchored on the map's plane) at a resolution, over the map's extent, a layer or the world, as polygons with their ids.	在地圖範圍、某個圖層或全球範圍內，依指定解析度產生網格系統（H3 六邊形、S2 四邊形、A5 五邊形，或錨定在地圖平面上的平面六邊形）的單元，作為帶有 ID 的多邊形。
 Census Bureau's public server	美國人口普查局公開伺服器
 Center	中心
 Center Map Here	以此處為地圖中心
@@ -623,7 +733,8 @@ ChatGPT sign-in failed. Check the connection and local settings, then try again.
 ChatGPT usage is temporarily unavailable. Keep your sign-in and try again later.	ChatGPT 用量服務暫時無法使用。請維持登入狀態並稍後重試。
 Check	檢查
 Check Again	再次檢查
-Check Geometry	檢查幾何
+Check DEM	檢查 DEM
+Check for\nUpdates	檢查\n更新
 Check for Updates	檢查更新
 Check for Updates…	檢查更新…
 Check for\nUpdates	檢查\n更新
@@ -657,8 +768,11 @@ Choose a field from the list: the previous choice is missing or shadowed by an e
 Choose a field to apply this renderer:	選擇要套用此渲染器的欄位：
 Choose a layer	選擇圖層
 Choose a layer…	選擇圖層…
+Choose a loaded editable polygon layer.	請選擇已載入且可編輯的多邊形圖層。
 Choose a model.	請選擇模型。
+Choose a polygon layer	選擇多邊形圖層
 Choose a position within the supported map and construction grid.	請在支援的地圖和建構網格範圍內選擇位置。
+Choose a PostGIS layer	選擇 PostGIS 圖層
 Choose a resampling type for the raster layer.	為網格圖層選擇重新取樣類型。
 Choose a saved S3 connection before opening this source.	開啟此資料來源前，請選擇一個已儲存的 S3 連線。
 Choose a shortcut file in the browser.	請在瀏覽器中選擇快速鍵檔案。
@@ -667,6 +781,12 @@ Choose a stop	選擇途經點
 Choose a table to load for editing	選擇要載入以進行編輯的資料表
 Choose a zipped Shapefile, or pick its .shp and .dbf together.	選擇壓縮的 Shapefile，或同時選擇其 .shp 和 .dbf。
 Choose an account	選擇帳戶
+Choose an image and target layer, then draw in the original image grid.	選擇影像和目標圖層，然後在原始影像網格中繪製。
+Choose an image before using original-image pixels.	使用原始影像像素前，請先選擇影像。
+Choose an image, or the grid without an image (Web Mercator grid metres, or the layer's own grid), before drawing.	繪製前請選擇一幅影像，或不使用影像的網格（Web Mercator 網格公尺，或圖層本身的網格）。
+Choose Circle or Rotated Box.	請選擇圓形或旋轉矩形框。
+Choose Connection	選擇連線
+Choose Connection…	選擇連線…
 Choose extra buttons for the Quick Access Toolbar.	為快速存取工具列選擇額外按鈕。
 Choose how the flat map lays out the Earth.	選擇平面地圖如何展示地球。
 Choose how the layer is drawn.	選擇圖層的繪製方式。
@@ -695,8 +815,10 @@ Class Fields	類別欄位
 Class Style	類別樣式
 Class color	類別顏色
 Class {n}	類別 {n}
+Class {n} more than {bound}	類別 {n} 大於 {bound}
 Class {n} up to	類別 {n} 上限
 Classes	分類
+classes	分類數
 Classes from training polygons.	根據訓練多邊形產生類別。
 Classic	經典
 Classic arrow	經典箭頭
@@ -726,7 +848,8 @@ Clear selection	清除選取
 Clear the filter to reorder	請清除篩選器後再重新排序
 Clear the selection in every layer.	清除所有圖層中的選取。
 Clear the selection.	清除選取。
-Clear\nLimits	清除\n限制
+Clear Visibility Range	清除可見範圍
+Clearance	間隙
 Click a feature, then drag its vertices · click an edge to add one	點選圖徵，然後拖曳其頂點 · 點選邊可新增頂點
 Click a point on the map	點選地圖上的點
 Click a source to add it, or to open its browser connected. Right-click for favourites.	點選資料來源以新增它，或開啟已連線的瀏覽器。按右鍵可管理我的最愛。
@@ -761,6 +884,7 @@ Click to select, double-click to add, right-click for more	點選選取，按兩
 Click vertices · click the start or double-click to select · Shift adds · Ctrl/Cmd removes · Esc cancels	點選頂點 · 點選起點或按兩下以選取 · Shift 新增 · Ctrl/Cmd 移除 · Esc 取消
 Client ID	用戶端 ID
 Clip	裁切
+Clip a raster to polygons or the view, or resample it.	以多邊形或目前檢視裁切網格，或將其重新取樣。
 Clip Features	裁切圖徵
 Clip To Map View	裁切到地圖檢視
 Clip To Polygon	依多邊形裁切
@@ -782,15 +906,19 @@ Close the current dialog before reloading a layer with pending edits.	請先關�
 Close the layout and show the map.	關閉圖面配置並顯示地圖。
 Close the time slider (it stays on; Time Slider opens it again).	關閉時間滑桿（它仍保持開啟；時間滑桿可再次開啟它）。
 Close thread	關閉執行緒
+Close without applying the preview and stop any pending fit. Use Undo after applying a conversion.	關閉而不套用預覽，並停止任何待處理的擬合。套用轉換後可使用「復原」。
 Close {name}	關閉 {name}
 Closest	最近距離
 Coded values, one per line: code=description	編碼值，每行一個：代碼=描述
 Collapse or Expand the Ribbon	摺疊或展開功能區
-Collapse the ribbon (Ctrl+F1)	摺疊功能區 (Ctrl+F1)
+Collapse the ribbon	摺疊功能區
 Collection	集合
+collection	集合
 Collection {id}: choose dates and Find Items	集合 {id}：選擇日期並「查詢項目」
 Collections	集合
 Color	顏色
+Color by class	依類別著色
+Color infrared	彩色紅外線
 Color Infrared (4, 1, 2)	彩色紅外 (4, 1, 2)
 Color Ramps	色帶
 Color Scheme	配色方案
@@ -803,7 +931,6 @@ Colors from the raster's own color table.	使用網格本身色表中的顏色�
 Colour ramps (HuaGIS, QGIS, GDAL, GMT)	色帶（HuaGIS、QGIS、GDAL、GMT）
 Column Statistics	欄統計
 Columns	欄
-Columns named like longitude/latitude, easting/northing or geometry are picked for you.	名為 longitude/latitude、easting/northing 或 geometry 等的欄會自動選取。
 Combinations from the box above, one per line	上方框中的組合，每行一個
 Combines two polygon layers into every piece either covers, with the attributes of both where they overlap.	將兩個多邊形圖層合併為任一圖層覆蓋的所有部分，重疊處帶有兩者的屬性。
 Comma	逗號
@@ -823,10 +950,13 @@ Compass rose	羅盤玫瑰
 Completed	已完成
 Condition	條件
 Confirm uninstall	確認解除安裝
+Conflicts	衝突
+Conflicts: {area}	衝突：{area}
 Conic, conformal: true shapes across a mid-latitude region; set its meridian and parallels to the region.	圓錐，等角：在中緯度區域內保持形狀不變；請根據該區域設定其經線和緯線。
 Conic, equal-area: true sizes across a mid-latitude region; set its meridian and parallels to the region.	圓錐，等積：在中緯度區域內保持面積不變；請根據該區域設定其經線和緯線。
 Conical	圓錐
 Connect	連線
+Connect even though the server's certificate isn't from an authority this computer trusts, as ArcGIS Pro and SQL Server Management Studio do with Trust server certificate. SQL Server's own self-signed certificate needs it. Tick it only for your organisation's server.	即使伺服器的憑證不是由這部電腦信任的機構所發，仍進行連線，與 ArcGIS Pro 和 SQL Server Management Studio 中的「信任伺服器憑證」相同。SQL Server 本身的自我簽署憑證需要此選項。僅對您組織的伺服器勾選。
 Connect PostGIS	連線 PostGIS
 Connect to S3	連線到 S3
 Connect, or pick a layer	連線，或選擇圖層
@@ -841,6 +971,7 @@ Constant	常數
 Constant ({m} m)	常數（{m} m）
 Constant height	恆定高度
 Constant…	常數…
+Construction Grid	構圖網格
 Content	內容
 Contingent Values	條件值
 Continue	繼續
@@ -848,10 +979,17 @@ Continue with ChatGPT	使用 ChatGPT 繼續
 Contrast	對比度
 Control Point Fit	控制點擬合
 Conversion	轉換
+Conversion closed because the source, selection or tool changed.	由於來源、選取或工具已變更，轉換已關閉。
+conversion request limit reached	已達轉換請求上限
 Convert	轉換
 Convert Field to Dates	將欄位轉換為日期
-Convert To Annotation	轉換為註記
-Convert a layer to another format	將圖層轉換為其他格式
+Convert Now	立即轉換
+Convert Now fits and applies immediately. Preview Conversion lets you review or adjust first.	「立即轉換」會擬合並立即套用。「預覽轉換」可讓您先檢視或調整。
+Convert Polygon	轉換多邊形
+Convert Polygon to Shape…	將多邊形轉換為形狀…
+Convert Polygon…	轉換多邊形…
+Convert Position	轉換位置
+Convert Selected Polygon…	轉換所選多邊形…
 Convert the selected layer's labels into an annotation layer.	將所選圖層的標註轉換為註記圖層。
 Convert this layer's labels into an annotation layer.	將此圖層的標註轉換為註記圖層。
 Converted data	轉換後的資料
@@ -859,14 +997,22 @@ Converts polygon boundaries, including holes, to multipart lines. Shared boundar
 Convert…	轉換…
 Coordinate	坐標
 Coordinate System	坐標系統
-Coordinate System…	坐標系統…
 Coordinate system	坐標系統
-Coordinates in {format}. Click to switch: decimal degrees, DMS, UTM, MGRS. UTM and MGRS are grids of the Earth, read in UPS north of 84° N and south of 80° S.	以 {format} 表示的坐標。點選可切換：十進制度、DMS、UTM、MGRS。UTM 和 MGRS 是覆蓋地球的網格，在北緯 84° 以北和南緯 80° 以南以 UPS 讀取。
+Coordinate system (blank: longitude/latitude)	坐標系統（留空：經度/緯度）
+Coordinate systems	坐標系統
+Coordinate System…	坐標系統…
+Coordinates in	坐標格式
+Coordinates in {format}. Click to switch: map coordinates, decimal degrees, DMS, UTM, MGRS, layer coordinates. Map coordinates are in the map's coordinate system, named beside them, and in degrees on the globe and on another body's map. Layer coordinates are in the projected coordinate system the active layer was read in, named beside them, and in degrees for a layer in degrees, with no layer active and on another body's map. UTM and MGRS are grids of the Earth, read in UPS north of 84° N and south of 80° S.	以 {format} 表示的坐標。點選可切換：地圖坐標、十進制度、DMS、UTM、MGRS、圖層坐標。地圖坐標採用地圖的坐標系統（名稱顯示在旁邊），在地球儀上和其他天體的地圖上以度表示。圖層坐標採用讀取作用中圖層時的投影坐標系統（名稱顯示在旁邊），對於以度為單位的圖層、沒有作用中圖層時以及在其他天體的地圖上以度表示。UTM 和 MGRS 是覆蓋地球的網格，在北緯 84° 以北和南緯 80° 以南以 UPS 讀取。
+Coordinates use the system below, independently of the map. A new Points layer is saved in the project.	坐標使用下方的坐標系統，與地圖無關。新的點圖層會儲存在專案中。
+Copernicus Data Space	Copernicus Data Space
+Copernicus Data Space Status	Copernicus Data Space 狀態
+Copernicus Data Space…	Copernicus Data Space…
 Copied the command.	已複製命令。
 Copied the layout to the clipboard	已將圖面配置複製到剪貼簿
 Copied the layout to the clipboard at {dpi} dpi, not {wanted}: the page is too large for a larger image	已以 {dpi} dpi（而非 {wanted} dpi）將圖面配置複製到剪貼簿：頁面太大，無法產生更大的影像
 Copied the map to the clipboard	已將地圖複製到剪貼簿
 Copied {path}	已複製 {path}
+Copied.	已複製。
 Copied. The log cut its parameters short or took their secrets out, so it may not run as it ran.	已複製。記錄截斷了其參數或移除了其中的金鑰，因此它可能無法依原樣執行。
 Copies the (selected) features of a layer to a new layer.	將圖層的（所選）圖徵複製到新圖層。
 Copy	複製
@@ -875,7 +1021,14 @@ Copy Address	複製網址
 Copy All	全部複製
 Copy As GeoJSON	複製為 GeoJSON
 Copy Command	複製命令
+Copy coordinates to the clipboard	將坐標複製到剪貼簿
+Copy coordinates to the clipboard. The active layer's coordinate system doesn't reach here, so latitude and longitude are copied	將坐標複製到剪貼簿。作用中圖層的坐標系統不涵蓋此處，因此複製緯度和經度
+Copy coordinates to the clipboard. The map's coordinate system doesn't reach here, so latitude and longitude are copied	將坐標複製到剪貼簿。地圖的坐標系統不涵蓋此處，因此複製緯度和經度
+Copy coordinates to the clipboard. {format} is a grid of the Earth, so latitude and longitude are copied	將坐標複製到剪貼簿。{format} 是地球的網格，因此複製經緯度
+Copy details	複製詳細資訊
+Copy diagnostics	複製診斷資訊
 Copy Group	複製群組
+Copy into the project	複製到專案中
 Copy Layer	複製圖層
 Copy Layers	複製圖層
 Copy Parameters	複製參數
@@ -894,6 +1047,8 @@ Copy coordinates to the clipboard. {format} is a grid of the Earth, so latitude 
 Copy details	複製詳細資訊
 Copy diagnostics	複製診斷資訊
 Copy sign-in link	複製登入連結
+Copy the diagnostics and open a new bug report on GitHub with the version and system filled in. Paste the diagnostics into it; nothing is posted until you submit it.	複製診斷資訊，並在 GitHub 上開啟一份已填好版本和系統的新錯誤報告。將診斷資訊貼上其中；在您提交之前不會張貼任何內容。
+Copy the diagnostics to paste into a bug report	複製診斷資訊以貼到錯誤報告中
 Copy the filtered history, including technical details	複製篩選後的歷史記錄，包括技術詳細資訊
 Copy the selected features (also as GeoJSON text).	複製所選圖徵（同時作為 GeoJSON 文字）。
 Copy the selected features and delete them.	複製所選圖徵並將其刪除。
@@ -904,29 +1059,41 @@ Copy, Cut and Paste keys cannot be reassigned.	複製、剪下和貼上的按鍵
 Corner radius	圓角半徑
 Corrections	校正
 Cost	成本
+Cost Field	成本欄位
+could not draw the layout	無法繪製圖面配置
+could not draw the map	無法繪製地圖
+Could not read saved ChatGPT sign-ins: {reason}	無法讀取已儲存的 ChatGPT 登入：{reason}
 Could not start service discovery: {error}	無法啟動服務發現：{error}
 Couldn't check for updates: {error}	無法檢查更新：{error}
-Couldn't download the font for {language}; pick the language again to retry.	無法下載 {language} 的字型；請重新選擇該語言以重試。
 Couldn't download the update: {error}	無法下載更新：{error}
 Couldn't download the {view} worldview ({error}); the map keeps the {current} borders	無法下載{view}世界觀（{error}）；地圖保持使用{current}國界
 Couldn't install the update: {error}	無法安裝更新：{error}
 Couldn't load the plugin registry: {error}	無法載入外掛目錄：{error}
 Couldn't start reading: {e}	無法開始讀取：{e}
 Couldn't start the search: {e}	無法開始搜尋：{e}
+Count	計數
 Counterclockwise	逆時針
+Counting matching rows…	正在計算符合的列…
 Countries, cities, rivers and lakes	國家、城市、河流和湖泊
 Country	國家
-Counts a layer's points by the A5 cell holding them (cells of equal area, so the count is a density), with a field's sum and mean.	依包含點的 A5 單元統計圖層的點數（單元面積相等，因此計數即為密度），並計算某欄位的總和與平均值。
+Counts a layer's points by the cell of a grid system (H3, S2, A5 or anchored hexagons) holding them, with the density by each cell's area and a field's sum and mean.	依包含點的網格系統（H3、S2、A5 或錨定六邊形）單元計算圖層的點數，並計算依各單元面積的密度以及某欄位的總和與平均值。
 Counts the points that fall inside each polygon.	統計落在每個多邊形內的點數。
 Counts, totals and top categories of what's in view.	檢視中內容的計數、總計和主要類別。
+coverage	覆蓋資料
+CPU	CPU
 Create	建立
 Create (click points)	建立（點選點）
+Create a feature by drawing or by coordinates.	透過繪製或坐標建立圖徵。
+Create a free account	建立免費帳戶
+Create a new project or start from the World Atlas sample.	新增專案或從世界地圖集範例開始。
 Create Feature	建立圖徵
 Create Hosted Imagery	建立託管影像
 Create Hosted Imagery…	建立託管影像…
 Create Hosted\nImagery	建立託管\n影像
 Create Line	建立線
+Create options	建立選項
 Create Point	建立點
+Create Point by Coordinates	依坐標建立點
 Create Polygon	建立多邊形
 Create Profile	建立剖面
 Create Thumbnail	建立縮圖
@@ -950,6 +1117,7 @@ Current date	目前日期
 Current extent	目前範圍
 Current scale ({scale})	目前比例尺（{scale}）
 Current time	目前時間
+Current: {action}	目前：{action}
 Curve	曲線
 Curved	曲線
 Custom	自訂
@@ -960,26 +1128,25 @@ Cut	剪下
 Cut Polygon	切割多邊形
 Cut a raster into web map tiles	將網格切分為 Web 地圖圖磚
 Cut a raster into web map tiles (XYZ PNG) with a viewer page.	將網格切分為 Web 地圖圖磚（XYZ PNG），並附帶檢視器頁面。
-DGGS	DGGS
-DISTINCT	DISTINCT
-DMS	DMS
-DRA	DRA
-DXF drawing	DXF 圖面
-DXF picker request is no longer available	DXF 選擇器要求已無法使用
-DXF picker request limit reached	已達 DXF 選擇器要求上限
-DXF…	DXF…
+Cut Polygon	切割多邊形
+Cutoff	截止值
 Dark	深色
 Dash	虛線
 Dash and gap lengths in points, in turn, such as 4 2. Empty for a solid line.	依序輸入虛線段和間隔的長度（單位為點），如 4 2。留空則為實線。
 Dash-dot	點劃線
 Dashed	虛線
 Data	資料
+Data\nSources	資料\n來源
+data approximated	資料已近似
+data changed	資料已變更
 Data Cube Catalog	資料立方體目錄
 Data Cubes	資料立方體
 Data Cubes…	資料立方體…
 Data Design	資料設計
 Data Engineering	資料工程
 Data Interop	資料互操作
+data left out	資料已省略
+Data losses	資料損失
 Data Management	資料管理
 Data Source	資料來源
 Data Sources	資料來源
@@ -993,6 +1160,8 @@ Data you add is listed here	您新增的資料會列在這裡
 Data\nSources	資料\n來源
 Database	資料庫
 Database connections are used by the desktop app	資料庫連線由桌面應用程式使用
+Database user	資料庫使用者
+databases are read through DuckDB, a program the browser can't run	資料庫透過 DuckDB 讀取，而瀏覽器無法執行該程式
 Database…	資料庫…
 Dataset	資料集
 Datasets on Hugging Face by name or owner/name; browse a dataset's files and add GeoTIFFs, GeoParquet, PMTiles, LiDAR and other files.	依名稱或 owner/name 查詢 Hugging Face 上的資料集；瀏覽資料集的檔案並新增 GeoTIFF、GeoParquet、PMTiles、LiDAR 等檔案。
@@ -1000,27 +1169,35 @@ Date	日期
 Date and time	日期和時間
 Date field	日期欄位
 Date format scan stopped	已停止掃描日期格式
-DateTime	日期時間
 Dates	日期
 Dates a cell needs	網格所需日期數
 Dates a cell needs is a whole number, or empty for half	網格所需日期數應為整數，留空則為一半
+DateTime	日期時間
+Datum Grids	基準網格
 Day	日
 Day and night shading for a time.	某一時刻的晝夜陰影。
+decade	十年
 Decimal	十進位
+decimal degrees	十進制度
+Decimals	小數位數
 Decline	拒絕
 Deep Learning	深度學習
 Deep Learning Package	深度學習套件
 Deep Learning Tools	深度學習工具
 Deep Learning\nTools	深度學習\n工具
 Default	預設
+Default Border	預設邊框
 Default can't be removed. You can rename or hide it.	無法移除「預設」。您可以將其重新命名或隱藏。
 Define Projection	定義投影
 Define Projection…	定義投影…
 Definition Query	定義查詢
 Definition query	定義查詢
-Definition\nQuery	定義\n查詢
+Degrees (0–90)	度（0–90）
+Degrees (longitude, latitude)	度（經度，緯度）
 Degrees as decimals or degrees, minutes and seconds.	十進制度，或度、分、秒。
-Degrees as decimals or degrees, minutes and seconds; or a UTM or MGRS reference in place of both.	十進制度，或度、分、秒；也可用 UTM 或 MGRS 參考取代兩者。
+Degrees as decimals or degrees, minutes and seconds; or a UTM or MGRS reference, or an easting and northing with their system as the map's right-click menu copies them, in place of both.	以十進位或度、分、秒表示的度數；或者以 UTM 或 MGRS 參考，或像地圖右鍵選單複製的那樣附坐標系統的東距和北距，代替兩者。
+degrees, as the cell size is in degrees	度，因為網格大小以度為單位
+degrees, minutes and seconds	度、分、秒
 Delete	刪除
 Delete (or Backspace)	刪除（或 Backspace）
 Delete Box	刪除矩形框
@@ -1049,6 +1226,8 @@ Delete the layout {name}?	刪除圖面配置 {name}？
 Delete the map {name}?	刪除地圖 {name}？
 Delete the selected features.	刪除所選圖徵。
 Delete the step	刪除該步驟
+Deleted in the field after a change in the map	在地圖中變更後於外業中刪除
+Deleted in the field, kept for a change in the map	在外業中刪除，因地圖中的變更而保留
 Deleted rows	已刪除的列
 Delimited Text	分隔文字
 Delimited Text…	分隔文字…
@@ -1063,8 +1242,11 @@ Description	描述
 Desktop and command line only	僅限桌面應用程式和命令列
 Destination	目的地
 Destination key	目的地鍵
+Destinations	目的地
 Destinations ({operation}): {places}	目標位置（{operation}）：{places}
+Destinations to Find	要尋找的目的地數
 Detail	細節
+Detail (Alpha)	細節（Alpha）
 Details	詳細資訊
 Details of the selected layer, on the Source tab of its properties.	所選圖層的詳細資訊，位於其屬性的「來源」索引標籤上。
 Details…	詳細資訊…
@@ -1078,7 +1260,6 @@ Diagram	圖表
 Diagram Settings	圖表設定
 Diamond	菱形
 Difference, ratio or percent change between two rasters.	兩個網格之間的差值、比值或百分比變化。
-Digit	Digit
 Directions	路線
 Directions From Here	從這裡出發的路線
 Directions To Here	到這裡的路線
@@ -1094,6 +1275,9 @@ Discard unsaved changes to the current model?	放棄目前模型未儲存的變�
 Disconnect	中斷連線
 Disconnect From S3	中斷與 S3 的連線
 Disconnect PostGIS	中斷 PostGIS 連線
+Dismiss	關閉
+Dismiss All	全部關閉
+Dismiss Conflicts	關閉衝突
 Display	顯示
 Display Filters	顯示篩選器
 Display Filters ({n})	顯示篩選器 ({n})
@@ -1122,15 +1306,19 @@ Double	雙精度
 Double-click	按兩下
 Double-click to add	按兩下新增
 Download	下載
-Download Map	下載地圖
-Download OpenStreetMap Data	下載 OpenStreetMap 資料
+download	下載
+Download\nMap	下載\n地圖
 Download and Install	下載並安裝
+Download Datum Grids	下載基準網格
+Download GeoLibre Tool Translations	下載 GeoLibre 工具翻譯
+Download GeoLibre's translations of these tools into {language} (about 2 MB, from languages.geolibre.app)	下載 GeoLibre 這些工具的 {language} 翻譯（約 2 MB，來自 languages.geolibre.app）
 Download it again and load it.	請重新下載並載入。
 Download its features in the view (up to the server's limit)	下載檢視中的圖徵（不超過伺服器的上限）
 Download offered: {name}	已提供下載：{name}
 Download offered: {name}. The browser doesn't say whether it saved the file.	已提供下載：{name}。瀏覽器不會說明檔案是否已儲存。
 Download the GeoLibre runner	下載 GeoLibre 執行器
-Download\nMap	下載\n地圖
+downloaded font cannot draw its script	下載的字型無法繪製其文字
+Downloading the tool translations…	正在下載工具翻譯…
 Downloading {url}…	正在下載 {url}…
 Downloading: {done} MB	正在下載：{done} MB
 Downloading: {done} of {total} MB	正在下載：{done} / {total} MB
@@ -1157,7 +1345,6 @@ Drag from a node's right port to another node's left port to connect them.	從�
 Drag from centre to edge to draw. Drag inside to move; drag the radius handle to resize. Ctrl/Cmd+drag draws over existing features. Space or middle-drag pans; releasing Space keeps this tool.	從中心拖曳到邊緣以繪製。在內部拖曳以移動；拖曳半徑控制柄以調整大小。Ctrl/Cmd+拖曳可在現有圖徵上繪製。Space 或中鍵拖曳可平移；放開 Space 後仍保留此工具。
 Drag from the centre out	從中心向外拖曳
 Drag from the centre to draw a circle.	從中心拖曳繪製圓。
-Drag from the centre · release to select · Shift adds · Ctrl/Cmd removes · Esc cancels	從中心拖曳 · 放開以選取 · Shift 新增 · Ctrl/Cmd 移除 · Esc 取消
 Drag inside map frames to pan their maps and turn the wheel to zoom them, instead of moving them.	在地圖框內拖曳以平移其地圖，捲動滾輪以縮放地圖，而不是移動地圖框。
 Drag inside map frames to pan their maps and turn the wheel to zoom them, instead of moving them. Esc stops.	在地圖框內拖曳以平移其地圖，捲動滾輪以縮放地圖，而不是移動地圖框。按 Esc 停止。
 Drag the frame's outline · Esc to stop	拖曳圖框輪廓 · Esc 停止
@@ -1197,6 +1384,8 @@ Draw labels at every scale and distance.	在所有比例尺和距離下繪製標
 Draw line	繪製線
 Draw new features in the selected layer. Double-click to finish lines and polygons.	在所選圖層中繪製新圖徵。按兩下完成線和多邊形。
 Draw new single-band rasters with the grey stretch again.	重新使用灰階拉伸繪製新的單波段網格。
+Draw on top of layers	繪製於圖層上方
+Draw one label of a text where features of this class with the same text lie closer than this.	當此類別中具有相同文字的圖徵彼此距離小於此值時，該文字只繪製一個標註。
 Draw only polygon outlines, keeping their colors and widths.	僅繪製多邊形輪廓，保留其顏色和寬度。
 Draw point	繪製點
 Draw points as bins coloured by how many fall in each.	將點繪製為依落入數量著色的分箱。
@@ -1204,18 +1393,24 @@ Draw polygon	繪製多邊形
 Draw polygons as outlines only.	僅以輪廓繪製多邊形。
 Draw single-band rasters added from now on with this color scheme, stretch and resampling.	此後新增的單波段網格將使用此配色方案、拉伸和重新取樣進行繪製。
 Draw strokes in levels	分級繪製筆畫
+Draw the grid lines over the map's layers, under the labels; off: under the layers	將網格線繪製於地圖圖層上方、標註下方；關閉：繪製於圖層下方
 Draw the layer at every scale.	在所有比例尺下繪製圖層。
 Draw the map on the GPU (beta; the globe, view effects and colour-vision simulation stay on the CPU renderer).	在 GPU 上繪製地圖（測試版；地球儀、檢視效果和色覺模擬仍使用 CPU 渲染器）。
 Draw the selected layer above others.	將所選圖層繪製在其他圖層之上。
 Draw the selected layer below others.	將所選圖層繪製在其他圖層之下。
 Drawing	繪製
+Drawing cancelled because the map, image or construction grid changed. Check the grid, then start a new shape.	由於地圖、影像或構圖網格已變更，繪製已取消。請檢查網格，然後開始新的形狀。
 Drawing Effects	繪製效果
 Drawing Mode	繪製模式
 Drawing Order	繪製順序
+Drawing requires editing enabled, a loaded polygon layer and a flat Earth map with zero pitch.	繪製需要啟用編輯、已載入的多邊形圖層，以及俯仰角為零的平面地球地圖。
+drawn by the server	由伺服器繪製
+Drawn in upper or lower case once its dynamic text is filled in; the text is kept as typed	動態文字填入後以大寫或小寫繪製；文字依輸入內容保留
 Drive	駕車
 Drone and aerial imagery shared on OpenAerialMap, newest first, added as cloud-optimised GeoTIFFs.	OpenAerialMap 上分享的無人機和航空影像，最新的在前，以雲端最佳化 GeoTIFF 新增。
 Drop this field	刪除此欄位
 Duplicate	複製
+duplicate colour {name}	顏色 {name} 重複
 Duplicate Connection	複製連線
 Duplicate Element	複製元素
 Duplicate Keys	重複按鍵
@@ -1246,6 +1441,7 @@ Each class labels the features its own clause matches, so a feature can get a la
 Each click on the map adds a point, until you click this again.	每次點選地圖都會新增一個點，直到再次點選此按鈕。
 Each geoprocessing run becomes a step, chained by its outputs	每次地理處理執行成為一個步驟，依其輸出串聯
 Each line's whole result, to read or copy	每一行的完整結果，供檢視或複製
+Earliest available state	最早可用的狀態
 Earth Index has no points in the view	Earth Index 在檢視中沒有點
 Earth Search	Earth Search
 Earthdata Cloud	Earthdata Cloud
@@ -1259,6 +1455,8 @@ Earthdata Login: token expired	Earthdata Login：權杖已過期
 Earthdata Login: token set	Earthdata Login：已設定權杖
 Earthdata footprints	Earthdata 覆蓋範圍
 East	東
+east	東
+Easting (X)	東距（X）
 Eckert IV (equal-area world)	艾克特 IV（等積世界）
 Edge	邊
 Edges	邊
@@ -1281,7 +1479,9 @@ Edit Vertices	編輯頂點
 Edit and run the notebook.	編輯並執行筆記本。
 Edit the title and instructions	編輯標題和說明
 Edit › Features	編輯 › 圖徵
-Edit\nVertices	編輯\n頂點
+Editable. The project file grows with its data.	可編輯。專案檔案會隨其資料變大。
+Edited in both: the field's version went in	雙方皆已編輯：採用外業的版本
+Edited in the field, deleted in the map meanwhile	在外業中編輯，同時在地圖中被刪除
 Editing	編輯
 Editing Settings	編輯設定
 Editing on	編輯已開啟
@@ -1289,7 +1489,6 @@ Editing settings.	編輯設定。
 Editor Tools	編輯器工具
 Editor\nTools	編輯器\n工具
 Editorial	社論
-Edits not published	編輯未發布
 Edits since the project was saved.	自專案儲存以來的編輯。
 Edits the project	編輯專案
 Edit…	編輯…
@@ -1300,6 +1499,7 @@ Element Properties	元素屬性
 Elevation	高程
 Elevation model	高程模型
 Elevation profiles along lines, cross sections and more.	沿線高程剖面、橫斷面等。
+Elevation Raster	高程網格
 Eligible requests in HuaGIS use your ChatGPT plan. You can manage usage in ChatGPT settings.	HuaGIS 中符合條件的請求會使用您的 ChatGPT 方案。您可以在 ChatGPT 設定中管理用量。
 Ellipse	橢圓
 Embedded sessions open peer project JSON only	嵌入式工作階段只能開啟對等專案 JSON
@@ -1308,8 +1508,11 @@ Embeddings	嵌入向量
 Ember	餘燼
 Empty	空
 Empty Cache	清空快取
+empty for AWS; https://… for others	AWS 請留空；其他請填 https://…
 Empty Index Cache	清空索引快取
 Empty the script and its results ({keys} brings the script back)	清空指令碼及其結果（按 {keys} 可還原指令碼）
+Enable Editing	啟用編輯
+Enable editing	啟用編輯
 Enable Extension	啟用擴充功能
 Enable Lighting	啟用光照
 Enable Plugin	啟用外掛
@@ -1322,16 +1525,32 @@ End date	結束日期
 Endpoint	端點
 Enhancement	增強
 Enter	Enter
+Enter a positive distance in m, km, ft or mi.	請輸入以 m、km、ft 或 mi 為單位的正距離。
 Enter a valid query parameter name before testing this connection.	測試此連線前，請輸入有效的查詢參數名稱。
+Enter an address instead	改為輸入位址
 Enter an API key.	請輸入 API 金鑰。
 Enter an EPSG code as a number, such as 32650	以數字形式輸入 EPSG 代碼，例如 32650
+Enter the expiry as a Unix time in milliseconds, or leave it blank.	請以毫秒為單位的 Unix 時間輸入到期時間，或留空。
 Enter the password or key for this connection. Remember on this computer is optional.	請輸入此連線的密碼或金鑰。「在此電腦上記住」為選用項目。
+Enter the password to generate a token.	請輸入密碼以產生權杖。
 Enter the provider's address.	請輸入提供者的網址。
-Enter this connection's password or API key to log in.	請輸入此連線的密碼或 API 金鑰以登入。
+Enter the user to generate a token for.	請輸入要為其產生權杖的使用者。
+Enter this connection's password, API key or token to log in.	請輸入此連線的密碼、API 金鑰或權杖以登入。
 Enter to send, Shift+Enter for a new line	按 Enter 傳送，Shift+Enter 換行
+Enterprise geodatabase {release}, {tables}	企業級地理資料庫 {release}，{tables}
+Enterprise geodatabase, {tables}	企業級地理資料庫，{tables}
+Enterprise Geodatabase…	企業級地理資料庫…
 EnviroAtlas	EnviroAtlas
 EnviroAtlas…	EnviroAtlas…
 Environments	環境
+epochs	訓練週期數
+EPSG	EPSG
+EPSG code	EPSG 代碼
+EPSG:2263	EPSG:2263
+EPSG:25832, WKT or a PROJ string; empty: the map's when projected, else the UTM zone at the frame's centre.	EPSG:25832、WKT 或 PROJ 字串；留空：已投影時使用地圖的坐標系統，否則使用圖框中心的 UTM 分帶。
+EPSG:32616	EPSG:32616
+EPSG:3857	EPSG:3857
+EPSG:4326	EPSG:4326
 Equal	Equal
 Equal Earth	Equal Earth 等積投影
 Equal Interval	等間隔
@@ -1344,27 +1563,34 @@ Error Inspector (validate)	錯誤檢查器（驗證）
 Errors	錯誤
 Esc	Esc
 Escape	Escape
+ESRI	ESRI
 Europe Equal Area (ETRS89 LAEA)	歐洲等積投影（ETRS89 LAEA）
 Every editing tool.	所有編輯工具。
 Every label setting of this layer, in the Labeling pane.	此圖層的所有標註設定，位於標註窗格中。
 Every layer, as FEMA draws them	所有圖層，按 FEMA 的繪製方式
 Every run, in order, as a script that opens the project	依序將每次執行輸出為開啟該專案的指令碼
+every Socrata site, or one such as data.cityofnewyork.us	所有 Socrata 網站，或某個網站，如 data.cityofnewyork.us
+every value	每個值
 Every {n} min	每 {n} 分鐘
 Everything done in this session, from the app, scripts, the AI Assistant or plugins	本次工作階段中透過應用程式、指令碼、AI 助理或外掛執行的所有操作
 Everywhere	所有位置
+EVI (enhanced vegetation)	EVI（增強型植生）
 Exact request	確切請求
 Existing Template	現有範本
 Existing field	現有欄位
 Expand Group	展開群組
 Expand Legend	展開圖例
+Expand the ribbon	展開功能區
 Expand Tile Legend	展開圖磚圖例
-Expand the ribbon (Ctrl+F1)	展開功能區 (Ctrl+F1)
+Expires at (Unix milliseconds)	到期時間（Unix 毫秒）
+expiresAt must be a Unix time in milliseconds, in the future.	expiresAt 必須是未來的 Unix 時間（毫秒）。
 Explode	分解
 Exploratory 3D Analysis	探索性 3D 分析
 Exploratory Analysis	探索性分析
 Explore	瀏覽
 Export	匯出
 Export Animation	匯出動畫
+Export Block	匯出區塊
 Export Bookmarks	匯出書籤
 Export Bookmarks…	匯出書籤…
 Export CSV…	匯出 CSV…
@@ -1372,10 +1598,10 @@ Export Features	匯出圖徵
 Export Features (tool)	匯出圖徵（工具）
 Export Features needs a vector layer (Data › Export Raster writes a raster)	匯出圖徵需要向量圖層（「資料 › 匯出網格」用於寫出網格）
 Export Features…	匯出圖徵…
+Export GeoJSON…	匯出 GeoJSON…
 Export Keyboard Shortcuts…	匯出鍵盤快速鍵…
 Export Layout	匯出圖面配置
 Export Map	匯出地圖
-Export Map failed unexpectedly	匯出地圖意外失敗
 Export Map…	匯出地圖…
 Export Mesh	匯出網格
 Export Mesh (OBJ)…	匯出網格 (OBJ)…
@@ -1391,10 +1617,7 @@ Export Report	匯出報表
 Export Report…	匯出報表…
 Export Session Log	匯出工作階段記錄
 Export Table	匯出資料表
-Export Time Animation	匯出時間動畫
-Export To 3D	匯出為三維
-Export To 3D File	匯出為三維檔案
-Export and print the layout's map frames to PDF with their coordinates, so PDF readers can locate and measure in them.	將圖面配置的地圖框匯出並列印為帶坐標的 PDF，以便 PDF 閱讀器可以在其中定位和測量。
+Export Table…	匯出資料表…
 Export the animation as PNG frames (zip).	將動畫匯出為 PNG 影格（zip）。
 Export the layer.	匯出圖層。
 Export the layout as PDF or PNG.	將圖面配置匯出為 PDF 或 PNG。
@@ -1412,16 +1635,19 @@ Export\nRaster	匯出\n網格
 Exported to {path}.	已匯出到 {path}。
 Exports a styled raster layer as Web Mercator PNG tiles in a PMTiles archive.	將已設定樣式的網格圖層匯出為 PMTiles 封存檔中的 Web 麥卡托 PNG 圖磚。
 Exports a vector layer as a Web Mercator vector-tile PMTiles archive.	將向量圖層匯出為 Web 麥卡托向量圖磚 PMTiles 封存檔。
+Exports contain ordinary polygons and feature properties. Image/grid choices and exact constructions remain session-only.	匯出內容包含一般多邊形和圖徵屬性。影像/網格選擇與精確構圖僅保留在本次工作階段中。
 Export…	匯出…
 Expression	運算式
 Extensions	擴充功能
-Extensions are optional parts of HuaGIS: nothing to download. Turn one off to hide its tab and commands.	擴充功能是 HuaGIS 的可選部分：無需下載。關閉某個擴充功能可隱藏其索引標籤和命令。
+Extensions are optional parts of HuaGIS: nothing to download. Turn one off to hide its buttons and commands.	擴充功能是 HuaGIS 的可選部分：無需下載。關閉某個擴充功能可隱藏其按鈕和命令。
 Extensions…	擴充功能…
 Extent	範圍
+Extent in	範圍坐標系統
 Extent Indicator	範圍指示器
 Extent: {extent}	範圍：{extent}
 Extract	擷取
 Extracts the parts of input features that fall inside clip polygons.	擷取輸入圖徵中落在裁切多邊形內的部分。
+Extrude them all first: the base is what their walls stand on.	請先全部拉伸：基底是其牆面所立之處。
 Extruded shapes cast shadows on the map.	拉伸形狀會在地圖上投射陰影。
 Extrusion	拉伸
 Extrusion Base	拉伸底部
@@ -1433,18 +1659,28 @@ FEMA's National Flood Hazard Layer: effective flood zones, floodways, base flood
 FROM	FROM
 Face Culling	面剔除
 Faces	面
+Facilities	設施
 Factor	因子
+factor	因子
 Failed	失敗
 Failed only	僅失敗項
 Failed replacement export	取代匯出失敗
 Fallback	備用字型
+fallback font	備用字型
+FALSE	FALSE
+False color urban	假色都市
 Farthest	最遠距離
 Faster drawing: no antialiasing.	繪製更快：不進行反鋸齒。
 Favourite Arrangement	收藏的排列方式
 Favourite Data Source	收藏資料來源
 Favourites	我的最愛
+Feather	羽化
 Feature	圖徵
+Feature\nAnalysis	圖徵\n分析
+Feature\nTo Point	圖徵\n轉點
+Feature #{id} is no longer in the map '{map}'.	圖徵 #{id} 已不在地圖「{map}」中。
 Feature Cache	圖徵快取
+feature dataset	圖徵資料集
 Feature Envelope To Polygon	圖徵包絡矩形轉多邊形
 Feature ID	圖徵 ID
 Feature Layer	圖徵圖層
@@ -1457,6 +1693,7 @@ Feature templates: default values for new features.	圖徵範本：新圖徵的�
 Feature\nAnalysis	圖徵\n分析
 Feature\nTo Point	圖徵\n轉點
 Features	圖徵
+features	圖徵
 Features most like the selected one	與所選圖徵最相似的圖徵
 Feet	英尺
 Ferries	渡輪
@@ -1479,6 +1716,7 @@ Fields, numbers, 'text', + - * / % ^, || to join text, comparisons, CASE and fun
 Fields, statistics, groups, pictures, attachments and charts in the report.	報表中的欄位、統計、群組、圖片、附件和圖表。
 Fields:	欄位：
 File	檔案
+file	檔案
 File bridge only	僅檔案橋接
 File bridge: the script ran	檔案橋接：指令碼已執行
 File bridge: {error}	檔案橋接：{error}
@@ -1491,6 +1729,7 @@ Fill Layers	填滿圖層
 Fill in: {fields}	請填寫：{fields}
 Fill light	補光
 Fill the cache whenever the projection changes.	每當投影變更時填入快取。
+Fill the form from an ArcGIS Pro connection file	從 ArcGIS Pro 連線檔案填寫表單
 Fill {n}	填滿 {n}
 Fills	填滿
 Fills for	填滿對象
@@ -1500,16 +1739,15 @@ Filter bookmarks	篩選書籤
 Filter by command	依命令篩選
 Filter layers	篩選圖層
 Filter rows…	篩選列…
-Find Items	尋找項目
-Find Place	尋找地點
-Find Similar	尋找相似圖徵
-Find Tools	尋找工具
+Find	尋找
 Find a place by coordinates, name, or address.	依坐標、名稱或地址尋找地點。
 Find and run geoprocessing tools.	尋找並執行地理處理工具。
 Find any command by name (Ctrl+K).	依名稱尋找任何命令（Ctrl+K）。
 Find each tile's file of every year; Add years shows them as one layer that follows the time slider	尋找每個圖磚在各年份的檔案；新增年份會將它們顯示為一個隨時間滑桿變化的圖層
 Find plugins in the HuaGIS plugin registry.	在 HuaGIS 外掛庫中尋找外掛。
 Finding routes…	正在查詢路線…
+Finds steps (seams, voids filled at another level, reservoir edges), spikes, pits and runs of values no elevation has in an elevation model, as points with a summary; it changes nothing.	尋找高程模型中的階差（接縫、以其他高度填補的空洞、水庫邊緣）、尖峰、凹坑以及任何高程都不會有的連續值，作為附摘要的點；不做任何變更。
+Finds the lines reachable within one or more travel costs of points, along a line network.	沿線網路，尋找從點出發在一個或多個旅行成本內可到達的線。
 Finish File Export	完成檔案匯出
 Finish Polygon	完成多邊形
 Finish Profile	完成剖面
@@ -1525,17 +1763,25 @@ First-Person	第一人稱
 First-Person Navigation	第一人稱導覽
 Fit	全覽
 Fit To Map View	符合地圖檢視
+Fit: centre of the vertex bounds, radius enclosing all vertices. This is not recovery of the original circle.	擬合：頂點範圍的中心，半徑涵蓋所有頂點。這並非還原原始圓形。
+Fit: minimum-area enclosing rectangle of the vertices in the chosen grid.	擬合：在所選網格中包圍頂點的最小面積矩形。
+Fitting in progress. Cancel is also available in the status bar.	正在擬合。也可在狀態列中取消。
 Fix the problems listed below first	請先修復下面列出的問題
 Fixed	固定
 Fixed Zoom In	固定比例放大
 Fixed Zoom Out	固定比例縮小
-Fixture	夾具
 Flat	平頭
+Flat ground keeps the ramp's colour and slopes facing the sun brighten	平地保持色階的顏色，朝向太陽的坡面會變亮
+Flat Run Length	平坦連續長度
+Flat-area detail	平坦區域細節
+Flat-area size	平坦區域大小
 FlatGeobuf	FlatGeobuf
 Flip Line	翻轉線
 Flowline	流線
+FocusAtPassStart	FocusAtPassStart
 Fog	霧
 Folder	資料夾
+folder	資料夾
 Folder Connections	資料夾連線
 Folders	資料夾
 Folders reload only when you choose Reload Data; they are not watched.	資料夾只有在您選擇重新載入資料時才會重新載入；不會被監視。
@@ -1543,13 +1789,18 @@ Folder…	資料夾…
 Follow the System	跟隨系統
 Follow the time slider	跟隨時間滑桿
 Font	字型
+font URL has no file name	字型 URL 中沒有檔案名稱
+for a store that doesn't say	用於未註明的儲存
 For ArcGIS Online, the client ID is HuaGIS's own app. For an ArcGIS Enterprise portal, register an OAuth app on it (Content › New item › Developer credentials) whose redirect URL is {redirect}, and give its client ID.	對於 ArcGIS Online，用戶端 ID 是 HuaGIS 內建的應用程式。對於 ArcGIS Enterprise 入口網站，請在入口網站上註冊一個 OAuth 應用程式（內容 › 新增項目 › 開發者憑證），其重新導向網址為 {redirect}，並填寫其用戶端 ID。
+For img1.tiff, suggest img1.geojson. Choose the location in the save dialog.	對於 img1.tiff，建議使用 img1.geojson。請在儲存對話框中選擇位置。
+for the layers that change with time, as they list their times (2024-06-01, 1995)	用於隨時間變化的圖層，依其列出時間的形式（2024-06-01、1995）
 Forest	森林
 Forget Earthdata Login Token	清除 Earthdata Login 權杖
 Forget Saved Keys	清除已儲存的金鑰
 Forget Saved Login	清除已儲存的登入資訊
 Forget Saved Password	清除已儲存的密碼
 Forget this plugin: the app stops trying to load it at start.	移除此外掛：應用程式啟動時將不再嘗試載入它。
+Forgets the sign-in, deletes the one remembered on this computer and empties the download cache.	忘記登入，刪除此電腦上記住的登入，並清空下載快取。
 Format	格式
 Found: {names}. An agent works on this map through HuaGIS's tools and with its own (web, scripts, files) in a folder of its own, kept in Documents › HuaGIS › Agent work. It asks you before each action.	已找到：{names}。代理程式透過 HuaGIS 的工具和它自己的工具（網路、指令碼、檔案）處理這張地圖，在它自己的資料夾中工作，該資料夾儲存在 文件 › HuaGIS › Agent work 中。每次操作前都會徵求您的同意。
 Fr	五
@@ -1562,6 +1813,7 @@ France	法國
 Free the prepared geometry.	釋放已準備的幾何。
 Freehand	手繪
 From	從
+From .sde file…	從 .sde 檔案…
 From Selection	根據所選內容
 From Service…	從服務…
 From URL…	從網址…
@@ -1583,20 +1835,11 @@ Gemini stopped the reply ({reason}).	Gemini 停止了回覆（{reason}）。
 General	一般
 Generalization	概括化
 Generate a token	產生權杖
-GeoJSON	GeoJSON
-GeoJSON, CSV, GeoParquet, FlatGeobuf, GeoPackage, zipped Shapefiles, KML, GPX or GeoTIFF, up to 256 MB; the server must allow requests from web pages (CORS).	GeoJSON、CSV、GeoParquet、FlatGeobuf、GeoPackage、壓縮的 Shapefile、KML、GPX 或 GeoTIFF，最大 256 MB；伺服器必須允許來自網頁的請求（CORS）。
-GeoJSON, CSV, GeoParquet, FlatGeobuf, GeoPackage, zipped Shapefiles, KML, GPX or GeoTIFF, up to 512 MB.	GeoJSON、CSV、GeoParquet、FlatGeobuf、GeoPackage、壓縮的 Shapefile、KML、GPX 或 GeoTIFF，最大 512 MB。
-GeoLens	GeoLens
-GeoLens…	GeoLens…
-GeoLibre	GeoLibre
-GeoLibre Project…	GeoLibre 專案…
-GeoLibre Tools	GeoLibre 工具
-GeoLibre project	GeoLibre 專案
-GeoPackage	GeoPackage
-GeoPackage Edits	GeoPackage 編輯
-GeoPackage tables are edited in the desktop app	GeoPackage 資料表可在桌面應用程式中編輯
-GeoParquet	GeoParquet
-GeoTIFF	GeoTIFF
+Generate ArcGIS Token	產生 ArcGIS 權杖
+Generate Tessellation	產生細分曲面
+Generating token…	正在產生權杖…
+geoBoundaries has no {level} for {country}	geoBoundaries 沒有 {country} 的 {level}
+geoBoundaries listed no countries: type a country's code	geoBoundaries 未列出任何國家：請輸入國家代碼
 Geocode	地理編碼
 Geocode Addresses	地址地理編碼
 Geocode Addresses…	地址地理編碼…
@@ -1605,7 +1848,18 @@ Geocoding cancelled; no layer was added.	地理編碼已取消；未新增圖層
 Geocoding {n} addresses…	正在對 {n} 個地址進行地理編碼…
 Geocoding…	正在地理編碼…
 Geodata Service	地理資料服務
+Geodatabase on {server}	{server} 上的地理資料庫
 Geodesic circles on a grid that show how the map's projection distorts scale, area and angles.	網格上的測地圓，用於顯示地圖投影如何使比例尺、面積和角度變形。
+GeoJSON	GeoJSON
+GeoJSON, CSV, GeoParquet, FlatGeobuf, GeoPackage, zipped Shapefiles, KML, GPX or GeoTIFF, up to 256 MB; the server must allow requests from web pages (CORS).	GeoJSON、CSV、GeoParquet、FlatGeobuf、GeoPackage、壓縮的 Shapefile、KML、GPX 或 GeoTIFF，最大 256 MB；伺服器必須允許來自網頁的請求（CORS）。
+GeoJSON, CSV, GeoParquet, FlatGeobuf, GeoPackage, zipped Shapefiles, KML, GPX or GeoTIFF, up to 512 MB.	GeoJSON、CSV、GeoParquet、FlatGeobuf、GeoPackage、壓縮的 Shapefile、KML、GPX 或 GeoTIFF，最大 512 MB。
+GeoLens	GeoLens
+GeoLens…	GeoLens…
+GeoLibre	GeoLibre
+GeoLibre project	GeoLibre 專案
+GeoLibre Project…	GeoLibre 專案…
+GeoLibre Tools	GeoLibre 工具
+Geology	地質
 Geometric Interval	幾何間隔
 Geometry	幾何
 Geometry lost during import cannot be recovered here. Use Import Original File to choose its coordinate system before reading it. Streamed layers must first be loaded into memory.	匯入時遺失的幾何無法在此復原。請使用「匯入原始檔案」在讀取前選擇其坐標系統。串流圖層必須先載入到記憶體中。
@@ -1627,17 +1881,24 @@ Give both ends of the period, or neither	請同時提供時段的兩端，或都
 Give the catalogue's web address	請提供目錄的網址
 Give the file's web address	請提供檔案的網址
 Give the service's web address	請提供服務的網址
+give the text's layer and row, or the lon and lat to place one	請提供文字所在的圖層和列，或用於放置文字的經度和緯度
+given up before it was read: it was cancelled, or its project was closed	在讀取前已放棄：已被取消，或其專案已關閉
+given up before it was read: its project was closed, or more than 64 downloads started after it	在讀取前已放棄：其專案已關閉，或之後又開始了超過 64 個下載
+given up before its read began: its project was closed, or more than 64 downloads started after it	在開始讀取前已放棄：其專案已關閉，或在其之後啟動了超過 64 個下載
+given up during its read: its project was closed, or more than 64 downloads started after it	讀取過程中被放棄：其專案已關閉，或在它之後啟動了超過 64 個下載
 Global	全球
 Globe	地球儀
 Go	前往
 Go To Bookmark	前往書籤
 Go To Map Link	前往地圖連結
 Go back a step.	後退一步。
+Go back to the phone's interface: the map with large buttons under it.	返回手機介面：地圖下方有大型按鈕。
 Go back to the previous extent.	返回上一個範圍。
 Go forward a step.	前進一步。
 Go forward to the next extent.	前進到下一個範圍。
 Go to Date	前往日期
-Go to a saved extent or save the current one.	前往已儲存的範圍或儲存目前範圍。
+Go to line {line}	移至第 {line} 行
+Go To Map Link	前往地圖連結
 Go to the first step.	前往第一步。
 Go to the last step.	前往最後一步。
 Go to {coordinate}	前往 {coordinate}
@@ -1652,17 +1913,27 @@ Graphics Layer	圖形圖層
 Graphics and Text	圖形和文字
 Graticule	地理網格
 Graticule options	地理網格選項
+Greatest	最大值
 Greece	希臘
 Green	綠
 Greys	灰階
 Grid	網格
-Grid Spacing (degrees)	網格間距（度）
+Grid color	網格顏色
+Grid EPSG:{epsg}	網格 EPSG:{epsg}
 Grid pixels; angle clockwise from grid right.	網格像素；角度從網格右方向起順時針計算。
+Grid read cancelled. Reload the grid to draw in image pixels.	網格讀取已取消。請重新載入網格以使用影像像素繪製。
+Grid Spacing (degrees)	網格間距（度）
+Grid units of {system}: grid x is its x, grid y minus its y; angle clockwise from grid x.	{system} 的網格單位：網格 x 即其 x，網格 y 為其 y 取負；角度從網格 x 起順時針計。
 Ground	地面
 Ground To Grid	地面轉網格
 Ground heights	地面高度
 Ground\nTo Grid	地面\n轉網格
 Group	群組
+Group as	群組名稱
+GROUP BY	GROUP BY
+Group by	分組依據
+Group Classes	將類別分組
+Group features by an integer code, each with default values.	依整數代碼對圖徵分組，每組具有預設值。
 Group Option	群組選項
 Group Properties	群組屬性
 Group Visibility Range	群組可見範圍
@@ -1670,10 +1941,7 @@ Group features by an integer code, each with default values.	依整數代碼對�
 Groups	群組
 Guided analysis: suitability, visibility, networks, interpolation and more.	引導式分析：適宜性、可見性、網路、內插等。
 Guides	參考線
-HOME	HOME
-HTTP failure	HTTP 失敗
-HTTP status: {status}	HTTP 狀態：{status}
-HUB Ocean's Ocean Data Platform: marine datasets, read as features (up to 10,000 each).	HUB Ocean 的 Ocean Data Platform：海洋資料集，讀取為圖徵（每個最多 10,000 個）。
+half	一半
 Halo	暈圈
 Halo color	暈圈顏色
 Halo width	暈圈寬度
@@ -1686,8 +1954,10 @@ Haze, fog, rain or snow over the map.	地圖上的霾、霧、雨或雪。
 Head/Tail Breaks	頭尾分割
 Header name	請求標頭名稱
 Height	高度
+Height (m)	高度（公尺）
 Height (mm)	高度（mm）
 Height (points)	高度（點）
+Held in	存放於
 Help	說明
 Help › Help	說明 › 說明
 Hexagons	六邊形
@@ -1710,8 +1980,10 @@ Hide values inside a range	隱藏範圍內的值
 Hide values outside a range	隱藏範圍外的值
 Hide walls facing away from you.	隱藏背向您的牆面。
 Hides fields scoring below this. The score is the model's mean field probability × 100, a ranking rather than a calibrated probability.	隱藏得分低於此值的田塊。得分是模型的平均田塊機率 × 100，是一種排序，而非經過校準的機率。
+High Percentile	高百分位數
 High values of the first raster and low values of the second score best.	第一個網格的高值和第二個網格的低值得分最高。
 Higher draws on top of lower, whatever the layer order	無論圖層順序如何，較高的值繪製在較低的值之上
+Highest Elevation	最高高程
 Highways	高速公路
 Histogram Equalize	直方圖等化
 Histograms and correlations	直方圖和相關性
@@ -1720,7 +1992,10 @@ Hold	暫停
 Home	常用
 Home › Add	常用 › 新增
 Home › Add › Add Data	常用 › 新增 › 新增資料
+Home › Add › Add Data › From Service	常用 › 新增 › 新增資料 › 從服務
 Home › Add › Web Data	常用 › 新增 › Web 資料
+Home › Add › Web Data › Copernicus Data Space	常用 › 新增 › Web 資料 › Copernicus Data Space
+Home › Add › Web Data › NASA Earthaccess	常用 › 新增 › Web 資料 › NASA Earthaccess
 Home › Add › Web Data › United States	常用 › 新增 › Web 資料 › 美國
 Home › Inspect › Measure	常用 › 檢查 › 測量
 Home › Navigate	常用 › 導覽
@@ -1729,46 +2004,23 @@ Homepage	首頁
 Horizontal	水平
 Hosted Imagery	託管影像
 Hour	小時
+How close two labels of one text may be before the one placed later is left out.	同一文字的兩個標註可以靠得多近，超過此距離時較晚放置的標註會被省略。
 How dark the shadows the terrain casts are, from 0 (none) to 1, for the sun set above	地形投下的陰影有多深，從 0（無）到 1，針對所設的太陽位置
 How far the label sits from the line, to the text's nearest edge; 0 is on the line.	標註與線的距離，到文字最近的邊緣；0 表示在線上。
+How many cells around each cell its height is compared with, from 1 to 32	每個網格單元與其周圍多少個網格單元比較高度，範圍 1 到 32
 How much of each zone each class of polygons covers, with the classes' totals shared out to the zones by area.	每類多邊形覆蓋各分區的面積，各類的總計依面積分配到各分區。
 How much the sky each cell sees, over the terrain around it, scales its ambient light, from 0 (not at all) to 1	每個網格單元越過周圍地形能看到的天空比例，對其環境光的縮放程度，從 0（完全不）到 1
 How often HuaGIS keeps a copy of unsaved work, to offer it back after a crash.	HuaGIS 保留未儲存工作副本的頻率，以便在異常終止後提供復原。
+How soft the edges of the cast shadows are: half the sun's apparent size, from 0.5° (crisp) to 15°	投射陰影邊緣的柔和程度：太陽視直徑的一半，從 0.5°（清晰）到 15°
 How the ground between the observer and a cell is read: the cell each point falls in, or between the cells' centres. Between cells is an estimate too, but closer on ground that bulges, a hill seen from its top, where the nearest cell can hide cells just inside the horizon.	觀察點與網格單元之間的地面如何讀取：取每個點所落入的網格單元，或在網格單元中心之間內插。「網格單元之間」同樣是估計值，但在隆起的地面上更接近實際，例如從山頂看山時，最近的網格單元可能會遮擋剛好位於地平線以內的網格單元。
 How the layer's colours combine with the tile layers and basemap beneath.	圖層顏色與下方圖磚圖層和底圖的混合方式。
 How the layer's colours combine with what's beneath.	圖層顏色與下方內容的混合方式。
-HuaGIS	HuaGIS
-HuaGIS bookmarks	HuaGIS 書籤
-HuaGIS could not confirm that any previously saved key was deleted from the system keychain.	HuaGIS 無法確認之前儲存的金鑰是否已從系統鑰匙圈中刪除。
-HuaGIS couldn't reach the server.	HuaGIS 無法連線到伺服器。
-HuaGIS deep learning package	HuaGIS 深度學習套件
-HuaGIS didn't close properly last time, so it started with the World Atlas instead of your start-up project. Open the project from the Project menu when you're ready.	HuaGIS 上次未正常關閉，因此本次以 World Atlas 啟動，而不是您的啟動專案。準備好後，請從「專案」選單開啟該專案。
-HuaGIS didn't close properly last time.	HuaGIS 上次未正常關閉。
-HuaGIS doesn't have this tool. Install the tools it comes from, or delete the node.	HuaGIS 沒有此工具。請安裝提供該工具的工具集，或刪除該節點。
-HuaGIS field package	HuaGIS 外業資料包
-HuaGIS is a modern GIS for mapping, analyzing and sharing geospatial data on the desktop and in the browser.	HuaGIS 是一款現代化的 GIS，用於在桌面和瀏覽器中製圖、分析和分享地理空間資料。
-HuaGIS is a modern GIS for mapping, analyzing and sharing geospatial data on the desktop and in the browser. Every action is a command you can also run from the command line.	HuaGIS 是一款現代化的 GIS，用於在桌面和瀏覽器中製圖、分析和分享地理空間資料。每個操作都是一條命令，也可以在命令列中執行。
-HuaGIS is closing	HuaGIS 正在關閉
-HuaGIS layer file	HuaGIS 圖層檔案
-HuaGIS layers, maps and projects	HuaGIS 圖層、地圖和專案
-HuaGIS layout	HuaGIS 圖面配置
-HuaGIS maps and projects	HuaGIS 地圖和專案
-HuaGIS model	HuaGIS 模型
-HuaGIS or Jupyter notebook	HuaGIS 或 Jupyter 筆記本
-HuaGIS plugin	HuaGIS 外掛
-HuaGIS presentation	HuaGIS 簡報
-HuaGIS project	HuaGIS 專案
-HuaGIS project template	HuaGIS 專案範本
-HuaGIS ran into an internal error last time. The details are in {path}; please attach them to a bug report.	HuaGIS 上次執行時發生內部錯誤。詳細資訊在 {path} 中，請將其附加到錯誤報告。
-HuaGIS report or report template	HuaGIS 報表或報表範本
-HuaGIS styles	HuaGIS 樣式
-HuaGIS task	HuaGIS 任務
-HuaGIS was quit last time without saving your changes.	HuaGIS 上次結束時未儲存您的變更。
-HuaGIS was updated to {version}.	HuaGIS 已更新到 {version}。
-HuaGIS {latest} is available.	HuaGIS {latest} 已發布。
-HuaGIS {version} installs when HuaGIS closes.	HuaGIS {version} 將在 HuaGIS 關閉時安裝。
-HuaGIS {version} is the latest version.	HuaGIS {version} 是最新版本。
-HuaGIS {version} wasn't installed: try again from Help › Check for Updates, or install it from the release page.	HuaGIS {version} 未安裝：請透過「說明 › 檢查更新」重試，或從發行頁面安裝。
+How the layer's pictures are drawn when zoomed past or short of their own pixels: each pixel a crisp block, or blended smooth.	圖層圖片在放大或縮小超出其本身像素時的繪製方式：每個像素為清晰的方塊，或平滑混合。
+How the sun lights slopes gentler or steeper than 30°: above 0 brings out low hills, below 0 stresses steep ground, from -1 to 1	太陽照射緩於或陡於 30° 的坡面的方式：大於 0 突顯低矮丘陵，小於 0 強調陡峭地面，範圍 -1 到 1
+HTTP failure	HTTP 失敗
+HTTP status: {status}	HTTP 狀態：{status}
+HUB Ocean's Ocean Data Platform: marine datasets, read as features (up to 10,000 each).	HUB Ocean 的 Ocean Data Platform：海洋資料集，讀取為圖徵（每個最多 10,000 個）。
+hub.arcgis.com, or an organisation's Hub site	hub.arcgis.com，或某個組織的 Hub 網站
 Hugging Face	Hugging Face
 Hugging Face…	Hugging Face…
 Hydrography	水文
@@ -1791,10 +2043,15 @@ Idle	閒置
 If its place is taken or (curved) the line bends too much, the label tries other places along the line.	如果位置已被佔用，或（曲線標註時）線彎曲過大，標註會嘗試沿線的其他位置。
 Ignore holes	忽略孔洞
 Illumination	照明
+Image	影像
 Image Analysis	影像分析
+Image annotation	影像註記
 Image Classification	影像分類
+image is required; use null for No image	必須提供 image；「無影像」請使用 null
+Image markers that can't be drawn were replaced by the circles they showed as: {count} on "{layer}"	無法繪製的影像標記已替換為其顯示時的圓形：「{layer}」上 {count} 個
 Image Page	影像頁面
-ImageServer	ImageServer
+Image pixels are the default when an image is selected.	選取影像時，預設使用影像像素。
+Image-grid request limit reached	已達影像網格請求上限
 Imagery	影像
 Imagery Sharing	影像分享
 Imagery Tools	影像工具
@@ -1808,6 +2065,7 @@ Import DXF	匯入 DXF
 Import DXF…	匯入 DXF…
 Import Deep Learning Package	匯入深度學習套件
 Import GeoLibre Project	匯入 GeoLibre 專案
+Import GeoLibre Tool Translations	匯入 GeoLibre 工具翻譯
 Import Keyboard Shortcuts	匯入鍵盤快速鍵
 Import Keyboard Shortcuts…	匯入鍵盤快速鍵…
 Import Layout	匯入圖面配置
@@ -1848,18 +2106,24 @@ In the middle	中間
 In the web app, give a CORS-enabled proxy server; direct Census access needs the desktop app or CLI.	在 Web 應用程式中，請提供支援 CORS 的代理伺服器；直接存取 Census 需要桌面應用程式或 CLI。
 In the web app, give the store's web address (https://…)	在網頁版中，請提供儲存區的網址（https://…）
 In use	正在使用
+In {place}.	位於{place}。
+Include Empty Zones	包含空白分區
 Include End Point	包含終點
 Include two-digit years	包含兩位數年份
 Indent	縮排
 Indent Group	縮排群組
 Indent Layer	縮排圖層
+Index	指數
 Indexes	索引
 India	印度
 Indices	指數
+Indices are made on the desktop for now	指數目前僅能在桌面版建立
 Indonesia	印度尼西亞
 Info	資訊
 Infographics	資訊圖
 Information	資訊
+Ink	墨色
+INPUT	輸入
 Input	輸入
 Input Class Features	輸入類圖徵
 Input Features	輸入圖徵
@@ -1895,6 +2159,8 @@ Installed with Homebrew, winget, the AUR or COPR? Update it there.	透過 Homebr
 Installed {name} {version}. Find it on the Plugins tab; its tools are also in the Tools pane.	已安裝 {name} {version}。可在「外掛」索引標籤中找到它；其工具也位於工具窗格中。
 Installing it downloads Python {version} and the packages it needs from the internet.	安裝時會從網際網路下載 Python {version} 及其所需的套件。
 Integer field: values are rounded.	整數欄位：值將被四捨五入。
+Interface	介面
+Interface font: {font}	介面字型：{font}
 Interface Scale	介面縮放
 Interface font: {font}	介面字型：{font}
 Interface scale held to {percent}%	介面縮放已限制為 {percent}%
@@ -1919,12 +2185,19 @@ Invert	反轉
 Invert Color Ramp	反轉色帶
 Invert color scheme	反轉配色方案
 Invert the selection.	反轉選取。
+IS	IS
+is not a #RRGGBB colour: {text}	不是 #RRGGBB 顏色：{text}
+is not a #RRGGBB or #RRGGBBAA colour: {text}	不是 #RRGGBB 或 #RRGGBBAA 顏色：{text}
+IS NULL	IS NULL
 Israel	以色列
 It can't run in a script	無法在指令碼中執行
 It didn't open: {error}	未能開啟：{error}
 It has no code: nothing in it runs.	它不含程式碼：其中沒有任何內容會執行。
 It is locked, or one of its surrounds is: unlock it first	它或其某個周邊元素已鎖定：請先解鎖
 It is remembered on this computer.	已在此電腦上記住。
+it is reserved to you (plugins, scripts, tasks, models and the GeoLibre runner)	它僅限您本人執行（外掛、指令碼、任務、模型和 GeoLibre 執行器）
+it needs input: open it from its pane or button, or run it from a script or the assistant	它需要輸入：請從其窗格或按鈕開啟，或透過指令碼或助理執行
+It opens unsaved. Save to keep it.	開啟後尚未儲存。請儲存以保留。
 It opens unsaved; saving replaces {file}.	以未儲存狀態開啟；儲存將取代 {file}。
 It runs in a sandbox with no other access to your computer or the network.	它在沙箱中執行，無法以其他方式存取您的電腦或網路。
 It runs: {program}	它執行：{program}
@@ -1935,10 +2208,15 @@ It's installed but turned off: turn it on in the Plugin Manager.	已安裝但已
 It's too large to keep in the browser: install it again on your next visit.	外掛太大，無法儲存在瀏覽器中：請在下次造訪時重新安裝。
 Italic	斜體
 Italy	義大利
+item	項目
 Item Pop-ups	項目彈出視窗
 Item {id}	項目 {id}
 Its default: {default}. Its times: {times}	預設值：{default}。時間：{times}
 Its firewall ({firewall}) blocked HuaGIS. The service may only allow some applications: contact its administrator and send them the details below.	其防火牆（{firewall}）阻止了 HuaGIS。該服務可能只允許部分應用程式存取：請聯絡其管理員並將以下詳細資訊傳送給他們。
+its layer was removed	其圖層已被移除
+Its own colour for its text and lines; off, the default dark grey	其文字和線條使用自己的顏色；關閉時使用預設深灰色
+its shape	其形狀
+its tile archive changed or was removed	其圖磚封存檔已變更或已被移除
 Its tool isn't available now (a plugin's, not loaded, or a suite's, not installed)	其工具目前無法使用（外掛的工具未載入，或工具套件未安裝）
 JAXA Earth's catalog couldn't be read: {why}	無法讀取 JAXA Earth 的目錄：{why}
 JAXA Earth: {cubes} cubes from its catalog; {left} of its {datasets} datasets are left out (hover for why)	JAXA Earth：目錄中有 {cubes} 個立方體；其 {datasets} 個資料集中有 {left} 個被排除（暫留檢視原因）
@@ -1953,6 +2231,7 @@ Join	連結
 Join Features	連結圖徵
 Join Field	連結欄位
 Join Operation	連結操作
+Join tiles of one grid into one raster	將同一網格的圖磚合併為一個網格
 Joins	連結
 Joins attributes from a join layer to a target layer based on their spatial relationship.	根據空間關係將連結圖層的屬性連結到目標圖層。
 Joins attributes from a source table or layer to a target layer or table based on matching key values.	根據符合的鍵值，將來源表或圖層的屬性連結到目標圖層或表。
@@ -1966,6 +2245,8 @@ Keep Result	保留結果
 Keep Tool	保持工具
 Keep a history of every edit to the layer, to look back or restore.	保留圖層每次編輯的歷史記錄，以便回顧或還原。
 Keep an archive of edits	保留編輯封存
+keep current	保持目前狀態
+Keep Field Package Rows	保留外業資料包的列
 Keep it from being moved, resized, deleted or edited by mistake	防止其被誤移動、調整大小、刪除或編輯
 Keep one value of each point's vector as its value field	保留每個點向量中的一個值作為其值欄位
 Keep the labelled features fixed as the map moves.	地圖移動時保持已標註圖徵不變。
@@ -1977,6 +2258,7 @@ Keep value	保留值
 Keeps the access key ID and secret access key in this computer's credential store, never in the connection or the project.	將存取金鑰 ID 和私密存取金鑰儲存在此電腦的認證存放區中，從不儲存在連線或專案中。
 Keeps the parts of two polygon layers that only one of them covers, with that layer's attributes.	保留兩個多邊形圖層中僅一方覆蓋的部分，並帶有該圖層的屬性。
 Keeps the token in the system's credential store, so it is there when HuaGIS starts again. Unticked, a token remembered before is deleted when you save another.	將權杖儲存在系統認證存放區中，以便 HuaGIS 再次啟動時仍可使用。取消勾選後，儲存其他權杖時會刪除之前記住的權杖。
+Keeps the username and password in the system's credential store, so HuaGIS signs in by itself when it starts again. Not for an account with two-factor authentication. Unticked, a sign-in remembered before is deleted when you sign in.	將使用者名稱和密碼保存在系統的認證存放區中，讓 HuaGIS 再次啟動時自動登入。不適用於啟用雙重驗證的帳戶。未勾選時，登入會刪除先前記住的登入。
 Kernel Density	核密度
 Kernel Type	核類型
 Key	Key
@@ -2016,27 +2298,37 @@ Lambert Conformal Conic	蘭伯特等角圓錐投影
 Lambert Cylindrical Equal Area	蘭伯特等積圓柱投影
 Landscape	橫向
 Language	語言
+Largest first	由大到小
 Lasso	套索
 Lasso (draw)	套索（繪製）
 Last Project	上次的專案
 Last agent call failed: {call} ({secs} s ago)	上次代理程式呼叫失敗：{call}（{secs} 秒前）
 Last agent call: {call} ({secs} s ago)	上次代理程式呼叫：{call}（{secs} 秒前）
 Last map render time	上次地圖渲染時間
+Last Project	上次的專案
+lat	緯度
 Later	稍後
+latest	最新
 Latitude	緯度
 Latitude (Y)	緯度（Y）
 Lay the nodes out along the flow	沿流程佈置節點
 Layer	圖層
 Layer Blend	圖層混合
+layer coordinates	圖層坐標
 Layer Extrusion	圖層拉伸
 Layer File	圖層檔案
 Layer From\nSelection	從所選內容\n建立圖層
+Layer not found	未找到圖層
+Layer order	圖層順序
 Layer Properties	圖層屬性
 Layer Properties Pane	圖層屬性窗格
 Layer Properties · {layer}	圖層屬性 · {layer}
+Layer statistic	圖層統計量
 Layer Template	圖層範本
 Layer Templates	圖層範本
-Layer not found	未找到圖層
+layer {id}	圖層 {id}
+Layer {layer} ({system})	圖層 {layer}（{system}）
+Layer's own grid ({system})	圖層本身的網格（{system}）
 Layer: {layer} · Feature {feature}	圖層：{layer} · 圖徵 {feature}
 Layer\nTemplates	圖層\n範本
 Layers	圖層
@@ -2044,28 +2336,35 @@ Layers ({n})	圖層（{n}）
 Layers and Table Views	圖層和表檢視
 Layers, a date each	圖層，每個對應一個日期
 Layout	圖面配置
-Layout File…	圖面配置檔案…
+Layout\nFile	圖面配置\n檔案
+Layout\nWizard…	圖面配置\n精靈…
 Layout after: {name}	之後的圖面配置：{name}
 Layout before: {name}	之前的圖面配置：{name}
 Layout name	圖面配置名稱
+Layout Wizard…	圖面配置精靈…
 Layout: {kind}	圖面配置：{kind}
 Layout\nFile	圖面配置\n檔案
 Layouts	圖面配置
 Learn	學習
 Learning\nResources	學習\n資源
+Least	最小值
 Least cloud first	雲量最少優先
+Leave out	略去
 Leave the keys blank to log in with the keys saved on this computer, or type others, then Save.	將金鑰留空以使用此電腦上儲存的金鑰登入，或輸入其他金鑰，然後點選「儲存」。
 Left	左側
 Legend	圖例
+Legend label of the group	群組的圖例標籤
 Legend label. Clear it to show the value again.	圖例標籤。清除後將重新顯示值。
 Length	長度
 Length {length} · gain {gain} · loss {loss}	長度 {length} · 上升 {gain} · 下降 {loss}
 Let the assistant hand tasks to agents on this computer	允許助理把任務交給這台電腦上的代理程式
 Let your Agents Control HuaGIS	讓您的代理程式控制 HuaGIS
 Letter spacing	字間距
+Levees, terraces and shallow channels on ground flatter than 4°, lit by their height above the ground around them, from 0 (none) to 1	坡度小於 4° 地面上的堤防、階地和淺溝，依其高出周圍地面的高度照亮，從 0（無）到 1
 Level	層級
 Library	資源庫
 Licence	授權
+Licence…	授權…
 Light	淺色
 Light and Shadow	光照和陰影
 Light the extruded shapes from the north-west.	從西北方向照亮拉伸形狀。
@@ -2076,8 +2375,12 @@ Limit where tools work, and the cell size of new rasters.	限制工具的作用�
 Limit which features draw with a SQL expression.	使用 SQL 運算式限制繪製哪些圖徵。
 Limits	限制
 Line	線
+Line alignment	線對齊
+Line color	線顏色
+Line layer	線圖層
 Line Of Sight	通視
 Line Of Sight From Here	從此處的通視
+Line spacing	行距
 Line Strokes	線筆畫
 Line alignment	線對齊
 Line color	線顏色
@@ -2091,7 +2394,9 @@ Lines and ticks	線和刻度
 Lines longer than this are broken between their words.	超過此長度的行會在字詞之間斷行。
 Link	連結
 Link Cursors	連結游標
+Link to the file	連結到檔案
 Link Views	連結檢視
+Linked to {path}: read in place, a view at a time. The project keeps where the file is, not its features: to edit it or define its projection, Load All Features first.	已連結到 {path}：就地讀取，每次一個畫面範圍。專案保存檔案的位置而不是其圖徵：若要編輯或定義其投影，請先執行「載入所有圖徵」。
 List	列出
 List Columns in File	列出檔案中的欄
 List Commands	列出命令
@@ -2108,6 +2413,7 @@ List STAC Collections	列出 STAC 集合
 List Source Cooperative Files	列出 Source Cooperative 檔案
 List Source Cooperative Products	列出 Source Cooperative 產品
 List Tables	列出表
+List Tables reads a file of several layers (a KML, a zip) whole, up to {limit} MiB; add it with Add Data	「列出表」會完整讀取包含多個圖層的檔案（KML、zip），最多 {limit} MiB；請以「新增資料」新增
 List The National Map Services	列出 The National Map 服務
 List a Dataset's Files	列出資料集的檔案
 List by data source	依資料來源列出
@@ -2122,6 +2428,8 @@ Listing datasets…	正在列出資料集…
 Listing…	正在列出…
 Lit	亮面
 Live summary of the features in view.	檢視中圖徵的即時彙總。
+Ln {line}, Col {col}	第 {line} 行，第 {col} 欄
+Ln {line}, Col {col} ({n} selected)	第 {line} 行，第 {col} 欄（已選取 {n} 個）
 Load	載入
 Load All Features	載入所有圖徵
 Load All parameters must be an object	Load All 的參數必須是物件
@@ -2144,6 +2452,7 @@ Loads map tiles from the web	從網路載入地圖圖磚
 Loads one feature table of a GeoPackage on this computer (up to 100,000 rows) so its edits can be saved back to that table with Edit › Save to GeoPackage. It needs an INTEGER PRIMARY KEY.	載入此電腦上 GeoPackage 的一個圖徵表（最多 100,000 列），以便透過「編輯 › 儲存到 GeoPackage」將編輯儲存回該表。需要 INTEGER PRIMARY KEY。
 Loads the layer's rows again as they are in the database now. Its edits that weren't saved are dropped (Undo brings them back).	依資料庫中的目前狀態重新載入圖層的列。未儲存的編輯將被放棄（可用「復原」還原）。
 Loads the layer's rows again as they are in the file now. Its edits that weren't saved are dropped (Undo brings them back).	依檔案中的目前狀態重新載入圖層的列。未儲存的編輯將被放棄（可用「復原」還原）。
+Load…	載入…
 Local	本機
 Locate	定位
 Locate GeoLibre Runner	定位 GeoLibre 執行器
@@ -2166,28 +2475,26 @@ Logged in for this session	已在本次工作階段中登入
 Logged out. Log in explicitly to use this connection again.	已登出。請明確登入以再次使用此連線。
 Logging is off: commands run now aren't recorded.	記錄功能已關閉：現在執行的命令不會被記錄。
 Login	登入
+lon	經度
 Long	長整數
 Long dash	長虛線
 Longitude	經度
 Longitude (X)	經度（X）
+Look at the versions that lost when an offline area's edits came back.	檢視離線區域的編輯帶回時未被採用的版本。
 Look for {name}, outlined on the ribbon.	在功能區上尋找以輪廓標示的 {name}。
 Looking up the place…	正在查詢地點…
 Loop	迴圈
+Low ground, by its height on the stretch, lit with less contrast and hazed, so the high ground stands out, from 0 (none) to 1	依低地在該範圍內的高度，以較低對比和霧化效果照亮低地，使高地突出，從 0（無）到 1
+Low Percentile	低百分位數
 Lower Priority	降低優先順序
-MCP Relay	MCP 中繼
-MCP relay is already listening on 127.0.0.1:{port}; stop it first to use port {asked}	MCP 中繼已在 127.0.0.1:{port} 監聽；請先停止它，再使用埠 {asked}
-MCP relay listening on 127.0.0.1:{port}	MCP 中繼正在監聽 127.0.0.1:{port}
-MCP relay stopped	MCP 中繼已停止
-MCP relay · full access · {n} attached	MCP 中繼 · 完全存取 · 已連線 {n} 個
-MCP relay · {n} attached	MCP 中繼 · {n} 個已連線
-MGRS	MGRS
-MGRS labels	MGRS 標註
+Lowest Elevation	最低高程
 Made in HuaGIS: samples, drawings and tool outputs	在 HuaGIS 中建立：範例、繪圖和工具輸出
 Magnifier	放大鏡
 Major Lakes	主要湖泊
 Major Rivers	主要河流
 Make Layer From Selected Features	根據所選圖徵建立圖層
 Make a new layer of the selected features.	用所選圖徵建立新圖層。
+Make a publication sheet or figure of the map view, asked step by step.	逐步引導製作地圖檢視的出版圖幅或插圖。
 Make a task of the steps recorded	將錄製的步驟建立為任務
 Making the search area…	正在產生搜尋區域…
 Manage	管理
@@ -2198,7 +2505,13 @@ Mann–Kendall	Mann–Kendall
 Manual	手動
 Manually reread this archive from disk without changing its presentation. Undo cannot restore overwritten file contents.	從磁碟手動重新讀取此封存檔，不變更其呈現方式。復原無法還原被覆蓋的檔案內容。
 Map	地圖
+map	地圖
+Map\nFrame	地圖\n框
 Map (the current view)	地圖（目前檢視）
+map by date	依日期顯示地圖
+Map centre	地圖中心
+map coordinates	地圖坐標
+Map draw	地圖繪製
 Map Extent	地圖範圍
 Map File	地圖檔案
 Map Frame	地圖框
@@ -2206,10 +2519,14 @@ Map Frames	地圖框
 Map Labeling	地圖標註
 Map Link	地圖連結
 Map Page	地圖頁面
+Map projections	地圖投影
+Map scale	地圖比例尺
 Map Series	地圖系列
 Map Series Page	地圖系列頁面
 Map Surrounds	地圖整飾要素
 Map Thumbnail	地圖縮圖
+Map Tiles	地圖圖磚
+Map tiles of the whole world	全球地圖圖磚
 Map Tool: {tool}	地圖工具：{tool}
 Map View	地圖檢視
 Map centre	地圖中心
@@ -2221,8 +2538,7 @@ Map series page name	地圖系列頁面名稱
 Map style (JSON)	地圖樣式 (JSON)
 Map tiles of the whole world	全球地圖圖磚
 Map: {kind}	地圖：{kind}
-MapServer	MapServer
-Map\nFrame	地圖\n框
+Map: {name}	地圖：{name}
 Mapping	製圖
 Maps	地圖
 Maps move together.	地圖同步移動。
@@ -2232,14 +2548,20 @@ Marker Rotation	標記旋轉
 Markers	標記
 Marks	標記
 Marks for	標記對象
+Mask by a raster's values	依網格值遮罩
+Mask by Values	依值遮罩
 Mask Values	遮罩值
 Masking	遮罩
+Match Case	大小寫須相符
 Match Option	符合選項
+Match Whole Word	全字拼寫須相符
 Matching places	符合的地點
 Matplotlib	Matplotlib
 Max	最大值
 Max %	最大 %
 Max Neighbors	最大鄰域數
+Max X	最大 X
+Max Y	最大 Y
 Maximum Zoom	最大縮放層級
 Maximum zoom	最大縮放層級
 Mean	平均值
@@ -2254,6 +2576,7 @@ Measured grid's coordinate system	量測網格的坐標系統
 Measurement units	測量單位
 Measurement units must be metric or imperial	測量單位必須為公制或英制
 Measurements so far.	迄今為止的測量結果。
+Measures the cost and length of the cheapest way along a line network from each origin to each destination.	沿線網路，量測從每個起點到每個目的地最便宜路徑的成本和長度。
 Mensuration	量測
 Mensuration Tools	量測工具
 Merge	合併
@@ -2273,6 +2596,8 @@ Min	最小值
 Min %	最小 %
 Min must be less than Max	最小值必須小於最大值
 Min must not be more than Max	最小值不能大於最大值
+Min X	最小 X
+Min Y	最小 Y
 Minimum Bounding Geometry	最小邊界幾何
 Minimum Maximum	最小值-最大值
 Minimum Zoom	最小縮放層級
@@ -2316,8 +2641,13 @@ Months	月份
 Months are numbers from 1 to 12 (12, 1, 2 for December to February)	月份為 1 到 12 的數字（12、1、2 表示十二月至二月）
 More	更多
 More basemaps:	更多底圖：
+More in the guide	在指南中了解更多
+More Quick Access commands	更多快速存取命令
 More than one saved connection could read these buckets. Choose the one that reads each; the project's sources that read it stay closed until you do.	有多個已儲存的連線可以讀取這些儲存貯體。請為每個儲存貯體選擇讀取它的連線；在選擇之前，讀取它的專案資料來源將保持關閉。
+more than {bound}	大於 {bound}
 Morocco	摩洛哥
+Mosaic	鑲嵌
+Mosaic images into an orthomosaic	將影像鑲嵌為正射鑲嵌
 Mosaic Rasters	鑲嵌網格
 Mosaic images into an orthomosaic	將影像鑲嵌為正射鑲嵌
 Mosaic the visible rasters into an orthomosaic.	將可見網格鑲嵌為正射鑲嵌。
@@ -2332,7 +2662,10 @@ Move Group	移動群組
 Move Group To Group	將群組移至群組
 Move Label	移動標註
 Move Label Class	移動標註類
+Move Layout	移動圖面配置
 Move Left	左移
+Move Map	移動地圖
+Move polygon vertices stored at the same coordinate in this layer, including point-only contacts.	移動此圖層中儲存在同一坐標的多邊形頂點，包括僅以點接觸的情況。
 Move Right	右移
 Move Shared Vertex	移動共用頂點
 Move Task Step	移動任務步驟
@@ -2355,6 +2688,12 @@ My Buckets	我的儲存貯體
 My OGC Layer	我的 OGC 圖層
 MySQL/MariaDB	MySQL/MariaDB
 N/S/E/W	N/S/E/W
+Name	名稱
+Name (optional)	名稱（選用）
+name or code	名稱或代碼
+name the plugin whose panel to open: {"id": plugin id}	請指定要開啟其面板的外掛：{"id": plugin id}
+Name uses a text field named name. Leave it blank if the selected layer has no such field.	名稱使用名為 name 的文字欄位。如果所選圖層沒有該欄位，請留空。
+Names keep up to 200 characters.	名稱最多保留 200 個字元。
 NASA Earthaccess	NASA Earthaccess
 NASA Earthaccess…	NASA Earthaccess…
 NASA Earthdata	NASA Earthdata
@@ -2382,20 +2721,30 @@ Navigate with the mouse (planar) or walk with W A S D, Q and E (first-person).	�
 Navigation	導覽
 Navigation Mode	導覽模式
 Navigator	導覽器
+NBR (burn ratio)	NBR（燃燒比）
+NDBI (built-up)	NDBI（建成區）
+NDVI (vegetation)	NDVI（植生）
+NDVI, MODIS, rain…	NDVI、MODIS、雨…
+NDVI, NDWI, SAVI, NBR, NDBI, EVI.	NDVI、NDWI、SAVI、NBR、NDBI、EVI。
+NDWI (water)	NDWI（水體）
 Near	鄰近
 Near Features	鄰近圖徵
 Nearest Neighbor	最鄰近
 Nearest cell	最近網格單元
 Neatline	圖廓線
+Needed to make a token from a password	以密碼產生權杖時需要
 Needs HuaGIS {min}	需要 HuaGIS {min}
 Needs three or more bands.	需要三個或更多波段。
 Needs two or more numeric fields.	需要兩個或以上數值欄位。
+Needs {what}, which isn't given: {place}.	需要 {what}，但未提供：{place}。
+Needs {what}: kept.	需要 {what}：已保留。
 Neighborhood Explorer	鄰域瀏覽器
 Nepal	尼泊爾
 Netherlands	荷蘭
 Network	網路
 Network Analysis	網路分析
 Network failures	網路故障
+Network Lines	網路線
 New	新增
 New Bookmark	新增書籤
 New Bookmark…	新增書籤…
@@ -2406,14 +2755,19 @@ New Custom Template	新增自訂範本
 New Group	新增群組
 New Layout	新增圖面配置
 New Map	新增地圖
+New maps are drawn in the project's coordinate system, and new empty layers hold their coordinates in it. Maps and layers already in the project keep theirs.	新地圖會以專案的坐標系統繪製，新的空白圖層也以此坐標系統儲存坐標。專案中已有的地圖和圖層保留各自的坐標系統。
+New maps stay in Web Mercator: {why}	新地圖維持 Web Mercator：{why}
 New Model From History	從歷史記錄新增模型
 New Notebook	新增筆記本
+New Points layer	新增點圖層
 New Presentation	新增簡報
 New Project	新增專案
 New Publication Layout	新增出版圖面配置
 New Relationship…	新增關係…
 New Report	新增報表
 New Selection	建立新選取內容
+New shape grid	新形狀網格
+New shapes use the original GeoTIFF pixels, including rotation and shear. Existing objects keep their own grid.	新形狀使用原始 GeoTIFF 像素，包括旋轉和錯切。既有物件保留自己的網格。
 New Style	新增樣式
 New Style From Layer	從圖層新增樣式
 New Task	新增任務
@@ -2438,6 +2792,8 @@ Newest first	最新優先
 Next	下一個
 Next Coordinate Format	下一種坐標格式
 Next Extent	下一個範圍
+Next match (Enter)	下一個符合項目（Enter）
+Next month	下個月
 Next Page	下一頁
 Next month	下個月
 No	否
@@ -2451,17 +2807,26 @@ No bookmarks yet	暫無書籤
 No bookmarks yet. New Bookmark saves the current view of the map.	尚無書籤。「新增書籤」可儲存地圖的目前檢視。
 No catalogs below this one: Find Items lists its items	此目錄下沒有子目錄：「查詢項目」會列出其項目
 No command matches	沒有符合的命令
+No conflicts are kept for the offline area '{area}'.	離線區域「{area}」沒有保留的衝突。
+No coordinate system matches; a code or PROJ string is used as typed.	沒有相符的坐標系統；代碼或 PROJ 字串會依輸入使用。
+no data	無資料
 No data at the points picked.	所選點處無資料。
 No data cube matches	沒有符合的資料立方體
 No datasets match.	沒有符合的資料集。
 No datasets with data HuaGIS can add	沒有包含 HuaGIS 可新增資料的資料集
 No diagnostic entries match this filter.	沒有符合此篩選條件的診斷條目。
 No edits since the project was saved	自專案儲存以來沒有編輯
+no element is selected	未選取元素
 No features are selected in this layer.	此圖層中沒有已選取的圖徵。
 No field of this layer holds dates.	此圖層沒有包含日期的欄位。
 No fields match	沒有符合的欄位
+No Fill	無填滿
+no free file name for {name}	{name} 沒有可用的檔名
 No geometry to calculate	沒有可計算的幾何
 No granules in this view and date range.	此檢視和日期範圍內沒有顆粒。
+no home folder	沒有主資料夾
+No image	無影像
+no layer	無圖層
 No layer has a field of dates.	沒有圖層包含日期欄位。
 No layer selected	未選取圖層
 No layers match	沒有符合的圖層
@@ -2472,6 +2837,7 @@ No notebooks yet. Analyze › New Notebook starts one, or Add and Open Notebook 
 No offline areas	無離線區域
 No other reports	無其他報表
 No place at this grid reference: {reason}	此網格參考處沒有位置：{reason}
+No place at this position: {reason}	此位置沒有地點：{reason}
 No place found	未找到地點
 No place matches that address.	沒有符合該地址的地點。
 No place there to move the label to; it stays where it was.	附近沒有可移動標註的位置，標註保持就地。
@@ -2482,18 +2848,23 @@ No polygon layer available in the map.	地圖中沒有可用的多邊形圖層�
 No presentations yet. Publish › New Presentation starts one.	暫無簡報。使用「發布 › 新增簡報」新增一個。
 No preset reads every non-empty value. Use an explicit format with edit.convertField, or correct the text first.	沒有任何預設格式能讀取所有非空值。請用 edit.convertField 指定格式，或先修正文字。
 No products	無產品
+No project changes to undo or redo.	沒有可復原或重做的專案變更。
 No project opened or saved yet	尚未開啟或儲存過專案
 No project sources are waiting for an S3 connection.	沒有等待 S3 連線的專案資料來源。
 No properties	無屬性
 No relationships (Data Design › Relationships)	無關係（資料設計 › 關係）
 No relationships yet	暫無關係
 No reports yet. Publish › New Report lists the selected layer's records.	暫無報表。「發布 › 新增報表」會列出所選圖層的記錄。
+No results	沒有結果
+no row	無列
+No saved login for this connection. Enter it again.	此連線沒有已儲存的登入資訊。請重新輸入。
 No saved S3 keys. Enter accessKeyId and secretAccessKey.	沒有已儲存的 S3 金鑰。請輸入 accessKeyId 和 secretAccessKey。
 No saved login for this connection. Enter it again.	此連線沒有已儲存的登入資訊。請重新輸入。
 No saved web-service connection with this id.	沒有具有此 ID 的已儲存 Web 服務連線。
 No serif font is installed, so this text is drawn in the sans-serif	未安裝襯線字型，因此此文字以無襯線字型繪製
 No services match your search.	沒有符合搜尋條件的服務。
 No settings folder to keep a theme in.	沒有可存放主題的設定資料夾。
+no shape	無形狀
 No standalone tables	無獨立資料表
 No styles yet	暫無樣式
 No such tile layer	沒有此圖磚圖層
@@ -2505,11 +2876,18 @@ NoData	NoData
 Nominatim	Nominatim
 None	無
 None (public buckets)	無（公開儲存貯體）
+None of these layers are polygon layers.	這些圖層都不是多邊形圖層。
+none, a .duckdb file, or host=… dbname=… user=…	無、.duckdb 檔案，或 host=… dbname=… user=…
+none, or from PGPASSWORD, MYSQL_PWD or SQLCMDPASSWORD	無，或來自 PGPASSWORD、MYSQL_PWD 或 SQLCMDPASSWORD
 None. Add one by address, or from a basemap plugin.	無。可透過網址新增，或從底圖外掛新增。
+None: new maps in Web Mercator	無：新地圖使用 Web Mercator
 North	北
-North Polar Stereographic	北極球面投影
+north	北
 North\nArrow	指北\n標
-Not Selectable	不可選取
+north of 84° N and south of 80° S the grid is UPS, which has no zone number: write north 2000000 2444268, south 2000000 1555732, or polar MGRS such as Z AM 00000 44268	北緯 84° 以北和南緯 80° 以南的網格為 UPS，沒有分帶編號：請寫成 north 2000000 2444268、south 2000000 1555732，或極地 MGRS，如 Z AM 00000 44268
+North Polar Stereographic	北極球面投影
+Northing (Y)	北距（Y）
+NOT	NOT
 Not a GeoLibre project	不是 GeoLibre 專案
 Not a HuaGIS project	不是 HuaGIS 專案
 Not a number: {fields}	不是數字：{fields}
@@ -2523,6 +2901,8 @@ Not on a phone: these tools run as a program of their own, which a phone can't r
 Not sandboxed	未沙箱隔離
 Not saved yet	尚未儲存
 Not searched, as they didn't load: {folders}	由於以下資料夾未能載入，未進行搜尋：{folders}
+Not Selectable	不可選取
+Not signed in.	尚未登入。
 Not traced: a drawn line holds at most 10,000 points	未追蹤：繪製的線最多包含 10,000 個點
 Notebook	筆記本
 Notebook Pane	筆記本窗格
@@ -2534,6 +2914,7 @@ Nothing named {name} to rename	沒有名為 {name} 的項目可重新命名
 Nothing ran: the script has no commands.	未執行任何內容：指令碼中沒有命令。
 Nothing shared yet. Publish › Share As makes web maps, layers, styles, scenes and more.	尚未分享任何內容。「發布 › 分享為」可建立 Web 地圖、圖層、樣式、場景等。
 Nothing to add here	此處沒有可新增的內容
+Nothing to replace	沒有可取代的內容
 Nothing to test	沒有可測試的內容
 Nothing was found at this address.	此網址未找到任何內容。
 Nothing was recorded, so no task was made.	未錄製任何內容，因此未建立任務。
@@ -2542,15 +2923,13 @@ Now: the map's own, else the UTM zone at the centre	目前：地圖本身的坐�
 Now: {crs}	目前：{crs}
 Nugget	區塊內變異
 Nulls	空值
-OGC API	OGC API
-OGC API Features and Tiles	OGC API Features 和 Tiles
-OR	OR
-ORDER BY	ORDER BY
-OUTPUT	輸出
+number	數字
 Observations (observer, date, species, count)	觀測（觀測者、日期、物種、數量）
 Ocean	海洋
 Ocean Data Platform	Ocean Data Platform
 Ocean Data Platform…	Ocean Data Platform…
+OD Cost Matrix	OD 成本矩陣
+of a geometry that doesn't say	用於未註明的幾何
 Off	關
 Off, the commands run aren't recorded; what is in the log stays	關閉，執行的命令不會被記錄；記錄中的已有內容會保留
 Off, west and south are negative: -112.5°.	關閉時，西經和南緯為負值：-112.5°。
@@ -2563,11 +2942,16 @@ Older copies waiting: {n}.	等待中的舊副本：{n}。
 Oldest first	最舊優先
 Ollama (local)	Ollama（本機）
 On	開
+On a high-resolution (HiDPI) display, fetch raster tiles and WMS pictures for the display's own pixels, up to twice the detail: text and lines in them come out sharp and smaller. Off, they are fetched for its logical pixels and stretched: softer, with larger text.	在高解析度（HiDPI）顯示器上，依顯示器實際像素擷取網格圖磚和 WMS 圖片，細節最多兩倍：其中的文字和線條會更清晰、更小。關閉時依邏輯像素擷取後放大：較柔和，文字較大。
 On Hold	已暫緩
+on hold	已暫緩
+on is required	必須提供 on
 On its own tab, {tab}.	在其自己的索引標籤 {tab} 中。
 On the Plugins tab.	在「外掛」索引標籤中。
 On the desktop, the key can also come from {vars}.	在桌面版中，金鑰也可以來自 {vars}。
 On the map	在地圖上
+On the Plugins tab.	在「外掛」索引標籤中。
+on {target}	在 {target} 上
 On-screen compass, zoom slider and pan pad.	螢幕指南針、縮放滑桿和平移面板。
 One DuckDB SELECT: DuckDB Spatial's ST_ functions, files and web addresses (read_parquet('…')), and the tables of the database below. Ctrl+Enter runs it.	一條 DuckDB SELECT 語句：可使用 DuckDB Spatial 的 ST_ 函式、檔案和網址（read_parquet('…')）以及下方資料庫中的表。按 Ctrl+Enter 執行。
 One command per line: id {json}. Lines starting with # are comments.	每行一個命令：id {json}。以 # 開頭的行是註解。
@@ -2578,6 +2962,7 @@ One page per feature of an index layer.	索引圖層的每個圖徵一頁。
 One per line: code=name	每行一個：代碼=名稱
 One picture of the view: symbols and labels aren't cut at tile edges, and the service is asked once a view. Drawn in tiles on the globe, on a tilted map, or in a projection the service doesn't offer.	檢視的一張圖片：符號和標註不會在圖磚邊緣被截斷，每個檢視只向服務請求一次。在地球儀、傾斜地圖或服務不提供的投影上以圖磚繪製。
 One stroke, from the symbol. Add strokes for casings, parallel lines and offsets.	來自符號的一條筆畫。新增筆畫可繪製輪廓線、平行線和偏移線。
+One-time code	一次性驗證碼
 Only a tile archive read from a file (PMTiles or MBTiles) can be repaired.	只有從檔案讀取的圖磚封存檔（PMTiles 或 MBTiles）才能修復。
 Only cubes with data where the map is	僅限地圖所在範圍有資料的立方體
 Only selected polygons will be included in the output.	輸出中僅包含已選取的多邊形。
@@ -2587,6 +2972,7 @@ Only the features whose date falls in the slider's window draw	僅繪製日期�
 Only the first {kept} of the {given} nodes the plugin gave are shown: a tree holds at most {kept}.	外掛給出的節點中只顯示前 {kept} 個（共 {given} 個）：一棵樹最多容納 {kept} 個。
 Only the map's area	僅限地圖範圍
 Only where the map is	僅限地圖所在範圍
+Only with two-factor authentication	僅限雙重驗證
 Opacity	不透明度
 Open	開啟
 Open Custom Template	開啟自訂範本
@@ -2628,11 +3014,15 @@ Open the selected layer's table.	開啟所選圖層的資料表。
 Open the task's steps	開啟任務的步驟
 Open the {tab} tab	開啟 {tab} 索引標籤
 Open this granule in Earthdata Search	在 Earthdata Search 中開啟此顆粒
+Open this map to change its coordinate system	開啟此地圖以變更其坐標系統
 Open {code} on epsg.io	在 epsg.io 上開啟 {code}
 Open, save and create projects	開啟、儲存和建立專案
 OpenAI-compatible	OpenAI 相容
 OpenAerialMap	OpenAerialMap
 OpenAerialMap…	OpenAerialMap…
+OpenAI-compatible	OpenAI 相容
+Opened the bug report form. Paste the diagnostics from the clipboard into its logs field.	已開啟錯誤報告表單。請將剪貼簿中的診斷資訊貼到其記錄欄位中。
+Opened {name} for printing	已開啟 {name} 以供列印
 OpenFreeMap Bright	OpenFreeMap Bright
 OpenFreeMap Dark	OpenFreeMap Dark
 OpenFreeMap Fiord	OpenFreeMap Fiord
@@ -2654,18 +3044,28 @@ Optional	選填
 Optional. Shift+Enter starts a new line.	選填。按 Shift+Enter 換行。
 Options	選項
 Or	或
-Or grid reference	或網格參考
+Or position	或位置
+Or run in a POSIX shell, for Claude Code or Codex:	或在 POSIX shell 中執行（適用於 Claude Code 或 Codex）：
 Or run in PowerShell, for Claude Code or Codex:	或在 PowerShell 中執行（適用於 Claude Code 或 Codex）：
 Or run in a POSIX shell, for Claude Code or Codex:	或在 POSIX shell 中執行（適用於 Claude Code 或 Codex）：
 Or run, for Claude Code or Codex:	或者，對於 Claude Code 或 Codex，執行：
+Order	順序
+ORDER BY	ORDER BY
 Ordinary Kriging	普通克利金
 Orientation	方向
 Origin	起點
 Origin key	起點鍵
 Original	原始
+Original GeoTIFF pixels, including rotation and shear. Only local or embedded GeoTIFFs are supported.	原始 GeoTIFF 像素，包括旋轉和錯切。僅支援本機或內嵌的 GeoTIFF。
 Original grid pixels. A circle may appear elliptical in the map projection.	原始網格像素。在地圖投影中，圓形可能顯示為橢圓。
+Original Image Grid	原始影像網格
+Original image grid: {width} × {height} pixels, EPSG:{epsg}	原始影像網格：{width} × {height} 像素，EPSG:{epsg}
+Original image pixels	原始影像像素
+Origins	起點
 Ortho Mapping	正射製圖
 Other	其他
+Other bar	「其他」長條
+Other copies of unsaved work will be offered at the next start ({n}).	其他未儲存工作的副本將在下次啟動時提供（{n}）。
 Other Data	其他資料
 Other copies of unsaved work will be offered at the next start ({n}).	其他未儲存工作的副本將在下次啟動時提供（{n}）。
 Out Beyond	縮小超過
@@ -2692,14 +3092,7 @@ Overture Maps' open data: buildings, places, transportation, administrative divi
 Overture Maps…	Overture Maps…
 Overture has no {ty} data where the map is	Overture 在地圖所在範圍內沒有 {ty} 資料
 Overwrite existing values	覆蓋現有值
-PDF	PDF
-PDF or PNG	PDF 或 PNG
-PDF, PNG or SVG	PDF、PNG 或 SVG
-PDOK's public server	PDOK 公開伺服器
-PMTiles archive	PMTiles 封存檔
-PNG frames (zip)	PNG 影格（zip）
-PNG image or GeoTIFF	PNG 影像或 GeoTIFF
-PROJ definition	PROJ 定義
+Own	自訂
 Package	打包
 Package Map	打包地圖
 Package Project	打包專案
@@ -2708,6 +3101,7 @@ Package a trained deep learning model.	打包已訓練的深度學習模型。
 Package for the Field	打包供外業使用
 Package for\nthe Field	打包\n外業
 Pad	填補
+Padding	內邊距
 Padding across	水平內邊距
 Padding up and down	垂直內邊距
 Page	頁面
@@ -2738,21 +3132,35 @@ Parallel	平行
 Parameter name	參數名稱
 Parent folder	上層資料夾
 Password	密碼
+Past an end, the layer fades in or out over the feather, in the raster's units.	超過端點後，圖層會在羽化距離內（以網格單位計）淡入或淡出。
 Past its points: its end colors, back and forth, or over again	超出端點後：使用端點顏色、來回反射或重複
+Past the limit	超出上限
 Paste	貼上
+Paste a token	貼上權杖
+Paste a token for this connection, or make one from its user and password. Remember on this computer is optional.	貼上此連線的權杖，或以其使用者和密碼產生權杖。「在此電腦上記住」為選用。
+Paste a token, or type the password to make one, or leave it blank to use this connection's session or saved login, then Save.	貼上權杖，或輸入密碼以產生權杖，或留空以使用此連線的工作階段或已儲存的登入，然後按「儲存」。
+Paste copied features into the selected layer, or as a new layer.	將複製的圖徵貼上到所選圖層，或貼上為新圖層。
 Paste Group	貼上群組
 Paste Groups	貼上群組
 Paste Layer	貼上圖層
 Paste Layers	貼上圖層
 Paste Special	選擇性貼上
 Paste Special (as a new layer)	選擇性貼上（作為新圖層）
-Paste a token	貼上權杖
-Paste copied features into the selected layer, or as a new layer.	將複製的圖徵貼上到所選圖層，或貼上為新圖層。
+Paste token	貼上權杖
+paste your key	貼上您的金鑰
+pasted picture	貼上的圖片
+path is required	需要提供 path
 Pause	暫停
 Pause.	暫停。
+PDF	PDF
+PDF or PNG	PDF 或 PNG
+PDF, PNG or SVG	PDF、PNG 或 SVG
+PDOK's public server	PDOK 公開伺服器
+Percent	百分比
 Percent Clip	百分比截斷
 Perceptually Uniform	感知均勻
 Performance	效能
+Perpendicular	垂直
 Phase	階段
 Photon	Photon
 Pick Points	選取點
@@ -2786,6 +3194,7 @@ Pixel	像素
 Pixel Editor	像素編輯器
 Pixel Size	像素大小
 Pixel type	像素類型
+pixels is required	必須提供 pixels
 Place	位置
 Place a raster on the map	在地圖上放置網格
 Place a raster on the map from control points or the view.	根據控制點或檢視在地圖上放置網格。
@@ -2800,6 +3209,7 @@ Planet Open Data…	Planet Open Data…
 Planet's imagery of disasters (CC BY-NC), a static STAC catalog on Source Cooperative: pick an event, then Find Items.	Planet 的災害影像（CC BY-NC），Source Cooperative 上的靜態 STAC 目錄：選擇一個事件，然後查詢項目。
 Planetary Computer	Planetary Computer
 Planning a route sends its start, stops and destination to a routing server, and looking up a place by name sends the name to OpenStreetMap's Nominatim.	規劃路線會將起點、途經點和終點傳送到路徑伺服器；依名稱查詢地點會將名稱傳送到 OpenStreetMap 的 Nominatim。
+Platform	平台
 Play	播放
 Play the animation.	播放動畫。
 Play through the steps.	依次播放各步驟。
@@ -2819,6 +3229,7 @@ Plugins marked Not sandboxed run as programs on your computer instead, and can d
 Plugins run in a sandbox: they can't reach your files or the network, and they change the project only through HuaGIS's own commands, within the permissions you accept.	外掛在沙箱中執行：它們無法存取您的檔案或網路，只能在您接受的權限範圍內透過 HuaGIS 自身的命令變更專案。
 Plugins › Extensions	外掛 › 擴充功能
 Point	點
+Point by Coordinates…	依坐標建立點…
 Point the selected layer at its file after the file moved or was renamed.	在檔案移動或重新命名後，將所選圖層重新指向其檔案。
 Points	點
 Points Along Lines	沿線產生點
@@ -2827,6 +3238,8 @@ Polar, conformal: Antarctica and the Southern Ocean.	極地，等角：南極洲
 Polar, conformal: the Arctic and the northern lands.	極地，等角：北極和北方陸地。
 Polygon	多邊形
 Polygon (draw)	多邊形（繪製）
+Polygon layer	多邊形圖層
+Polygon layers only: {n} of the {all} selected	僅限多邊形圖層：已選取 {all} 個中的 {n} 個
 Polygon To Line	多邊形轉線
 Polygon layer	多邊形圖層
 Polygons	多邊形
@@ -2862,9 +3275,13 @@ Preset	預設
 Press Load sources & plot first	請先按「載入來源並繪製」
 Press a key combination to assign it. Escape cancels.	按下要指派的組合鍵。按 Escape 取消。
 Preview and set up the report.	預覽並設定報表。
+Preview Conversion	預覽轉換
+Preview Shape Conversion	預覽形狀轉換
 Preview, edit and play the presentation.	預覽、編輯並播放簡報。
 Previous	上一個
 Previous Extent	上一個範圍
+Previous match (Shift+Enter)	上一個符合項目（Shift+Enter）
+Previous month	上個月
 Previous Page	上一頁
 Previous month	上個月
 Primary symbology	主要符號系統
@@ -2874,7 +3291,8 @@ Print Map	列印地圖
 Print the layout.	列印圖面配置。
 Print the map view (through the system's PDF viewer).	列印地圖檢視（透過系統的 PDF 檢視器）。
 Print the open layout (through the system's PDF viewer).	列印開啟的圖面配置（透過系統的 PDF 檢視器）。
-Print\nLayout	列印\n圖面配置
+printing needs the desktop app	列印需要桌面應用程式
+Private routing	私密路由
 Process	處理
 Products	產品
 Profile	剖面
@@ -2883,10 +3301,17 @@ Profile Along a Line	沿線剖面
 Profile Viewing	剖面檢視
 Profile every field	分析每個欄位
 Project	專案
+Project\nPackage	專案\n套件
+Project Coordinate System	專案坐標系統
 Project Info	專案資訊
+project is "sample", "blank", "last" or {"path": a project file}	project 為 "sample"、"blank"、"last" 或 {"path": a project file}
+Project Properties	專案屬性
+Project Properties…	專案屬性…
 Project Raster	投影網格
 Project Template	專案範本
-Project\nPackage	專案\n套件
+project's path is required	需要提供專案的路徑
+Projected system	投影坐標系統
+projected system (EPSG:32616), or degrees	投影坐標系統（EPSG:32616）或度
 Projection	投影
 Projections	投影
 Projects and JSON data (HuaGIS, QGIS, GeoLibre)	專案和 JSON 資料（HuaGIS、QGIS、GeoLibre）
@@ -2907,6 +3332,7 @@ Publication Layout	出版圖面配置
 Publish	發布
 Publish to Source	發布至來源
 Publish › Output	發布 › 輸出
+Put the instance in Server, not in Options	請將執行個體填在「伺服器」中，而不是「選項」中
 Put the layer back as it was then	將圖層還原到當時的狀態
 Put this layer's moved labels back where their classes place them.	將此圖層中已移動的標註放回其類別原本放置的位置。
 Python environment failed: {error}	Python 環境準備失敗：{error}
@@ -2949,11 +3375,12 @@ Raster layer	網格圖層
 Raster tiles (XYZ)	網格圖磚 (XYZ)
 Raster to PMTiles	網格轉 PMTiles
 Raster · {w} × {h} · {n} bands · {renderer}	網格 · {w} × {h} · {n} 個波段 · {renderer}
-Raster\nAnalysis	網格\n分析
-Raster\nInformation	網格\n資訊
+Rasters	網格
 Rasters: {system}, cell size {cells}	網格：{system}，網格大小 {cells}
 Read	讀取
+Read a script from a file in place of this one ({keys} brings it back)	從檔案讀取指令碼以取代目前的指令碼（{keys} 可復原）
 Read and write files on this computer	讀寫此電腦上的檔案
+Read Connection File	讀取連線檔案
 Read error	讀取錯誤
 Read the bands picked for the view (at most about 6 km a side)	讀取為檢視選定的波段（每邊最多約 6 km）
 Read the map's layers and features	讀取地圖的圖層和圖徵
@@ -2962,7 +3389,10 @@ Read the selected layer's local source again. Folders reload only when you choos
 Reading JAXA Earth's catalog…	正在讀取 JAXA Earth 的目錄…
 Reading a granule's files needs an Earthdata Login token, which works for every NASA DAAC. It is kept until HuaGIS closes unless you tick Remember, never in the project, and sent only to NASA's Earthdata data servers.	讀取顆粒的檔案需要 Earthdata Login 權杖，該權杖適用於所有 NASA DAAC。除非勾選「記住」，否則它只會保留到 HuaGIS 關閉為止，絕不儲存在專案中，並且只傳送到 NASA 的 Earthdata 資料伺服器。
 Reading dates…	正在讀取日期…
+Reading for {command}…	正在為 {command} 讀取…
 Reading in place…	正在就地讀取…
+Reading JAXA Earth's catalog…	正在讀取 JAXA Earth 的目錄…
+Reading original image grid…	正在讀取原始影像網格…
 Reading the catalog: {n} documents read, {m} items found…	正在讀取目錄：已讀取 {n} 個文件，找到 {m} 個項目…
 Reading the catalog…	正在讀取目錄…
 Reading the embeddings…	正在讀取嵌入向量…
@@ -2970,7 +3400,7 @@ Reading the file's layers…	正在讀取檔案的圖層…
 Reading the installed fonts…	正在讀取已安裝的字型…
 Reading the store… ({n} files to go)	正在讀取存放區…（還剩 {n} 個檔案）
 Reading the tileset of {name}	正在讀取 {name} 的圖磚集
-Reading the window failed unexpectedly	讀取視窗時意外失敗
+Reading the time series…	正在讀取時間序列…
 Reading {n} of Overture's {ty} files where the map is: {attribution}	正在讀取地圖所在範圍內 Overture 的 {n} 個 {ty} 檔案：{attribution}
 Reading {url}…	正在讀取 {url}…
 Reading {what}…	正在讀取 {what}…
@@ -2978,7 +3408,10 @@ Reading…	正在讀取…
 Reads and writes files	讀寫檔案
 Reads the map	讀取地圖
 Reality Mapping	實景製圖
+Received tile {z}/0/0.	已收到圖磚 {z}/0/0。
 Recent	最近使用
+Recently used	最近使用
+record	記錄
 Record Task	錄製任務
 Recorded Task	已錄製的任務
 Recording stopped: another project opened, and its {n} steps were for the previous one.	錄製已停止：已開啟另一個專案，而錄製的 {n} 個步驟屬於之前的專案。
@@ -3016,6 +3449,7 @@ Release	發行版本
 Reload	重新載入
 Reload Data	重新載入資料
 Reload Data from local files requires the desktop app.	從本機檔案重新載入資料需要桌面應用程式。
+Reload Grid	重新載入網格
 Reload Themes	重新載入主題
 Reload Tile Archive	重新載入圖磚封存檔
 Reload Web Layers	重新載入 Web 圖層
@@ -3029,10 +3463,13 @@ Remove All Label Classes	移除所有標註類
 Remove Bookmark	移除書籤
 Remove Connection	移除連線
 Remove Data Source	移除資料來源
+Remove duplicates	移除重複項目
+Remove every guide from this layout.	從此圖面配置中移除所有參考線。
 Remove Extent Indicator	移除範圍指示器
 Remove Folder	移除資料夾
 Remove From Current Selection	從目前的選取項目中移除
 Remove From Group	從群組中移除
+Remove GeoLibre Tool Translations	移除 GeoLibre 工具翻譯
 Remove Group	移除群組
 Remove Keyframe	移除關鍵影格
 Remove Label Class	移除標註類
@@ -3051,6 +3488,7 @@ Remove the strokes and draw the symbol's line alone	移除筆畫，僅繪製符�
 Remove this class's own strokes and draw it with the layer's	移除此類別自身的筆畫，改用圖層的筆畫繪製
 Remove this stop	移除此途經點
 Remove token	移除權杖
+Remove translations	移除翻譯
 Remove {name}	移除 {name}
 Removed {id}.	已移除 {id}。
 Removed {name}	已移除 {name}
@@ -3078,12 +3516,20 @@ Repair\nSource	修復\n資料來源
 Repaired {name}	已修復 {name}
 Repeat	重複
 Replace	取代
+Replace (Enter)	取代（Enter）
+Replace All	全部取代
+Replace All would make the script larger than 1 MB: nothing was replaced	全部取代會使指令碼超過 1 MB：未取代任何內容
+Replace every match (one step of Undo)	取代每個符合項目（復原為一個步驟）
 Replace Web Layer	取代 Web 圖層
 Replacement	取代路徑
+Replaces only this polygon. Its ID and attributes are preserved. Apply is undoable.	僅取代此多邊形。其 ID 和屬性會保留。套用可復原。
 Replaces the parts of input polygons that update polygons cover with the update polygons themselves.	以更新多邊形取代輸入多邊形中被更新多邊形覆蓋的部分。
 Replay the route as a drive the map follows	以駕駛方式回放路線，地圖隨之移動
 Report	報表
+Report a\nProblem	回報\n問題
+Report a Problem	回報問題
 Report File	報表檔案
+Report on GitHub…	在 GitHub 上回報…
 Report Pane	報表窗格
 Report Properties	報表屬性
 Report Section	報表節
@@ -3095,6 +3541,7 @@ Requests send your message and the map's layer names, fields and the rows the as
 Resample	重新取樣
 Resampling	重新取樣
 Resampling Type	重新取樣類型
+Resampling: {how}	重新取樣：{how}
 Reset	重設
 Reset All	全部重設
 Reset Default	重設為預設值
@@ -3107,7 +3554,7 @@ Reset north	重設為正北
 Reset unreadable saved shortcuts before importing.	匯入前請重設無法讀取的已儲存快速鍵。
 Reset {key}	重設 {key}
 Reshape	重塑
-Resolution (0–30)	解析度（0–30）
+Resolution	解析度
 Response	回應
 Restore	還原
 Restore Fill	還原填滿
@@ -3246,6 +3693,7 @@ Save As Report Template…	另存為報表範本…
 Save As…	另存新檔…
 Save Color Ramps	儲存色帶
 Save Data Source	儲存資料來源
+Save Group File…	儲存群組檔案…
 Save History As Python Script	將歷史記錄另存為 Python 指令碼
 Save Layer File	儲存圖層檔案
 Save Layout File	儲存圖面配置檔案
@@ -3274,6 +3722,7 @@ Save changes before testing this connection.	測試此連線前請先儲存變�
 Save changes to {name}?	儲存對 {name} 的變更？
 Save project	儲存專案
 Save the active map (with its data) as a map file.	將作用中的地圖（及其資料）儲存為地圖檔案。
+Save the connection before generating a token.	產生權杖前請先儲存連線。
 Save the connection first: a login belongs to a saved connection.	請先儲存連線：登入資訊屬於已儲存的連線。
 Save the data in view, with the map's MBTiles and PMTiles basemaps, as a field package to open on a phone.	將檢視中的資料連同地圖的 MBTiles 和 PMTiles 底圖儲存為外業資料包，以便在手機上開啟。
 Save the last task as a task file.	將上一個任務儲存為任務檔案。
@@ -3323,6 +3772,7 @@ Saved {name}.	已儲存 {name}。
 Saved {path}	已儲存 {path}
 Saves the layer's edits to its table in one transaction. When a row you changed or deleted was changed or deleted in the database since it was loaded, or a new row's key is taken, nothing is saved and the rows are listed.	在單一交易中將圖層的編輯儲存到其資料表。若您變更或刪除的列在載入後已在資料庫中被變更或刪除，或新列的鍵已被佔用，則不儲存任何內容並列出這些列。
 Saves the layer's edits to its table in the GeoPackage file in one transaction. When a row you changed or deleted was changed or deleted in the file since it was loaded, nothing is saved and the rows are listed. Saving the project keeps edits in the project only; exporting writes a new file.	在單一交易中將圖層的編輯儲存到 GeoPackage 檔案中的資料表。若您變更或刪除的列在載入後已在檔案中被變更或刪除，則不儲存任何內容並列出這些列。儲存專案僅將編輯保留在專案中；匯出則寫入新檔案。
+SAVI (vegetation over soil)	SAVI（土壤調整植生）
 Saving to a file of your choice isn't available here on Android yet.	此處在 Android 上尚不支援儲存到您選擇的檔案。
 Saving to a file of your choice isn't available here on iOS yet.	此處在 iOS 上尚不支援儲存到您選擇的檔案。
 Scale	比例尺
@@ -3333,7 +3783,9 @@ Scale ×2	縮放 ×2
 Scale ×½	縮放 ×½
 Scale\nBar	比例\n尺
 Scaled by sum	依總和縮放
+Scaling	縮放方式
 Scene	場景
+schema	結構描述
 Score threshold	得分閾值
 Score two rasters 1–10 and weight them	對兩個網格按 1–10 評分並加權
 Script	指令碼
@@ -3354,9 +3806,11 @@ Search Radius	搜尋半徑
 Search Satellite Embeddings	搜尋衛星嵌入向量
 Search area	搜尋區域
 Search area: {points} point, {lines} line and {polygons} polygon part(s)	搜尋區域：{points} 個點、{lines} 個線和 {polygons} 個多邊形部分
+Search by name or code	依名稱或代碼搜尋
 Search candidates not shown: {n} (limit {limit}).	未顯示的搜尋候選項：{n} 個（上限 {limit}）。
 Search commands	搜尋命令
 Search commands — e.g. buffer, basemap, labels	搜尋命令，例如：環域、底圖、標註
+Search countries	搜尋國家
 Search datasets, e.g. GEDI biomass	搜尋資料集，例如 GEDI biomass
 Search every command and its parameters	搜尋所有命令及其參數
 Search fields	搜尋欄位
@@ -3392,9 +3846,13 @@ Seconds	秒
 Secret access key	私密存取金鑰
 Sections	區段
 See and set the camera's position and scale.	檢視並設定相機的位置和比例。
+See the diagnostics a bug report needs, then copy them or open a bug report on GitHub	檢視錯誤報告所需的診斷資訊，然後複製，或在 GitHub 上開啟錯誤報告
+See the diagnostics a bug report needs, then copy them or open a bug report on GitHub.	檢視錯誤報告所需的診斷資訊，然後複製，或在 GitHub 上開啟錯誤報告。
 See the map as people with colour vision deficiencies do.	以色覺缺陷人士的視角檢視地圖。
 See the tools you've run.	檢視已執行的工具。
 See whether a newer HuaGIS has been released.	檢查是否發布了更新的 HuaGIS。
+seed	亂數種子
+SELECT	SELECT
 Select	選取
 Select (click)	選取（點選）
 Select (rectangle)	選取（矩形）
@@ -3423,6 +3881,10 @@ Select a layer linked to a local file or folder, or an editable GeoPackage layer
 Select a navigation method after tracing a point.	追蹤一個點後，選取導覽方法。
 Select a raster or tile layer in the Layers pane first	請先在圖層窗格中選取一個網格圖層或圖磚圖層
 Select an element to format it.	選取一個元素以設定其格式。
+Select an image with an available filename, or uncheck Use image filename.	請選擇具有可用檔名的影像，或取消勾選「使用影像檔名」。
+Select By\nAttributes	依屬性\n選取
+Select By\nLocation	依位置\n選取
+Select By Attributes	依屬性選取
 Select by Lasso	依套索選取
 Select by Polygon	依多邊形選取
 Select by Radius	依半徑選取
@@ -3430,9 +3892,16 @@ Select every feature.	選取所有圖徵。
 Select features by their spatial relationship.	依空間關係選取圖徵。
 Select features that intersect another layer.	選取與另一圖層相交的圖徵。
 Select features with a SQL expression.	使用 SQL 運算式選取圖徵。
+Select Layer	選取圖層
+Select Layer By Attribute	依屬性選取圖層
+Select Layer By Location	依位置選取圖層
+Select None	全不選
+Select one polygon to convert.	請選擇一個要轉換的多邊形。
 Select one text on the map, or a layout element, to format it.	選取地圖上的一段文字或一個圖面配置元素以設定其格式。
 Select options	選取選項
 Select rows with a SQL expression.	使用 SQL 運算式選取列。
+Select Subset From Current Selection	從目前選取中選取子集
+Select the feature in the map and zoom to it.	在地圖中選取該圖徵並縮放至它。
 Select the rows related to the selection.	選取與所選內容相關的列。
 Selectable	可選取
 Selectable Layers	可選取圖層
@@ -3465,7 +3934,12 @@ Sepia	棕褐色調
 Sequential	連續
 Serif	襯線
 Server	伺服器
+Server or server\\instance	伺服器或伺服器\\執行個體
+Server reachable, but no tile at {z}/0/0. Check the address and the layer's zoom range.	伺服器可連線，但 {z}/0/0 沒有圖磚。請檢查網址和圖層的縮放範圍。
 Service	服務
+service	服務
+Service Area	服務區
+Service discovery was cancelled	服務發現已取消
 Service Group	服務群組
 Service Import Requests	服務匯入請求
 Service Layers	服務圖層
@@ -3490,6 +3964,8 @@ Set the pixels inside a polygon.	設定多邊形內的像素。
 Settings	設定
 Settings › Customize	設定 › 自訂
 Settings › Customize › Keyboard Shortcuts	設定 › 自訂 › 鍵盤快速鍵
+Settings › Datum Grids	設定 › 基準網格
+Settings › Map Tiles	設定 › 地圖圖磚
 Settings › Theme	設定 › 主題
 Several places	多個地點
 Several saved connections match this address. Choose a connection explicitly.	有多個已儲存的連線與此網址符合。請明確選擇一個連線。
@@ -3498,7 +3974,9 @@ Shade to the point deepest inside	著色至內部最深的點
 Shade walls by the way they face the light.	根據牆面朝向光源的方向進行著色。
 Shaded	陰影
 Shaded Relief	暈渲地貌
+Shadow softness	陰影柔和度
 Shape	形狀
+Shape conversion isn't recorded: its preview belongs to this session. Convert the polygon explicitly after reopening the project.	形狀轉換不會被記錄：其預覽僅屬於本次工作階段。重新開啟專案後，請明確轉換多邊形。
 Shapeburst	形狀漸層
 Shapefile	Shapefile
 Shapefile Index Cache	Shapefile 索引快取
@@ -3518,6 +3996,9 @@ Shared Items	已分享項目
 Shared Vertices	共用頂點
 Shared vertices must be on or off	共用頂點必須為開或關
 Shares made, with Manage tools to update them.	已建立的分享項目，可使用管理工具進行更新。
+sharp left	向左急轉
+sharp right	向右急轉
+Sharp Tiles on HiDPI Displays	在 HiDPI 顯示器上使用清晰圖磚
 Shift+	Shift+
 Shift+Enter starts a new line.	按 Shift+Enter 換行。
 Shift+drag	Shift+拖曳
@@ -3531,6 +4012,7 @@ Shortcut file exceeds the size limit.	快速鍵檔案超出大小限制。
 Shortcut keys are required.	需要快速鍵按鍵。
 Shortcuts	快速鍵
 Shortest route over a line network	線網路上的最短路徑
+Shortwave infrared	短波紅外線
 Show	顯示
 Show All Columns	顯示所有欄
 Show Group	顯示群組
@@ -3543,6 +4025,8 @@ Show all values	顯示所有值
 Show details when hovering items in the Browser view.	在瀏覽器檢視中暫留項目時顯示詳細資訊。
 Show different features at different scales.	在不同比例尺下顯示不同圖徵。
 Show grid	顯示網格
+Show Group	顯示群組
+Show it outside the range	在範圍外顯示
 Show labels	顯示標註
 Show layers through time: only the features whose date falls in the slider's window, and dated imagery for its date.	依時間顯示圖層：僅顯示日期落在滑桿時間視窗內的圖徵，以及該日期的帶日期影像。
 Show legend	顯示圖例
@@ -3551,13 +4035,12 @@ Show legend in Layers	在圖層中顯示圖例
 Show no data	顯示無資料
 Show or hide	顯示或隱藏
 Show or hide the AI Assistant.	顯示或隱藏 AI 助理。
+Show or hide the Annotate pane.	顯示或隱藏註記窗格。
 Show or hide the Bookmarks pane: every map's bookmarks.	顯示或隱藏書籤窗格：所有地圖的書籤。
 Show or hide the Browser pane.	顯示或隱藏瀏覽器窗格。
 Show or hide the Data Sources pane.	顯示或隱藏資料來源窗格。
 Show or hide the Data Sources pane: favourites, recent data, saved services, databases and STAC APIs, and a library of public sources.	顯示或隱藏資料來源窗格：我的最愛、最近使用的資料、已儲存的服務、資料庫和 STAC API，以及公開資料來源資源庫。
-Show or hide the Layers pane.	顯示或隱藏圖層窗格。
-Show or hide the Tools pane.	顯示或隱藏工具窗格。
-Show or hide the graticule over the basemap: latitudes and longitudes, a measured grid or the UTM zones.	在底圖上顯示或隱藏地理網格：經緯線、量測網格或 UTM 分帶。
+Show or hide the graticule over the basemap, or over the layers when drawn on top: latitudes and longitudes, a measured grid, the UTM zones or the MGRS grid.	在底圖上，或繪製於最上層時在圖層上，顯示或隱藏地理網格：經緯線、量測網格、UTM 分帶或 MGRS 網格。
 Show or hide the group's layers	顯示或隱藏群組中的圖層
 Show or hide the layer.	顯示或隱藏圖層。
 Show rulers. Drag from a ruler to add a guide; drag a guide back onto it to remove it.	顯示尺規。從尺規拖出可新增參考線；將參考線拖回尺規可將其移除。
@@ -3568,7 +4051,7 @@ Show the bands picked of every year on the time slider, read in place as the map
 Show the bands picked, read in place as the map needs them	顯示選定的波段，依地圖需要就地讀取
 Show the description	顯示描述
 Show the labels that don't fit, in red.	以紅色顯示無法放置的標註。
-Show the layer only inside another layer's polygons.	僅在另一圖層的多邊形內顯示該圖層。
+Show the layer only inside another layer's polygons, or where a raster's values are in a range.	僅在另一個圖層的多邊形內，或網格值落在某個範圍的位置顯示該圖層。
 Show the layer only left of a divider, to compare it with what's beneath.	僅在分隔線左側顯示該圖層，以便與下方內容比較。
 Show the map as a 3D globe, or as a flat map again.	將地圖顯示為三維地球儀，或還原為平面地圖。
 Show the next map series page.	顯示下一個地圖系列頁面。
@@ -3577,6 +4060,7 @@ Show the previous map series page.	顯示上一個地圖系列頁面。
 Show the selected layer's settings in one place.	在一處顯示所選圖層的設定。
 Show the whole model	顯示整個模型
 Show these bands and stretch on the AlphaEarth layers on the map	在地圖上的 AlphaEarth 圖層上顯示這些波段和拉伸
+Show these tools in English again	再次以英文顯示這些工具
 Show vertices	顯示頂點
 Show where this step's command is, to do it yourself	顯示此步驟的命令所在位置，以便自行操作
 Show {n} Steps	顯示 {n} 個步驟
@@ -3595,21 +4079,26 @@ Showing {n} of {total} on {portal}	顯示 {portal} 上 {total} 個中的 {n} 個
 Side by Side	並排
 Side labels	側邊標註
 Sign In to ArcGIS	登入 ArcGIS
-Sign Out of ArcGIS	登出 ArcGIS
-Sign in	登入
 Sign in to ArcGIS	登入 ArcGIS
 Sign in to choose a model.	登入後即可選擇模型。
+Sign In to Copernicus Data Space	登入 Copernicus Data Space
 Sign in with your ChatGPT account.	請使用您的 ChatGPT 帳戶登入。
 Sign out	登出
+Sign Out of ArcGIS	登出 ArcGIS
+Sign Out of Copernicus Data Space	登出 Copernicus Data Space
 Sign-in	登入
 Sign-in cancelled.	登入已取消。
 Sign-in timed out. Start again and allow the browser to reach this computer's loopback address.	登入逾時。請重新開始，並允許瀏覽器存取此電腦的回送位址。
+signed in	已登入
+Signed in as {name}.	已登入為 {name}。
 Signed in to {portal}	已登入 {portal}
 Signed in to {portal} as {user}	已以 {user} 身份登入 {portal}
 Signed out on this computer, but OpenAI didn't confirm it. You can disconnect HuaGIS in ChatGPT's settings.	已在此電腦上登出，但 OpenAI 未確認。您可以在 ChatGPT 設定中中斷與 HuaGIS 的連線。
 Signed out on this computer, but the system keychain couldn't be read, so OpenAI wasn't asked to end the session. You can disconnect HuaGIS in ChatGPT's settings.	已在此電腦上登出，但無法讀取系統鑰匙圈，因此未請求 OpenAI 結束工作階段。您可以在 ChatGPT 設定中中斷與 HuaGIS 的連線。
 Significance level	顯著水準
 Signing in with ChatGPT works in the desktop app.	使用 ChatGPT 登入僅適用於桌面應用程式。
+Signing in with the account remembered on this computer…	正在以此電腦上記住的帳戶登入…
+Signing in…	正在登入…
 Signing the asset (Planetary Computer)…	正在簽署資產（Planetary Computer）…
 Signs this account out and forgets it on this computer, with its saved sign-in.	登出此帳戶，並在此電腦上清除它及其儲存的登入資訊。
 Sill	基台
@@ -3621,19 +4110,26 @@ Single Symbol	單一符號
 Single image	單張影像
 Single line	單線
 Size	大小
+Size by	大小依據
+Size by Field	依欄位設定大小
+Size each point by a number field, keeping its class's colours	依數值欄位設定每個點的大小，並保留其類別的顏色
 Size, bands, statistics and coordinate system, on the Source tab of the raster's properties.	大小、波段、統計和坐標系統，位於網格屬性的「來源」索引標籤上。
+Sizes	大小
 Skill (SKILL.md or .zip)	技能（SKILL.md 或 .zip）
 Skills	技能
 Skills for the AI Assistant: {names}	AI 助理的技能：{names}
 Sky visibility	天空可見度
 Slideshow, PDF or PNG	投影片、PDF 或 PNG
-Slope (degrees), aspect, hillshade, NDVI, band math, thresholds.	坡度（度）、坡向、暈渲、NDVI、波段運算、閾值。
-Slope (degrees), hillshade, NDVI and more.	坡度（度）、暈渲、NDVI 等。
-Slope is in degrees (0–90), not percent.	坡度以度（0–90）為單位，而非百分比。
+slight left	稍向左轉
+slight right	稍向右轉
+Slope (degrees or percent), aspect, hillshade, NDVI, band math, thresholds.	坡度（度或百分比）、坡向、暈渲、NDVI、波段運算、閾值。
+Slope (degrees or percent), hillshade, NDVI and more.	坡度（度或百分比）、暈渲、NDVI 等。
 Slope per	斜率單位
+Slope units	坡度單位
 Small scales	小比例尺
+Smallest first	由小到大
 Snap	捕捉
-Snap Point	捕捉點
+Snap Distance (m)	捕捉距離（公尺）
 Snap elements to guides, the page and each other as you move or resize them. Hold Alt to place one freely.	移動或調整元素大小時，將其捕捉到參考線、頁面和其他元素。按住 Alt 可自由放置。
 Snap new vertices to nearby vertices, edges and line ends.	將新頂點捕捉到附近的頂點、邊和線端點。
 Snapping	捕捉
@@ -3642,6 +4138,7 @@ Socrata	Socrata
 Solid	實線
 Some images aren't shown: the notebook's images use all the memory set aside for them.	部分影像未顯示：筆記本的影像已用完為其預留的記憶體。
 Some of the project's S3 sources wait for you to choose the saved connection that reads them	專案中的部分 S3 資料來源正在等待您選擇讀取它們的已儲存連線
+something assumed	有內容被假定
 Sort	排序
 Sort by	排序方式
 Sort: {field}	排序：{field}
@@ -3657,6 +4154,7 @@ Source-layer Name	來源圖層名稱
 South	南
 South Korea	韓國
 South Polar Stereographic	南極球面投影
+Space or middle-drag pans; releasing Space returns to the active drawing tool. Undo/Redo use the existing commands.	Space 鍵或中鍵拖曳可平移；放開 Space 會返回目前的繪製工具。復原/重做使用既有命令。
 Spacing	間距
 Spacing across	水平間距
 Spacing down	垂直間距
@@ -3668,6 +4166,7 @@ Spectral indices	光譜指數
 Spectral profile	光譜剖面
 Speed	速度
 Speed Display	顯示速度
+Spike Height	尖峰高度
 Split	分割
 Split (click the line)	分割（點選線）
 Split Features	分割圖徵
@@ -3678,10 +4177,12 @@ Splits input features by overlay polygons, keeping every part: those inside get 
 Splits input features where they overlap overlay polygons, keeping both layers' attributes.	在與套疊多邊形重疊處分割輸入圖徵，保留兩個圖層的屬性。
 Spread	延伸
 Square	正方形
+Square to a line	垂直於線
 Squares	正方形
 Stack another fill on top	在上方疊加另一個填滿
 Stack another marker on top	在上方疊加另一個標記
 Stack another stroke on top	在上方疊加另一條筆畫
+Stack by	堆疊依據
 Stack on the current basemaps	疊加在目前底圖之上
 Standalone Tables	獨立表
 Standard Deviation	標準差
@@ -3710,6 +4211,8 @@ Step	步長
 Step Time	步長時間
 Step back	後退一步
 Step forward	前進一步
+Step Height	階差高度
+Step Ratio	階差比率
 Step through a task.	逐步執行任務。
 Step through the days with the time slider (View › Time), which starts with the layer's days	使用時間滑桿（檢視 › 時間）逐日瀏覽，從圖層的日期開始
 Step through the layer's times with the time slider (View › Time), which starts with them	使用時間滑桿（檢視 › 時間）逐步瀏覽圖層的時間，從這些時間開始
@@ -3717,6 +4220,9 @@ Step {n} done	第 {n} 步已完成
 Stepped line	階梯線
 Steps needing access	需要存取權限的步驟
 Stop	停止
+Stop at the state reached so far	停在目前已達到的狀態
+Stop drawing labels, for faster navigation.	停止繪製標註，以加快導覽。
+Stop filling the cache.	停止填滿快取。
 Stop MCP relay	停止 MCP 中繼
 Stop Recording	停止錄製
 Stop drawing labels, for faster navigation.	停止繪製標註，以加快導覽。
@@ -3736,6 +4242,7 @@ Stroke {n}	筆畫 {n}
 Strokes	筆畫
 Strokes for	筆畫適用於
 Style	樣式
+style	樣式
 Style Items	樣式項目
 Style this layer as a QGIS layer style file (.qml) does	依 QGIS 圖層樣式檔案（.qml）設定此圖層的樣式
 Style › Drawing	樣式 › 繪製
@@ -3745,7 +4252,9 @@ Subreport	子報表
 Subreport: {name}	子報表：{name}
 Subtypes	子類型
 Subtypes, one per line: code=name	子類型，每行一個：代碼=名稱
+Suggested filename: {name}	建議檔名：{name}
 Suitability Modeler	適宜性建模器
+Sum	總和
 Sum Fields	加總欄位
 Summarise	彙總
 Summarise Zarr Over Time	依時間彙總 Zarr
@@ -3779,22 +4288,30 @@ Symbology Pane	符號系統窗格
 Symbology Pane…	符號系統窗格…
 Symmetrical Difference	差聯集
 Sync	同步
-THIRD-PARTY-LICENSES.txt	THIRD-PARTY-LICENSES.txt
-TRUE	TRUE
+System	網格系統
 Tab	定位字元
 Tab, Enter, Space and arrow key bindings can override keyboard navigation.	Tab、Enter、Space 和方向鍵的繫結可能會覆蓋鍵盤導覽。
 Table	表
+table	資料表
 Table Frame	表格框
+Table name	資料表名稱
 Table or layer	表或圖層
 Tables	表
+Tabulate Area	面積交叉列表
 Tabulate Intersection	交集製表
+Tabulates each raster class by polygon zone, as area or cell count in a standalone table.	依多邊形分區將每個網格類別列表，以面積或網格單元數記錄在獨立資料表中。
 Tags	標籤
 Taiwan	臺灣
 Take the data in view offline, to edit and sync back later.	將檢視中的資料設為離線，以便編輯並於稍後同步回傳。
 Take this bound out	移除此分界值
+Take this picture off the message	從訊息中移除此圖片
 Take this point off	取消此點
+Takes back this command's changes	收回此命令所做的變更
+Takes back this command's changes and the {n} after it	收回此命令及其後 {n} 個命令所做的變更
+Target details ({operation}): {targets}	目標詳細資訊（{operation}）：{targets}
 Target Features	目標圖徵
 Target Key Field	目標鍵欄位
+Target layer	目標圖層
 Target Records	目標記錄
 Target Table / Layer	目標表/圖層
 Target details ({operation}): {targets}	目標詳細資訊（{operation}）：{targets}
@@ -3812,13 +4329,19 @@ Tennessee GIS	Tennessee GIS
 Tennessee GIS…	Tennessee GIS…
 Tennessee's public GIS data (Tennessee GeoData, geodata.tn.gov): property boundaries, transportation, health, hydrology and more.	田納西州的公開 GIS 資料（Tennessee GeoData，geodata.tn.gov）：地籍邊界、交通、醫療衛生、水文等。
 Terrain	地形
+Terrain type	地形類型
 Test	測試
 Test Connection	測試連線
 Testing…	正在測試…
 Text	文字
+Text size	文字大小
 Text Symbol	文字符號
+Text typed for a graphic on another map or project was not saved.	為另一地圖或專案中的圖形輸入的文字未儲存。
+Text typed for a graphic that is no longer there was not saved.	為已不存在的圖形輸入的文字未儲存。
 Text, e.g. "name" || ' (' || round("pop" / 1e6, 1) || ' M)', in place of the field; size in points, color as '#RRGGBB', angle in degrees clockwise. Empty: the field's or the class's own.	文字，例如 "name" || ' (' || round("pop" / 1e6, 1) || ' M)'，用於替代欄位；大小以點（pt）為單位，顏色為 '#RRGGBB'，角度以順時針度數表示。留空：使用欄位或類別自身的設定。
+Texture Shading	紋理暈渲
 Th	四
+That approval was no longer waiting, so nothing was run or declined.	該核准已不在等待中，因此未執行也未拒絕任何內容。
 That connection would create a loop.	該連接會形成迴圈。
 The API changed while the search area was being made: press Find Items to search it	產生搜尋區域時 API 已變更：請按「尋找項目」進行搜尋
 The API did not sort them by {sort}: they are in its own order	API 未依 {sort} 排序：結果為其本身的順序
@@ -3829,46 +4352,90 @@ The National Map…	The National Map…
 The Shapefile's files download as one zip.	Shapefile 的各個檔案將打包為一個 zip 下載。
 The active project or map changed; reopen Define Projection for the intended layer.	目前專案或地圖已變更；請為目標圖層重新開啟「定義投影」。
 The active project or map changed; reopen the GeoPackage dialog for the intended layer.	目前專案或地圖已變更；請為目標圖層重新開啟 GeoPackage 對話方塊。
+The active project or map changed; reopen the PostGIS dialog for the intended layer.	作用中的專案或地圖已變更；請為目標圖層重新開啟 PostGIS 對話方塊。
 The address fields are empty in every row.	所有列的地址欄位均為空。
+The address's other options, as written, such as encrypt=strict or ca=…: they stay in the address.	位址的其他選項，依原樣書寫，如 encrypt=strict 或 ca=…：它們保留在位址中。
+The AI Assistant is off. Pictures not attached: {n}.	AI 助理已關閉。未附加的圖片：{n}。
+The AI Assistant's conversation is kept until HuaGIS closes: turn the extension on again to see it.	AI 助理的對話會保留到 HuaGIS 關閉：重新開啟此擴充功能即可看到。
+The AI Assistant's running request was stopped; what it had already done stays.	AI 助理正在執行的請求已停止；已完成的部分會保留。
 The angles run counterclockwise, as in mathematics	角度依逆時針方向增加，與數學中相同
 The answer isn't UTF-8 text	回應不是 UTF-8 文字
+the answer isn't UTF-8 text	回應不是 UTF-8 文字
+The API changed while the search area was being made: press Find Items to search it	產生搜尋區域時 API 已變更：請按「尋找項目」進行搜尋
+The API did not sort them by {sort}: they are in its own order	API 未依 {sort} 排序：結果為其本身的順序
+The ArcGIS token has expired. Log in to this connection again.	ArcGIS 權杖已過期。請重新登入此連線。
+The ArcGIS token must be at most 4096 ASCII letters, digits or - _ . ~ + / = characters.	ArcGIS 權杖最多只能有 4096 個 ASCII 字母、數字或 - _ . ~ + / = 字元。
 The assistant follows a skill's instructions when it uses it. Whatever they say, its commands that need your approval still ask.	助理使用某個技能時會遵循其說明。無論說明寫了什麼，需要您批准的命令仍會詢問。
 The assistant is busy; stop it or wait for it to finish.	助理正忙；請停止它或等待其完成。
 The assistant wants to run this, and {why}:	助理想要執行以下操作，由於{why}，需要您確認：
 The background worker could not start ({error}). Retry the command.	背景工作執行緒無法啟動（{error}）。請重試該命令。
 The basemap now shows the {view} worldview; the project's Countries layer keeps its borders	底圖現在顯示{view}世界觀；專案的「國家」圖層保持其國界
+The basemap's grid color	底圖的網格顏色
+The Basemaps plugin's tab of public basemaps.	底圖外掛中列出公開底圖的索引標籤。
 The browser didn't give HuaGIS the clipboard ({why}): paste with {keys}.	瀏覽器未向 HuaGIS 提供剪貼簿（{why}）：請使用 {keys} 貼上。
+the browser kept neither a copy of it nor where to download it	瀏覽器既未儲存其副本，也未儲存其下載網址
+the browser runs everything on one thread	瀏覽器在單一執行緒上執行所有內容
+The certificate choice and the options were for the previous server, and were cleared. {next}	憑證選擇和選項是針對先前的伺服器，已被清除。{next}
+The ChatGPT sign-in under way was cancelled.	進行中的 ChatGPT 登入已取消。
 The class these label groups and the Labeling pane edit.	這些標註群組和標註窗格所編輯的類別。
 The clipboard came after you moved on, so nothing was pasted: paste with {keys}.	剪貼簿在您移到其他位置後才到達，因此未貼上任何內容：請使用 {keys} 貼上。
 The collection's own licence wasn't read: {why}	集合自身的授權條款未能讀取：{why}
+The connection changed while its token was being generated. Generate it again.	產生權杖期間連線已變更。請重新產生。
 The connection failed; trying again in {seconds} s.	連線失敗；將在 {seconds} 秒後重試。
+the connection has no id	連線沒有 ID
 The connection's address has no http:// or https:// origin a login can go to.	此連線的位址沒有可供登入的 http:// 或 https:// 來源。
 The constant base: used where no field is chosen, or the field holds no number.	常數底部：在未選擇欄位或欄位中沒有數字時使用。
-The coordinate format must be decimal, dms, utm or mgrs	坐標格式必須是 decimal、dms、utm 或 mgrs
+The Copernicus Data Space Ecosystem publishes the Copernicus Land Monitoring Service's global products (NDVI, LAI, Burnt Area, Water Bodies, Land Cover…) and the Sentinel-1 and Sentinel-2 mosaics as COGs. Its STAC catalog is open, but reading its files needs a sign-in with a free account.	Copernicus Data Space Ecosystem 以 COG 發布 Copernicus 土地監測服務的全球產品（NDVI、LAI、燃燒面積、水體、土地覆蓋…）以及 Sentinel-1 和 Sentinel-2 鑲嵌影像。其 STAC 目錄是公開的，但讀取其檔案需要以免費帳戶登入。
 The country list couldn't be read ({e}): type a country's code	無法讀取國家清單（{e}）：請輸入國家代碼
 The current elevation stays in effect while you edit inputs. Click Apply elevation to apply the value and units.	編輯輸入時目前高程保持有效。點選「套用高程」以套用該值和單位。
+The cursor's line and column, and how many characters are selected	游標所在的行和欄，以及選取了多少個字元
+The database's table names for completion couldn't be read: {reason}	無法讀取用於自動完成的資料庫資料表名稱：{reason}
 The dataset has nothing HuaGIS can add	該資料集中沒有 HuaGIS 可新增的內容
+the deletion	刪除操作
 The desktop app adds data cubes	桌面應用程式可新增資料立方體
+The distance between lines, as a multiple of the usual	行與行之間的距離，以一般行距的倍數表示
 The distance between two marks along the line	沿線兩個標記之間的距離
 The distance to widen by is a number, 0 or more	擴展距離是一個數字，大於或等於 0
+The downloaded translations name none of these tools: they may be for another GeoLibre version.	下載的翻譯未包含這些工具的名稱：可能是其他 GeoLibre 版本的翻譯。
+the Earthdata Login token	Earthdata Login 權杖
+The easting and northing in the system chosen; or a UTM or MGRS reference, or an easting and northing with their system, in place of both.	所選坐標系統中的東距和北距；或者以 UTM 或 MGRS 參考，或附坐標系統的東距和北距，代替兩者。
 The environment (AWS_ACCESS_KEY_ID…)	環境變數（AWS_ACCESS_KEY_ID…）
+The feature was deleted from the map.	該圖徵已從地圖中刪除。
 The features where the map is	地圖所在範圍內的圖徵
+The Find field takes {max} characters: {n} left out	「尋找」欄位最多 {max} 個字元：已省略 {n} 個
 The first 1,000 entries; narrow it down a folder at a time.	前 1,000 個項目；請逐層進入資料夾縮小範圍。
 The first {n} are listed.	已列出前 {n} 個。
 The first {n} are shown: search to narrow them.	僅顯示前 {n} 個：請搜尋以縮小範圍。
 The first {n} of them are listed; the filter searches all of them.	列出了其中的前 {n} 個；篩選會搜尋全部。
 The first {n} rows	前 {n} 列
 The flowtrace didn't answer: the whole flowline nearest the point is shown.	流向追蹤未回應：顯示距該點最近的整條流線。
+The form can't show this address ({why}): keep using the address.	表單無法顯示此位址（{why}）：請繼續使用位址。
+The form can't show this address's database name: keep using the address.	表單無法顯示此位址的資料庫名稱：請繼續使用位址。
+the geodatabase catalog couldn't be read: {why}	無法讀取地理資料庫目錄：{why}
+The grid already has the basemap's color	網格已使用底圖的顏色
+the grid digits must be an even count of 0 to 10, half for the easting and half for the northing	網格數字必須是 0 到 10 的偶數位，一半為東坐標，一半為北坐標
+The grid's color and opacity	網格的顏色和不透明度
+the hash stopped	雜湊計算已停止
+The history jump stopped because the project changed.	由於專案已變更，歷程跳轉已停止。
+The image changed or was removed. Select it again or reload its grid.	影像已變更或已移除。請重新選擇或重新載入其網格。
+The image changed. Reload its grid before drawing.	影像已變更。繪製前請重新載入其網格。
+The image context changed. Select the image again before drawing.	影像情境已變更。繪製前請重新選擇影像。
+the images' projected system, else degrees	影像的投影坐標系統，否則為度
 The installed GeoLibre runner lists no tools.	已安裝的 GeoLibre 執行器未列出任何工具。
 The installer is downloaded and checked. HuaGIS closes, installs the update and opens again.	已下載並驗證安裝程式。HuaGIS 將關閉、安裝更新並重新開啟。
 The interface colours, spacing and text sizes: a built-in theme or a file from the themes folder.	介面顏色、間距和文字大小：內建主題或 themes 資料夾中的檔案。
 The job covers the map view	作業覆蓋地圖檢視
+The kept tool translations can't be read: {error}	無法讀取保留的工具翻譯：{error}
 The key is added to each request to this address as this parameter. It is never saved in the connection or project.	金鑰會作為此參數加入發往此網址的每個要求中。它從不儲存在連線或專案中。
 The key is kept for this session only.	金鑰僅在本次工作階段中保留。
 The key is kept for this session only; it has not been remembered.	金鑰僅在本次工作階段中保留，未被記住。
 The key is saved in the system keychain.	金鑰已儲存在系統鑰匙圈中。
 The keys saved on this computer were forgotten; a login in this session keeps working.	已清除此電腦上儲存的金鑰；本次工作階段中的登入仍然有效。
 The kilometres' last two digits, as topographic maps print them: 43 for 543000.	公里數的後兩位，如地形圖所印：543000 顯示為 43。
+The label goes where it fits best inside the polygon; if that is taken, where it goes without this.	標註放在多邊形內最合適的位置；如果該處已被占用，則放在沒有此設定時的位置。
+The label starts at the point and runs square to the nearest line of the layer chosen below.	標註從點開始，垂直延伸至下方所選圖層中最近的線。
+the latitude band must be a letter from C to X (not I or O)	緯度帶必須是 C 到 X 之間的字母（不含 I 和 O）
+the layer Export Features was opened on is gone	開啟「匯出圖徵」時所在的圖層已不存在
 The layer shows the step the time slider is at, and turns the slider on over the variable's dates.	圖層顯示時間滑桿目前所在的時間步驟，並在變數的日期範圍內開啟滑桿。
 The layer's file couldn't be read: {error}	無法讀取圖層的檔案：{error}
 The layer's fills	圖層的填滿
@@ -3879,14 +4446,26 @@ The log cut it short or took its secrets out: it would run only in part	記錄�
 The login is available for this session but was not remembered on this computer.	登入資訊可在本次工作階段中使用，但未在此電腦上記住。
 The longest a callout's line may be.	引線的最大長度。
 The map at the left; the title, locator, legend, sources and reference in a panel at the right.	地圖在左側；標題、定位器、圖例、來源和參考資訊在右側面板中。
+The map from side to side of the page; a kicker and title over it, the footer under a thin rule.	地圖橫跨整個頁面；上方是引題和標題，下方隔一條細線是頁尾。
+the map has no GeoPackage layer loaded for editing (Home › Add Data › Edit GeoPackage Table…)	地圖中沒有已載入以供編輯的 GeoPackage 圖層（常用 › 新增資料 › 編輯 GeoPackage 表…）
+the map has no layers	地圖中沒有圖層
+The map has no line or polygon layer to be square to.	地圖中沒有可供垂直對齊的線或多邊形圖層。
+the map has no PostGIS layer loaded for editing (Home › Add Data › Database…, Load for editing)	地圖中沒有已載入以供編輯的 PostGIS 圖層（常用 › 新增資料 › 資料庫…，載入以供編輯）
 The map has no tile archive read from a file.	地圖中沒有從檔案讀取的圖磚封存檔。
 The map is drawn in this coordinate system; layers are projected on the fly.	地圖以此坐標系統繪製；圖層將即時投影。
 The map view as it is now	目前的地圖檢視
+The map's extent isn't known yet	地圖範圍尚未知
+The map's system ({system})	地圖的坐標系統（{system}）
 The map's UTM zone, else the frame's	地圖的 UTM 分帶，否則為圖框的
 The map's extent isn't known yet	地圖範圍尚未知
 The map's view takes {n} of Overture's {ty} files (up to {max}): zoom in, or add the theme as map tiles	地圖檢視涉及 Overture 的 {n} 個 {ty} 檔案（上限 {max}）：請放大，或將該主題新增為地圖圖磚
 The map's, else its UTM zone	地圖的坐標系統，否則為其 UTM 分帶
+The marker to change is no longer there	要變更的標記已不存在
+the MCP relay couldn't start	MCP 中繼無法啟動
+The MCP relay couldn't start; agents can still use the file bridge. Click to turn agents off	MCP 中繼無法啟動；代理程式仍可使用檔案橋接。點選以關閉代理程式
 The menu bar keeps that key: choose another.	選單列保留了該按鍵：請選擇其他按鍵。
+The message is in the message box, above what was being written: send it from there.	訊息在訊息方塊中，位於正在撰寫的內容上方：請從那裡傳送。
+The messages waiting for the assistant are at most {size} KiB together: this one isn't sent.	等待助理的訊息合計最多 {size} KiB：此訊息未傳送。
 The model answering; click to change it	正在回答的模型；點選可變更
 The model declined this request.	模型拒絕了此請求。
 The model declined this request: {why}	模型拒絕了此請求：{why}
@@ -3900,9 +4479,19 @@ The notes are cut here: the release page has all of them.	說明在此處截斷�
 The one waiting after it was left too	排在其後等待的那一個也已放棄
 The open project has unsaved changes: save them, then recover this copy.	開啟的專案有未儲存的變更：請先儲存，然後復原此副本。
 The order by {sort} could not be checked: it is the API's own order	無法檢查依 {sort} 的排序：結果為 API 本身的順序
+The original image grid result could not be displayed.	無法顯示原始影像網格的結果。
 The page in colour, the title in light text and the map in a light card.	頁面為彩色，標題為淺色文字，地圖位於淺色卡片中。
+the page is too large to copy to the clipboard: export it instead	頁面太大，無法複製到剪貼簿：請改為匯出
+the page is too large to draw	頁面太大，無法繪製
+The password is sent only to Copernicus Data Space's sign-in server and never kept in the project. The token it gives is sent only to its data servers.	密碼只會傳送到 Copernicus Data Space 的登入伺服器，絕不會保存在專案中。取得的權杖只會傳送到其資料伺服器。
+The password must be at most 4096 bytes, without control characters.	密碼最多 4096 個位元組，且不得包含控制字元。
 The password or key must fit a 4096-byte HTTP header, without control characters.	密碼或金鑰必須能放入 4096 位元組的 HTTP 請求標頭，且不含控制字元。
 The password was refused. Type a password to try again.	密碼被拒絕。請輸入密碼重試。
+The paste would make the script larger than 1 MB: nothing was pasted	貼上會使指令碼超過 1 MB：未貼上任何內容
+the phone keeps a recovery copy after edits	編輯後手機會保留復原副本
+the picture is too large to show	圖片太大，無法顯示
+the picture is too large to show, or isn't one	圖片太大無法顯示，或不是圖片
+the place lies outside the zone given	該位置位於給定分帶之外
 The places leave this device for the public Valhalla server at {server}, run by FOSSGIS. Don't continue if your project is bound by data privacy or data sovereignty rules.	這些地點將離開本裝置，傳送到由 FOSSGIS 營運的公開 Valhalla 伺服器 {server}。如果您的專案受資料隱私或資料主權規定約束，請勿繼續。
 The plugin blocklist couldn't be downloaded ({error}); the last one read, if any, stays in force.	無法下載外掛封鎖清單（{error}）；上次讀取的清單（如有）仍然有效。
 The plugin blocklist couldn't be read ({error}); the last one read, if any, stays in force.	無法讀取外掛封鎖清單（{error}）；上次讀取的清單（如有）仍然有效。
@@ -3910,9 +4499,15 @@ The plugin {id} wasn't loaded (open Plugins › Plugin Manager to see it): {reas
 The plugin {id} wasn't loaded. Open Plugins › Plugin Manager to see it.	外掛 {id} 未載入。請開啟「外掛 › 外掛管理員」檢視。
 The plugins installed in this browser can't be read, so this change isn't remembered: fix or remove "plugins_web" in the browser's saved preferences.	無法讀取此瀏覽器中安裝的外掛，因此不會記住此變更：請在瀏覽器儲存的偏好設定中修正或移除「plugins_web」。
 The plugins installed in this browser couldn't be read (they aren't a JSON list): none is loaded, and plugins installed or removed now aren't remembered.	無法讀取此瀏覽器中安裝的外掛（它們不是 JSON 清單）：未載入任何外掛，現在安裝或移除的外掛也不會被記住。
+The polygon layer doesn't draw at this scale. Zoom in or out until it draws, then draw.	多邊形圖層在此比例尺下不繪製。請放大或縮小至其繪製後再繪製。
 The portal's OAuth app	入口網站的 OAuth 應用程式
+the preview	預覽
+The preview replaces the boundary; curved grid edges remain straight-edge approximations after projection. Saved/exported results are ordinary polygons.	預覽會取代邊界；投影後，彎曲的網格邊緣仍以直線近似。儲存/匯出的結果是一般多邊形。
 The project changed while this was open: check the changes, then answer again.	此視窗開啟期間專案已變更：請檢查變更後再次答覆。
 The project downloads as this file, to the folder your browser saves downloads in.	專案將以此檔名下載到瀏覽器儲存下載內容的資料夾。
+the project has no standalone tables	專案中沒有獨立資料表
+The project keeps where the file is. Read in place, a view at a time: to edit it or define its projection, Load All Features first.	專案保存檔案的位置。就地讀取，每次一個畫面範圍：若要編輯或定義其投影，請先執行「載入所有圖徵」。
+The project or map changed. Choose an image again, or the grid without an image (Web Mercator grid metres, or the layer's own grid), before drawing.	專案或地圖已變更。繪製前請重新選擇一幅影像，或不使用影像的網格（Web Mercator 網格公尺，或圖層本身的網格）。
 The project's items in place of the map.	用專案的項目替代地圖顯示。
 The project's thumbnail, from an image.	專案的縮圖，來自影像。
 The project's thumbnail, from the map view.	專案的縮圖，來自地圖檢視。
@@ -3923,15 +4518,21 @@ The public server is free and shared by many: it answers light use, and may ask 
 The range is two numbers, low and high (0, 0.9)	範圍為兩個數字，下限和上限（0, 0.9）
 The raster's data couldn't be read.	無法讀取網格資料。
 The raster's data couldn't be read: {error}	無法讀取網格資料：{error}
+The recovery copy could not keep the opened package's path because it is not UTF-8.	復原副本無法保留已開啟套件的路徑，因為它不是 UTF-8。
+the recovery copy is incomplete	復原副本不完整
+the recovery copy is too large (maximum {mib} MiB on this computer)	復原副本過大（在此電腦上最大為 {mib} MiB）
+the recovery copy isn't text	復原副本不是文字
+the release isn't known	未知的發行版本
 The release's checksums don't list {name}.	發行版本的檢查碼清單中沒有 {name}。
+The Replace field takes {max} characters: {n} left out	「取代」欄位最多 {max} 個字元：已省略 {n} 個
 The reply reached its length limit.	回覆已達到長度上限。
 The reply stopped before completion; no actions were run.	回覆在完成前中斷；未執行任何操作。
 The reply stopped early ({reason}).	回覆提前停止（{reason}）。
 The request failed.	請求失敗。
 The result wired into this output is added to the map under this name.	連接到此輸出的結果將以此名稱新增到地圖。
-The saved S3 connection no longer matches this source.	已儲存的 S3 連線與此資料來源不再符合。
+The room this class's labels keep free of other labels.	此類別的標註與其他標註之間保留的空白。
+The sample tile changes the connection's origin. Use a concrete hostname to test with a saved login.	範例圖磚會變更連線的來源網域。若要使用已儲存的登入進行測試，請使用具體的主機名稱。
 The saved arrangements of publication layouts can't be read: they are left as they are, and arrangements saved now last only until the app closes.	無法讀取已儲存的出版圖面配置排列：它們保持原樣，現在儲存的排列只保留到應用程式關閉為止。
-The saved coordinate format isn't known to this version, so decimal degrees are shown.	此版本無法辨識已儲存的坐標格式，因此顯示十進制度數。
 The saved favourite arrangement of publication layouts can't be used ({why}), so "classic" is used.	無法使用已儲存的出版圖面配置收藏排列方式（{why}），因此改用「classic」。
 The saved login could not be forgotten. The connection was not changed.	無法清除已儲存的登入資訊。連線未變更。
 The saved login could not be used. Enter it again.	無法使用已儲存的登入資訊。請重新輸入。
@@ -3947,10 +4548,18 @@ The script, for the Script pane	指令碼，用於指令碼窗格
 The search area has no point, line or polygon to search with	搜尋區域中沒有可用於搜尋的點、線或多邊形
 The search area is still loading: search when it has finished	搜尋區域仍在載入：請在載入完成後搜尋
 The selected GeoPackage layer is no longer available; choose a layer	所選 GeoPackage 圖層已不可用；請選擇圖層
+The selected layer is read in place. Points will go into a new layer instead.	所選圖層為就地讀取。點將改為新增到新圖層中。
+The selected PostGIS layer is no longer available; choose a layer	所選 PostGIS 圖層已無法使用；請選擇一個圖層
+The server answered, but the response is not a usable tile.	伺服器已回應，但回應不是可用的圖磚。
+The server didn't answer the token request in time.	伺服器未及時回應權杖請求。
+The server didn't give a token. Check the user name, password and token endpoint.	伺服器未提供權杖。請檢查使用者名稱、密碼和權杖端點。
 The server had a problem answering.	伺服器回應時出現問題。
 The server is limiting requests.	伺服器正在限制請求。
 The server refused the request.	伺服器拒絕了請求。
 The server took too long to answer.	伺服器回應逾時。
+The server's answer to the token request was too large.	伺服器對權杖請求的回應過大。
+The server's answer wasn't an ArcGIS token.	伺服器的回應不是 ArcGIS 權杖。
+The service import was cancelled because the map or project in view changed.	由於正在檢視的地圖或專案已變更，服務匯入已取消。
 The service may be private or need a token.	該服務可能是私有的或需要權杖。
 The service needs a sign-in or a token.	該服務需要登入或權杖。
 The service test requires a credential-free HTTP or HTTPS address at the connection's origin.	服務測試需要連線來源處不含憑證的 HTTP 或 HTTPS 網址。
@@ -3958,12 +4567,15 @@ The service test requires a valid web-service connection and login.	服務測試
 The service's answer isn't UTF-8 text	服務的回應不是 UTF-8 文字
 The session login could not be used. Enter it again.	無法使用工作階段登入資訊。請重新輸入。
 The share of each cell covered by fields, for the zoomed-out view	每個網格單元被田塊覆蓋的比例，用於縮小後的檢視
+The share of the colour a slope turned fully from the sun keeps, from 0 to 1	背向太陽的坡面保留顏色的比例，從 0 到 1
 The sign-in expired or was revoked. Sign in again.	登入已過期或被撤銷。請重新登入。
+The sign-in expired. Sign in again.	登入已過期。請重新登入。
 The sign-in is kept in the system keychain, never in the app's settings or a project file.	登入資訊儲存在系統鑰匙圈中，絕不會寫入應用程式設定或專案檔案。
 The sign-in is still kept in the app's settings folder, readable by your user account: the system keychain is unavailable, so it hasn't been moved there yet.	登入資訊仍儲存在應用程式的設定資料夾中，您的使用者帳戶可讀取：系統鑰匙圈不可用，因此尚未移入。
 The significance level is a number, such as 0.05	顯著水準為一個數字，例如 0.05
 The size of the menu, the panes and the text drawn in them.	選單、窗格及其中文字的大小。
 The slider's span, step and playback are on View › Time.	滑桿的時間跨度、步長和播放位於「檢視 › 時間」。
+The source changed. Preview the conversion again.	來源已變更。請重新預覽轉換。
 The start-up project {path} didn't open: {error}	無法開啟啟動專案 {path}：{error}
 The start-up project {path} isn't a HuaGIS project file.	啟動專案 {path} 不是 HuaGIS 專案檔案。
 The step's layer {name} isn't in the map.	此步驟的圖層 {name} 不在地圖中。
@@ -3975,16 +4587,39 @@ The system keychain could not complete the request.	系統鑰匙圈無法完成�
 The system keychain is locked or access was refused.	系統鑰匙圈已鎖定或存取被拒絕。
 The system keychain is unavailable, so this sign-in won't be remembered: it lasts until HuaGIS closes.	系統鑰匙圈不可用，因此不會記住此登入：它在 HuaGIS 關閉前有效。
 The system keychain is unavailable.	系統鑰匙圈不可用。
+The system refused a thread to do this on ({error}); try again	系統拒絕為此操作提供執行緒（{error}）；請再試一次
+the system refused a thread to read them on ({error})	系統拒絕提供讀取它們的執行緒（{error}）
 The task's steps changed, so the step being edited was closed: edit it again.	任務的步驟已變更，因此正在編輯的步驟已關閉：請重新編輯。
+The tile URL has an unsupported placeholder.	圖磚 URL 含有不支援的預留位置。
+The time series couldn't start: {error}	無法開始時間序列：{error}
+The time series failed unexpectedly	時間序列意外失敗
+The time series was cancelled: nothing was added to the chart	時間序列已取消：圖表中未新增任何內容
+The time series was stopped: another project was opened	時間序列已停止：已開啟另一個專案
+the time slider is off	時間滑桿已關閉
 The title and subtitle in a band of colour across the top.	標題和副標題位於頂部的色帶中。
 The title over the map, the sources and the reference in boxes under it.	標題位於地圖上方，來源和參考資訊位於其下的方框中。
 The token expired and was forgotten. Paste a new one.	權杖已過期並被清除。請貼上新權杖。
 The token expires on {date}.	權杖將於 {date} 過期。
+The token is added to each request to this address as its token parameter. With no expiry it is used until the server refuses it.	權杖會作為 token 參數加入對此網址的每個請求。若無到期時間，會一直使用到伺服器拒絕為止。
+The token is renewed until you sign out.	權杖會持續更新，直到您登出。
+The token is renewed until {date}.	權杖會持續更新至 {date}。
+The token request couldn't be started.	無法開始權杖請求。
+The token request failed.	權杖請求失敗。
+The token request was cancelled.	權杖請求已取消。
+the tool's own	工具本身的
+the tool's own; {d}	工具本身的；{d}
 The tools run on this project: saved with it, and each can run again	在此專案上執行的工具：隨專案儲存，且每個都可以再次執行
+The trend	趨勢
 The trend couldn't start: {error}	無法開始趨勢分析：{error}
-The trend failed unexpectedly	趨勢分析意外失敗
 The trend finished after another project was opened, so it wasn't added	趨勢分析完成時已開啟另一個專案，因此未新增
+the UTM zone must be 1 to 60	UTM 分帶必須為 1 到 60
+The value of 1 feature isn't listed: longer than {max} characters, with a line break or other control character, or too large	1 個圖徵的值未列出：長於 {max} 個字元、含有換行或其他控制字元，或過大
+The values of {n} features aren't listed: longer than {max} characters, with a line break or other control character, or too large	{n} 個圖徵的值未列出：長於 {max} 個字元、含有換行或其他控制字元，或過大
 The values shown from black to white, the same for every date and tile (the band's own units). Empty: each file's own stretch.	從黑到白顯示的值範圍，對每個日期和圖磚相同（使用波段自身的單位）。留空：每個檔案使用自身的拉伸。
+The version that lost	未被採用的版本
+The versions that lost when edits came back to the map '{map}'. Dismiss one once it has been dealt with; Undo brings it back.	編輯帶回地圖「{map}」時未被採用的版本。處理完畢後可將其關閉；復原可將其還原。
+The vertex can't be placed there: that place has no longitude/latitude	無法在該處放置頂點：該位置沒有經度/緯度
+the view has no extent	檢視沒有範圍
 The view is larger than one read: its centre was read (zoom in for the rest)	檢視大於單次讀取範圍：已讀取其中心部分（放大以檢視其餘部分）
 The web app always runs the latest release: reload the page to get it.	Web 應用程式始終執行最新版本：重新載入頁面即可取得。
 The web app can't link to files on this computer: add the file again with Add Data.	Web 應用程式無法連結此電腦上的檔案：請透過「新增資料」重新新增檔案。
@@ -3993,12 +4628,26 @@ The {n} waiting after it were left too	排在其後等待的 {n} 個也已放棄
 Theme	主題
 Theme {name} loaded and kept at {path}	已載入主題 {name} 並儲存在 {path}
 There is no expression defined.	未定義運算式。
+There is no offline area '{name}'.	沒有離線區域「{name}」。
+There is no touch interface to go back to: it is on phones.	沒有可返回的觸控介面：它僅在手機上提供。
+there is no unsaved work to recover	沒有可復原的未儲存工作
 Thermal	熱力
+These diagnostics help someone find what went wrong: this HuaGIS and computer, the bugs met, the last commands as a script that runs them again, and Messages. Logins and secrets HuaGIS recognises are taken out, but not every password can be told from other text, and file paths and layer names stay. Read them first, and delete anything you don't want to share: Copy and Report on GitHub use the text as you leave it.	這些診斷資訊有助於他人找出問題所在：此 HuaGIS 和電腦、遇到的錯誤、以可重新執行的指令碼形式記錄的最近命令，以及訊息。HuaGIS 能辨識的登入資訊和密鑰會被移除，但並非所有密碼都能與其他文字區分，檔案路徑和圖層名稱也會保留。請先閱讀，並刪除任何不想分享的內容：「複製」和「在 GitHub 上回報」會使用您保留的文字。
+These layers share no numeric field.	這些圖層沒有共同的數值欄位。
 Thesis figure, full page (160 × 225 mm)	論文插圖，整頁（160 × 225 mm）
 Thesis figure, half page (160 × 110 mm)	論文插圖，半頁（160 × 110 mm）
 Thin	細
 Thinking…	思考中…
 Third-party licences	第三方授權條款
+THIRD-PARTY-LICENSES.txt	THIRD-PARTY-LICENSES.txt
+This address has a password or key in it, which the form doesn't show: take it out of the address and type the password in the Password box, or keep using the address.	此位址中含有表單不顯示的密碼或金鑰：請將其從位址中移除並在「密碼」方塊中輸入密碼，或繼續使用位址。
+This address names an empty instance, which the form can't show: name the instance or take it out, or keep using the address.	此位址指定了一個空的執行個體，表單無法顯示：請指定執行個體名稱或將其移除，或繼續使用位址。
+This app can't request ArcGIS tokens.	此應用程式無法請求 ArcGIS 權杖。
+this build can't download plugins	此版本無法下載外掛
+this build can't reach AI providers	此版本無法連線 AI 提供者
+This build cannot save through the native picker.	此版本無法透過原生選擇器儲存。
+this build has no download service	此版本沒有下載服務
+this build saves projects with Save As	此版本透過「另存新檔」儲存專案
 This ChatGPT account was already saved. Next time, choose it in the list instead of adding it again.	此 ChatGPT 帳號已儲存。下次請在清單中選擇它，而不是再次新增。
 This S3 connection choice is no longer available.	此 S3 連線選項已不再可用。
 This class is drawn with the layer's fills. Changing them here gives it its own.	此類別使用圖層的填滿繪製。在此處變更將為其設定獨立的填滿。
@@ -4008,10 +4657,28 @@ This class is hidden, so it labels nothing.	此類別已隱藏，因此不標註
 This clause no longer reads, so no feature is labelled: {error}	此子句已無法解析，因此沒有圖徵被標註：{error}
 This computer keeps keys for this connection: leave the keys blank to log in with them.	此電腦儲存了此連線的金鑰：將金鑰留空即可使用它們登入。
 This computer keeps this connection's keys: logging in reads them.	此電腦儲存了此連線的金鑰：登入時會讀取它們。
+This computer's clock can't be read, so an expiring ArcGIS token can't be used.	無法讀取此電腦的時鐘，因此無法使用會到期的 ArcGIS 權杖。
+This connection has no user: set user (connection.edit) to generate a token.	此連線沒有使用者：請設定 user（connection.edit）以產生權杖。
 This connection is logged out. Log in explicitly to use it again.	此連線已登出。請明確登入以再次使用它。
 This connection uses unencrypted http://. Tick the confirmation before sending its password or key.	此連線使用未加密的 http://。傳送密碼或金鑰前，請先勾選確認。
+This file signs in as the Windows user: Save, or Test to check the connection.	此檔案以 Windows 使用者身分登入：請儲存，或按「測試」檢查連線。
 This font isn't installed here, so the text is drawn in the sans-serif	此處未安裝該字型，因此文字以無襯線字型繪製
 This font isn't installed here, so the text is drawn in the serif	此處未安裝該字型，因此文字以襯線字型繪製
+This image can't be a marker: it has more pixels than {side} × {side}; make it smaller	此影像無法作為標記：像素超過 {side} × {side}，請將其縮小
+This image can't be a marker: it is an SVG that isn't UTF-8 text	此圖片無法作為標記：它是一個不是 UTF-8 文字的 SVG
+This image can't be a marker: it is an SVG too small to draw	此圖片無法作為標記：它是一個太小而無法繪製的 SVG
+This image can't be a marker: it is an SVG whose style sheets, element attributes, namespaces or entities take more to read than HuaGIS allows	此圖片無法作為標記：它是一個樣式表、元素屬性、命名空間或實體的讀取量超出 HuaGIS 允許範圍的 SVG
+This image can't be a marker: it is an SVG with a radius whose size HuaGIS can't know (in em or ex, or in % of a size in em or ex, or of a nested size in % over 100%)	此圖片無法作為標記：它是一個含有 HuaGIS 無法確定大小之半徑的 SVG（以 em 或 ex 為單位，或為以 em 或 ex 為單位之尺寸的 %，或為超過 100% 之巢狀尺寸的 %）
+This image can't be a marker: it is an SVG with filters, text, images, animation or links to other files, which HuaGIS doesn't draw in marker images	此圖片無法作為標記：它是一個包含濾鏡、文字、影像、動畫或指向其他檔案之連結的 SVG，HuaGIS 不會在標記影像中繪製這些內容
+This image can't be a marker: it is an SVG with more than 40,000 XML nodes or nested deeper than 64 levels	此圖片無法作為標記：它是一個 XML 節點超過 40,000 個或巢狀深於 64 層的 SVG
+This image can't be a marker: it is an SVG with more to draw than a {side} × {side} image	此圖片無法作為標記：它是一個需繪製內容多於 {side} × {side} 影像的 SVG
+This image can't be a marker: it is longer than {mib} MiB as base64; make it smaller	此圖片無法作為標記：其 base64 長度超過 {mib} MiB；請將其縮小
+This image can't be a marker: it isn't a readable PNG, JPEG or SVG	此圖片無法作為標記：它不是可讀取的 PNG、JPEG 或 SVG
+This image can't be a marker: HuaGIS has decoded as many marker images as it does until it restarts; restart it to use another	此影像無法作為標記：HuaGIS 已解碼重新啟動前可解碼的標記影像上限，請重新啟動以使用其他影像
+This image is too large for a marker: at most about 1.5 MiB	此影像過大，無法作為標記：最多約 1.5 MiB
+This image is unavailable. Choose another image or No image.	此影像無法使用。請選擇其他影像或「無影像」。
+this is not a file	這不是檔案
+This item is from a local or private network, whose files Bands and Index don't read yet	此項目來自本機或私人網路，「波段」和「指數」尚無法讀取其檔案
 This layer has edits its file doesn't have yet. Publish to Source writes them to the file.	此圖層有其檔案中尚未有的編輯。「發布至來源」會將它們寫入檔案。
 This layer has edits its file doesn't have, and the file changed on disk since it was read. Publish to Source refuses rather than overwrite that change; Export Features keeps the edits in a new file.	此圖層有其檔案中沒有的編輯，且檔案自讀取後已在磁碟上變更。「發布至來源」會拒絕寫入而非覆寫該變更；「匯出圖徵」會將編輯保存在新檔案中。
 This layer has edits its file doesn't have. Publish to Source can't write them until the file is back as it was read; Export Features keeps them in a new file.	此圖層有其檔案中沒有的編輯。在檔案恢復為讀取時的狀態之前，「發布至來源」無法寫入它們；「匯出圖徵」會將它們保存在新檔案中。
@@ -4040,6 +4707,8 @@ This value cannot be shown as a list. Edit its JSON below.	此值無法顯示為
 Threads	執行緒
 Thumbnail	縮圖
 Tick length	刻度長度
+Tick Trust the server's certificate instead of typing it in Options	請勾選「信任伺服器憑證」，而不是在「選項」中輸入憑證
+Tick two or more classes to group them	勾選兩個以上的類別以將其分組
 Ticks	刻度
 Ticks only	僅刻度
 Tile Archive File…	圖磚封存檔案…
@@ -4054,6 +4723,9 @@ Tilt Map	傾斜地圖
 Tilt-shift	移軸
 Tilt-shift blur and film grain.	移軸模糊和底片顆粒。
 Time	時間
+time	時間
+Time\nSeries	時間\n序列
+Time\nSlider	時間\n滑桿
 Time Fields	時間欄位
 Time Series	時間序列
 Time Series at a Point	單點時間序列
@@ -4067,15 +4739,24 @@ Tint by elevation	依高程著色
 Tints steep ground toward a rock colour before the light shades it, by the ground's own slope	在光照著色之前，依地面本身的坡度將陡峭地面染向岩石顏色
 Tissot's Indicatrix	底索指示線
 Title	標題
+Title text	標題文字
 To	至
 Toggle Dark Mode	切換深色模式
+Toggle Downloading Datum Grids	切換下載基準網格
 Toggle GPU Rendering	切換 GPU 渲染
 Toggle Imperial Measurements	切換英制測量單位
+Toggle Replace	切換取代
+Toggle Sharp Tiles on HiDPI Displays	切換 HiDPI 顯示器上的清晰圖磚
+Token	權杖
+Token endpoint	權杖端點
+Token from	權杖來源
 Token Required	需要權杖
 Tolerance	容差
 Tolerance (km)	容差（km）
 Tolls	收費路段
+Too large to read whole: it can only be linked.	太大，無法完整讀取：只能連結。
 Too many DXF pickers are open; close one before choosing another drawing	開啟的 DXF 選擇器過多；請先關閉一個再選擇其他圖面
+Too many matches to replace at once (more than {n})	符合項目太多，無法一次取代（超過 {n} 個）
 Too many shortcut changes to save.	要儲存的快速鍵變更過多。
 Too many shortcut changes to save. Changes apply only to this session.	快速鍵變更過多，無法儲存。變更僅套用於此工作階段。
 Tool Gallery	工具庫
@@ -4096,6 +4777,7 @@ Topology Options	位相選項
 Topology Options…	位相選項…
 Topology rules and the errors they find.	位相規則及其發現的錯誤。
 Total {total}   ·   Segment {segment}	總計 {total}   ·   線段 {segment}
+Touch\nInterface	觸控\n介面
 Trace	追蹤
 Trace Edge Path	追蹤邊路徑
 Trace a point first: click the map.	請先追蹤一個點：點選地圖。
@@ -4108,17 +4790,22 @@ Train a neural network on training polygons and classify every pixel.	在訓練�
 Trained models	已訓練的模型
 Training polygons	訓練多邊形
 Transfer Fields	轉移欄位
+Translate tools	翻譯工具
 Transparency	透明度
 Traverse	導線
 Trend Analysis	趨勢分析
 Trend Analysis…	趨勢分析…
 Trend over a series of rasters	網格序列的趨勢
 Triangle	三角形
+TRUE	TRUE
+True color	真彩色
+Trust the server's certificate	信任伺服器憑證
 Try Again	重試
 Try again	重試
 Try again in a moment.	請稍後再試。
 Try again later.	請稍後重試。
 Try other places along the line	嘗試沿線的其他位置
+Try other places inside the polygon	嘗試多邊形內的其他位置
 Try other places round the point	嘗試點周圍的其他位置
 Trying again…	正在重試…
 Tu	二
@@ -4132,6 +4819,8 @@ Turn each point's marker by the angle in a field, in degrees	依欄位中的角�
 Turn editing on and choose a loaded polygon layer in a flat Earth map.	請開啟編輯，並在平面地球地圖中選擇已載入的多邊形圖層。
 Turn editing on and select a loaded polygon layer in a flat Earth map.	請開啟編輯，並在平面地球地圖中選取已載入的多邊形圖層。
 Turn editing on or off for the map.	開啟或關閉地圖的編輯。
+Turn editing on to add points.	開啟編輯以新增點。
+Turn Labels Off	關閉標註
 Turn labels on or off.	開啟或關閉標註。
 Turn off for collections without eo:cloud_cover	對於沒有 eo:cloud_cover 的集合請關閉
 Turn on or off the optional parts of HuaGIS, such as Imagery.	開啟或關閉 HuaGIS 的選用元件，例如影像。
@@ -4149,44 +4838,39 @@ Type an address or coordinates and press Enter, or click the map.	輸入地址�
 Type numbers separated by commas	輸入以逗號分隔的數字
 Type the access key ID and the secret access key to remember them on this computer.	輸入存取金鑰 ID 和私密存取金鑰，以便在此電腦上記住它們。
 Type the keys to log in for this session, then Save.	輸入金鑰以在本次工作階段中登入，然後點選「儲存」。
+Type the password in the Password box, not in Options	請在「密碼」方塊中輸入密碼，而不是在「選項」中
 Type the password or key to remember it on this computer.	輸入密碼或金鑰以在此電腦上記住它。
 Type the password or key, or leave it blank to use this connection's session or saved login, then Save.	輸入密碼或金鑰，或留空以使用此連線的工作階段登入或已儲存的登入資訊，然後按一下「儲存」。
 Type the password to remember it on this computer.	輸入密碼以便在此電腦上記住它。
+Type the password, then Save.	輸入密碼，然後儲存。
 Type the password, then Save. Remember on this computer is optional.	輸入密碼，然後點選「儲存」。「在此電腦上記住」為選用項目。
+Type the server	請輸入伺服器
+Type the token this expiry is for.	請輸入此到期時間所對應的權杖。
+Type the token, or the password to generate one, to remember it on this computer.	請輸入權杖，或輸入密碼以產生權杖，才能在此電腦上記住。
+Type the user and the password, then Save.	輸入使用者和密碼，然後儲存。
+Type the user name, or choose Windows sign-in	請輸入使用者名稱，或選擇 Windows 登入
 Typed below	在下方輸入
 U.S. Census (addresses)	美國人口普查（地址）
-UM	UM
-UNKNOWN TOOL	未知工具
-US EPA EnviroAtlas: maps of ecosystem services, land cover, people and the built environment across the United States.	美國 EPA EnviroAtlas：覆蓋全美的生態系統服務、土地覆蓋、人口和建成環境地圖。
-US Federal GIS	美國聯邦 GIS
-US Federal GIS…	美國聯邦 GIS…
-US Local GIS	美國地方 GIS
-US Local GIS…	美國地方 GIS…
-US State GIS	美國州 GIS
-US State GIS…	美國州 GIS…
-USA Contiguous Albers Equal Area	美國本土亞爾勃斯等積投影
-USERPROFILE	USERPROFILE
-USGS 3DEP DEM	USGS 3DEP DEM
-USGS 3DEP DEM…	USGS 3DEP DEM…
-USGS 3DEP LiDAR point clouds (COPC) from the Planetary Computer, where the map is: add a tile's data as a point cloud.	來自 Planetary Computer 的 USGS 3DEP LiDAR 點雲（COPC），位於地圖所在位置：將某個圖磚的資料新增為點雲。
-USGS 3DEP elevation models (GeoTIFF tiles from The National Map) where the map is.	地圖所在位置的 USGS 3DEP 高程模型（來自 The National Map 的 GeoTIFF 圖磚）。
-USGS Imagery	USGS 影像
-USGS LiDAR	USGS LiDAR
-USGS LiDAR…	USGS LiDAR…
-USGS NLDI	USGS NLDI
-USGS NLDI network tools: choose a flowline direction and click the map (or trace the point below). Then get the basin, or choose a navigation method and press Load sources & plot to plot its flowlines, or pick a catalog such as stream gages or wells and plot it too. The NLDI covers the United States' NHDPlus network.	USGS NLDI 網路工具：選擇流線方向並點選地圖（或在下方追蹤點）。然後取得流域，或選擇導覽方法並按「載入來源並繪製」以繪製其流線，也可以選擇水文站或水井等目錄並一併繪製。NLDI 覆蓋美國的 NHDPlus 網路。
-USGS NLDI…	USGS NLDI…
-USGS The National Map	USGS The National Map
-USGS The National Map's map services (topographic maps, imagery, elevation, hydrography, boundaries and more) and a few partners'. Each is added as a tile layer.	USGS The National Map 的地圖服務（地形圖、影像、高程、水文、邊界等）以及部分合作方的服務。每個服務以圖磚圖層新增。
-UTM	UTM
+ui.mcpRelay: port {port} is not a port number (0 to 65535)	ui.mcpRelay：埠 {port} 不是有效的埠號（0 到 65535）
+ui.scale accepts only the factor parameter	ui.scale 只接受 factor 參數
+ui.scale needs a number at factor	ui.scale 的 factor 必須是數字
+ui.theme accepts only the dark parameter	ui.theme 只接受 dark 參數
+ui.theme needs true or false at dark	ui.theme 的 dark 必須是 true 或 false
+ui.themeFile accepts only the name parameter	ui.themeFile 只接受 name 參數
+ui.themeFile needs a name string	ui.themeFile 需要 name 字串
 Ukraine	烏克蘭
+UM	UM
+Unavailable image	無法使用的影像
+Unavailable image: {name}	無法使用的影像：{name}
 Unavailable: {reason}	無法使用：{reason}
 Unbind from Time Slider	從時間滑桿解除繫結
 Undo	復原
 Undo (Ctrl+Z)	復原（Ctrl+Z）
 Undo doesn't remove the recorded step: delete it in Edit Steps once you stop recording.	復原不會移除已錄製的步驟：請在停止錄製後在「編輯步驟」中將其刪除。
+Undo History	復原歷程
 Undo restores in-memory data and configuration, not overwritten files or historical streamed contents.	復原會還原記憶體中的資料與組態，但不會還原已覆寫的檔案或歷史串流內容。
 Undo the last change.	復原上一次變更。
+Undo to before this	復原到此之前
 Undo {action}	復原 {action}
 Ungroup	取消群組
 Uninstall	解除安裝
@@ -4209,10 +4893,12 @@ Unsplit Line	合併分割線
 Unsupervised classes (k-means)	非監督分類（k-means）
 Unsupervised classes (k-means).	非監督分類（k-means）。
 Unsupported shortcut file version.	不支援的快速鍵檔案版本。
+Until you choose, each table follows its own size: large ones are linked, small ones copied.	在您選擇之前，每個資料表依其大小處理：大型資料表連結，小型資料表複製。
 Untitled	未命名
 Untitled model	未命名模型
 Up	上一層
 Up a level	往上一層
+up to {bound}	最多 {bound}
 Up to {n} points are compared: the oldest one was taken off.	最多比較 {n} 個點：最早的一個已被移除。
 Update	更新
 Update Bookmark	更新書籤
@@ -4235,9 +4921,29 @@ Use another account	使用其他帳號
 Use each feature's fill color	使用每個圖徵的填滿顏色
 Use each feature's line color	使用每個圖徵的線顏色
 Use each feature's line width	使用每個圖徵的線寬
+Use field range	使用欄位範圍
+Use image filename	使用影像檔名
 Use layers instead	改用圖層
+Use System	使用系統設定
+Use the form instead	改用表單
 Use the Layer's Strokes	使用圖層的筆畫
+Use the Touch Interface	使用觸控介面
 User	使用者
+Username	使用者名稱
+Username and password	使用者名稱和密碼
+USERPROFILE	USERPROFILE
+USGS 3DEP DEM	USGS 3DEP DEM
+USGS 3DEP DEM…	USGS 3DEP DEM…
+USGS 3DEP elevation models (GeoTIFF tiles from The National Map) where the map is.	地圖所在位置的 USGS 3DEP 高程模型（來自 The National Map 的 GeoTIFF 圖磚）。
+USGS 3DEP LiDAR point clouds (COPC) from the Planetary Computer, where the map is: add a tile's data as a point cloud.	來自 Planetary Computer 的 USGS 3DEP LiDAR 點雲（COPC），位於地圖所在位置：將某個圖磚的資料新增為點雲。
+USGS Imagery	USGS 影像
+USGS LiDAR	USGS LiDAR
+USGS LiDAR…	USGS LiDAR…
+USGS NLDI	USGS NLDI
+USGS NLDI network tools: choose a flowline direction and click the map (or trace the point below). Then get the basin, or choose a navigation method and press Load sources & plot to plot its flowlines, or pick a catalog such as stream gages or wells and plot it too. The NLDI covers the United States' NHDPlus network.	USGS NLDI 網路工具：選擇流線方向並點選地圖（或在下方追蹤點）。然後取得流域，或選擇導覽方法並按「載入來源並繪製」以繪製其流線，也可以選擇水文站或水井等目錄並一併繪製。NLDI 覆蓋美國的 NHDPlus 網路。
+USGS NLDI…	USGS NLDI…
+USGS The National Map	USGS The National Map
+USGS The National Map's map services (topographic maps, imagery, elevation, hydrography, boundaries and more) and a few partners'. Each is added as a tile layer.	USGS The National Map 的地圖服務（地形圖、影像、高程、水文、邊界等）以及部分合作方的服務。每個服務以圖磚圖層新增。
 Using ChatGPT plan	正在使用 ChatGPT 方案
 Utilities	公用設施
 VERTEX_PART_INDEX	VERTEX_PART_INDEX
@@ -4249,8 +4955,14 @@ Valid expression · {n} matching rows	有效運算式 · {n} 個符合列
 Valid: {n} of {of} features match	有效：{of} 個圖徵中有 {n} 個符合
 Validate	驗證
 Validate Model	驗證模型
+value	值
+value (empty: no-data)	值（空：無資料）
 Value Field	值欄位
+Values	值
 Values from −stretch to +stretch are shown from black to full colour	從 −stretch 到 +stretch 的值以從黑色到全彩色顯示
+Values of the {of} features read for the view	為檢視讀取的 {of} 個圖徵的值
+Values of {read} of the {of} features read for the view, evenly spread	為檢視讀取的 {of} 個圖徵中 {read} 個的值，平均分布
+Values of {read} of {of} features, evenly spread	{of} 個圖徵中 {read} 個的值，平均分布
 Vantor Open Data	Vantor Open Data
 Vantor's open imagery of disasters: pick an event and a phase (before or after it), then Find Items.	Vantor 的開放災害影像：選擇一個事件和一個階段（事件之前或之後），然後查詢項目。
 Vantor…	Vantor…
@@ -4265,6 +4977,7 @@ Vectors a geospatial foundation model made for every pixel or image patch, found
 Version {version}	版本 {version}
 Vertex	頂點
 Vertical	垂直
+Vertical alignment	垂直對齊
 Via {roads}	途經 {roads}
 Video	影片
 Video Page	影片頁面
@@ -4282,6 +4995,7 @@ View Extent	檢視範圍
 View In Google Earth	在 Google Earth 中檢視
 View In Google Maps	在 Google Maps 中檢視
 View Unplaced	檢視未放置
+View › Interface	檢視 › 介面
 View › Windows	檢視 › 視窗
 Viewshed from a point	從某點的視域
 Viewshed {radius}	視域 {radius}
@@ -4295,15 +5009,8 @@ Visible	可見
 Visible Layers	可見圖層
 Visual Effect	視覺效果
 Volume	體積
-WCS	WCS
-WCS Coverage Request	WCS 覆蓋請求
-WFS	WFS
-WGS 84 / Globe	WGS 84 / 地球儀
-WGS 84 / Web Mercator	WGS 84 / Web Mercator
-WHERE	WHERE
-WKT column	WKT 欄
-WMS	WMS
-WMTS	WMTS
+Wait for the original image grid before drawing.	繪製前請等待原始影像網格。
+Wait for the run to finish	等待執行完成
 Wait for the Script pane's run to finish	請等待指令碼窗格的執行完成
 Wait for the run to finish	等待執行完成
 Waiting for the browser…	正在等待瀏覽器…
@@ -4323,6 +5030,7 @@ Web Data	Web 資料
 Web Layer	Web 圖層
 Web Link Chart	Web 連結圖表
 Web Mercator	Web 麥卡托
+Web Mercator grid metres	Web Mercator 網格公尺
 Web Mercator grid metres, not ground metres.	Web Mercator 網格公尺，而非地面公尺。
 Web Scene	Web 場景
 Web Style	Web 樣式
@@ -4334,25 +5042,37 @@ Web\nData	Web\n資料
 Web\nMap	Web\n地圖
 Website	網站
 Weekly usage	每週用量
+Weight	權重
 Weights	權重
 Welcome to HuaGIS	歡迎使用 HuaGIS
 West	西
+WFS	WFS
+WGS 84 / Globe	WGS 84 / 地球儀
+WGS 84 / Web Mercator	WGS 84 / Web Mercator
+What each slice or bar says beside it: its value, its share in percent, or both	在每個扇區或長條旁顯示的內容：數值、百分比或兩者
+What happened	發生了什麼
 What HuaGIS opens with: the World Atlas sample or a blank map.	HuaGIS 啟動時開啟的內容：World Atlas 範例或空白地圖。
 What HuaGIS opens with: the World Atlas sample, a blank map, a project you choose, or the last project opened or saved.	HuaGIS 啟動時開啟的內容：World Atlas 範例、空白地圖、您選擇的專案，或上次開啟或儲存的專案。
-What each slice or bar says beside it: its value, its share in percent, or both	在每個扇區或長條旁顯示的內容：數值、百分比或兩者
-What the graticule draws: latitudes and longitudes, a measured grid or the UTM zones.	地理網格繪製的內容：經緯線、量測網格或 UTM 分帶。
+What the graticule draws: latitudes and longitudes, a measured grid, the UTM zones or the MGRS grid.	地理網格繪製的內容：經緯線、量測網格、UTM 分帶或 MGRS 網格。
 What the walls stand on: the ground, a field or the constant Base (m).	牆體立於何處：地面、欄位或常數「底部（m）」。
+What to do	如何處理
 What to do, where to find it and why	做什麼、在哪裡找到以及原因
 What's near a point	某點附近有什麼
 What's new	新功能
+When a coordinate system's most accurate datum transformation needs a grid HuaGIS doesn't have, download it from PROJ's grid server (cdn.proj.org). Grids already downloaded stay in use for this session when this is off.	當坐標系統最精確的基準轉換需要 HuaGIS 沒有的網格時，從 PROJ 的網格伺服器（cdn.proj.org）下載。關閉時，已下載的網格在本次工作階段中仍會使用。
+When a coordinate system's most accurate datum transformation needs a grid HuaGIS doesn't have, download it from PROJ's grid server (cdn.proj.org). Grids already downloaded stay in use when this is off: to stop using them, delete the datum-grids folder in HuaGIS's app data and start HuaGIS again (grids installed for PROJ are still used).	當坐標系統最精確的基準轉換需要 HuaGIS 沒有的網格時，從 PROJ 的網格伺服器（cdn.proj.org）下載。關閉時仍會使用已下載的網格：若要停止使用，請刪除 HuaGIS 應用程式資料中的 datum-grids 資料夾，然後重新啟動 HuaGIS（為 PROJ 安裝的網格仍會使用）。
 When a file holds several layers, choose the ones to add instead of adding them all.	當檔案包含多個圖層時，選擇要新增的圖層，而不是全部新增。
 When its place is taken, the label tries the other places round the point, corners first.	當其位置被佔用時，標註會嘗試點周圍的其他位置，角落優先。
 Where	條件
+Where a raster's values are in a range:	網格值落在以下範圍的位置：
 Where Clause	Where 子句
+Where labels compete for a place, the heavier class's label wins, whatever its layer's place.	當標註爭奪位置時，權重較大的類別的標註勝出，無論其圖層的位置為何。
 Where labels sit relative to their features.	標註相對於其圖徵的位置。
 Where new features get their elevation (the z field).	新圖徵取得高程（z 欄位）的來源。
 Where the font isn't installed, the text is drawn in this family	字型未安裝時，文字以此字體系列繪製
+Where the lines sit down the box; a text taller than its box starts at its top	各行在方塊內的縱向位置；高於方塊的文字從方塊頂端開始
 Where the map opens: the full extent or a view you saved.	地圖開啟的位置：全圖範圍或已儲存的檢視。
+Where tiles overlap, the first in the list with data wins.	圖磚重疊處，以清單中第一個有資料的圖磚為準。
 Where tools work	工具作用範圍
 Whether the Layers pane lists the layer's classes	圖層窗格是否列出該圖層的類別
 Whether the Select tool picks these layers' features on the map	選取工具是否在地圖上選取這些圖層的圖徵
@@ -4361,7 +5081,9 @@ Whether the service is asked for one picture of the view or for tiles.	向服務
 Which 5 countries have the largest GDP?	哪 5 個國家的 GDP 最高？
 While drawing, click two points on a feature's edge to follow the edge between them	繪製時，在圖徵邊上點選兩個點，即可沿兩點之間的邊追蹤
 While drawing, click two points on a feature's edge to follow the edge between them.	繪製時，在圖徵邊上點選兩個點，即可沿兩點之間的邊追蹤。
+While it has none, take it from the first layer added	專案尚無坐標系統時，取用第一個加入的圖層的坐標系統
 While typing, shortcuts without Ctrl/⌘ are paused. First-person navigation keeps Escape, Home and Delete.	輸入時，不含 Ctrl/⌘ 的快速鍵會暫停。第一人稱導覽保留 Escape、Home 和 Delete。
+White	白色
 White behind dark text, dark behind light.	深色文字後為白色，淺色文字後為深色。
 Whitebox and GeoLibre tools	Whitebox 和 GeoLibre 工具
 Whole map	整個地圖
@@ -4407,30 +5129,40 @@ World, equal-area: true sizes, shapes bend towards the edges.	世界，等積：
 Worldview	國界
 Wrap at	換行字元
 Wrap length	換行長度
+Wrap to the box	配合方框換行
 Write a plugin	編寫外掛
 Write a turn of the view about its centre as an animated GIF or PNG frames.	將檢視圍繞其中心的旋轉寫為 GIF 動畫或 PNG 影格。
-Writes Sen's slope, the test's Z and p-value, and the slope where the trend is significant.	輸出 Sen 斜率、檢定的 Z 值和 p 值，以及趨勢顯著處的斜率。
+Write no file	不寫入檔案
+Write the mosaic to a GeoTIFF too	同時將鑲嵌結果寫入 GeoTIFF
 Writes a separate two-vertex line for each consecutive vertex pair.	為每對相鄰頂點分別寫出一條兩點線。
-Writes every feature with its geometry made valid where it can be: rings closed, repeated vertices and degenerate parts dropped, self-intersections, overlapping parts and holes outside their shell resolved. Features with a missing or non-finite coordinate anywhere, even in a hole, or left with no usable points or, for polygons, no area once repaired, are written without geometry. Other features too complex to check, or whose repair fails, are written unchanged. Says what was repaired in each.	寫出所有圖徵並儘可能使其幾何有效：閉合環，刪除重複頂點和退化部分，解決自相交、重疊部分以及位於外殼之外的孔洞。任何位置（即使在孔洞中）存在缺失或非有限坐標的圖徵，或修復後沒有可用點、對於面而言沒有面積的圖徵，將不帶幾何寫出。其他過於複雜而無法檢查或修復失敗的圖徵將原樣寫出。並說明每個圖徵修復了什麼。
-Writes one axis-aligned bounding rectangle per feature in stored longitude/latitude coordinates. Zero-area envelopes are skipped.	依儲存的經緯度坐標為每個圖徵寫出一個與坐標軸對齊的外包矩形。跳過面積為零的包絡矩形。
+Writes every feature with its geometry made valid where it can be: rings closed, repeated vertices and degenerate parts dropped, self-intersections, overlapping parts and holes outside their shell resolved by the chosen rule (Shells Minus Holes merges overlapping parts; Even-Odd keeps what lies inside an odd number of rings). Features with a missing or non-finite coordinate anywhere, even in a hole, or left with no usable points or, for polygons, no area once repaired, are written without geometry. Other features too complex to check, or whose repair fails, are written unchanged. Says what was repaired in each.	寫出每個圖徵，並盡可能使其幾何有效：封閉環、移除重複頂點和退化部分，並依所選規則解決自相交、重疊部分以及位於外環之外的內環（「Shells Minus Holes」會合併重疊部分；「Even-Odd」保留位於奇數個環內的部分）。任何位置（即使在內環中）有缺失或非有限坐標的圖徵，或修復後沒有可用點、或多邊形沒有面積的圖徵，會以無幾何寫出。其他過於複雜而無法檢查、或修復失敗的圖徵會原樣寫出。並說明每個圖徵修復了什麼。
+Writes one axis-aligned bounding rectangle per feature in the layer's own coordinates when it is held in a projected system other than Web Mercator and the other world projections (Robinson, Plate Carrée and the like), else in longitude/latitude. Zero-area envelopes are skipped.	為每個圖徵寫出一個與坐標軸對齊的外包矩形：圖層儲存在 Web Mercator 及其他世界投影（Robinson、Plate Carrée 等）以外的投影坐標系統時，使用圖層本身的坐標，否則使用經緯度。跳過面積為零的包絡矩形。
+Writes Sen's slope, the test's Z and p-value, and the slope where the trend is significant.	輸出 Sen 斜率、檢定的 Z 值和 p 值，以及趨勢顯著處的斜率。
 Writes the features with invalid geometry, such as self-intersecting or unclosed rings, holes outside their shell or overlapping parts, and says what is wrong with each.	寫出幾何無效的圖徵，例如自相交或未閉合的環、位於外殼之外的孔洞或重疊部分，並說明每個圖徵的問題。
+Writes the texture of an elevation model (Leland Brown's texture shading, a fractional Laplacian): ridges light and valleys dark at every scale, with no light direction, stretched to 0–1.	寫出高程模型的紋理（Leland Brown 的紋理暈渲，一種分數階拉普拉斯運算子）：在各個尺度上山脊亮、山谷暗，沒有光照方向，延展到 0–1。
+writing the copy failed unexpectedly	寫入副本意外失敗
 X (mm)	X（mm）
+X / Longitude	X / 經度
+X column	X 欄
 X Field	X 欄位
 X column	X 欄
 X-API-Key	X-API-Key
 XY Table To Point	XY 表轉點
 XY Table To Point…	XY 表轉點…
 Y (mm)	Y（mm）
+Y / Latitude	Y / 緯度
+Y column	Y 欄
 Y Field	Y 欄位
 Y column	Y 欄
 YYYY-MM-DD	YYYY-MM-DD
 YYYY-MM-DD, for time layers	YYYY-MM-DD，用於時間圖層
 Year	年
+year	年
 Yes	是
 You can undo this with {shortcut}.	可以用 {shortcut} 復原。
-You choose where the project is saved next.	下次由您選擇專案的儲存位置。
 You have version {version}.	您的版本是 {version}。
 You're using your ChatGPT plan	您正在使用自己的 ChatGPT 方案
+Your account's email address	您帳戶的電子郵件地址
 Your browser may reserve some shortcuts.	您的瀏覽器可能會保留某些快速鍵。
 Your changes will be lost if you don't save them.	如果不儲存，您的變更將會遺失。
 Your skills are kept in the skills folder of the app's settings folder. Shared skills (~/.agents/skills) are off until you turn them on.	您的技能儲存在應用程式設定資料夾的 skills 資料夾中。共用技能（~/.agents/skills）在您開啟之前處於關閉狀態。
@@ -4441,6 +5173,7 @@ Zarr URL is required	需要提供 Zarr URL
 Zarr Variables	Zarr 變數
 Zarr…	Zarr…
 Zonal Statistics	分帶統計
+Zone Field	分區欄位
 Zone Fields	分區欄位
 Zone Polygons	分區多邊形
 Zoom	縮放
@@ -4475,274 +5208,6 @@ Zoom to the whole world.	縮放至全世界。
 Zoom to this bookmark	縮放至此書籤
 Zoom {z} · Bearing {b}° · Pitch {p}°	縮放層級 {z} · 方位角 {b}° · 俯仰角 {p}°
 Zoom: the map's zoom level, as web maps count it. Bearing: the direction the top of the map faces, clockwise from north. Pitch: the tilt from looking straight down. Click to reset bearing and pitch.	縮放：地圖的縮放層級，依 Web 地圖的計算方式。方位角：地圖頂部朝向的方向，從正北順時針計算。俯仰角：相對於垂直俯視的傾斜角度。點選可重設方位角和俯仰角。
-a name, or owner/name such as giswqs/geospatial	名稱，或 owner/name 形式，例如 giswqs/geospatial
-a raster layer has no definition query or time binding: the Query and Time tabs are a feature layer's	網格圖層沒有定義查詢或時間繫結：「查詢」和「時間」索引標籤屬於圖徵圖層
-a theme file is at most {limit} KB	主題檔案最大 {limit} KB
-a vector a pixel	每個像素一個向量
-a vector an image patch	每個影像塊一個向量
-add a second map first (Data › New Map)	請先新增第二個地圖（「資料 › 新增地圖」）
-add at least two keyframes	請至少新增兩個關鍵影格
-all of it	全部
-amenity=cafe, shop	amenity=cafe, shop
-an enqueued add is not a success	已加入佇列的新增不算成功
-another project was opened	已開啟另一個專案
-any	不限
-anywhere in the records	記錄中的任意位置
-asset	資產
-at most	最多
-autosave failed unexpectedly; it goes on with the next copy	自動儲存意外失敗；將繼續下一個副本
-autosave needs the desktop app	自動儲存需要桌面應用程式
-bucket	儲存貯體
-by {author}	作者：{author}
-cached tiles	已快取的圖磚
-cancelled	已取消
-catalog	目錄
-catalog is a static STAC catalog's catalog.json or collection.json	catalog 是靜態 STAC 目錄的 catalog.json 或 collection.json
-cell size	網格大小
-cell size °	網格大小 °
-choose a file first	請先選擇檔案
-choose a folder	選擇資料夾
-classes	分類數
-collection	集合
-command is required	需要提供 command
-connection must be a saved web-service connection id (text)	connection 必須是已儲存的 Web 服務連線 ID（文字）
-connection.new returned no id	connection.new 未傳回 id
-could not draw the layout	無法繪製圖面配置
-could not draw the map	無法繪製地圖
-could not start the keychain worker	無法啟動鑰匙圈工作程序
-coverage	覆蓋資料
-data.gov and CKAN catalogues	data.gov 和 CKAN 目錄
-databases are read through DuckDB, a program the browser can't run	資料庫透過 DuckDB 讀取，而瀏覽器無法執行該程式
-decade	十年
-decimal degrees	十進制度
-degrees, as the cell size is in degrees	度，因為網格大小以度為單位
-degrees, minutes and seconds	度、分、秒
-discard is true or false	discard 為 true 或 false
-download	下載
-drag the picture's rectangle on the map first	請先在地圖上拖出圖片的矩形
-drawn by the server	由伺服器繪製
-duplicate colour {name}	顏色 {name} 重複
-e.g.  pop_est / 1000000   or   upper(name) || ' ' || round(area, 1)	例如：  pop_est / 1000000   或   upper(name) || ' ' || round(area, 1)
-e.g. 0, 255, -9999	例如 0, 255, -9999
-e.g. continent = 'Europe'	例如 continent = 'Europe'
-e.g. pop_est > 100000000 AND continent = 'Asia'	例如 pop_est > 100000000 AND continent = 'Asia'
-e.g. pop_max > 1000000	例如 pop_max > 1000000
-east	東
-empty for AWS; https://… for others	AWS 請留空；其他請填 https://…
-epochs	訓練週期數
-every	每
-every Socrata site, or one such as data.cityofnewyork.us	所有 Socrata 網站，或某個網站，如 data.cityofnewyork.us
-exit rotary	駛出圓環
-exit roundabout	駛出圓環
-exporting an orbit needs the desktop app	匯出環繞動畫需要桌面應用程式
-exporting animations needs the desktop app	匯出動畫需要桌面應用程式
-exporting time animations needs the desktop app	匯出時間動畫需要桌面應用程式
-extent is [minLon, minLat, maxLon, maxLat], "view" or null	範圍應為 [minLon, minLat, maxLon, maxLat]、"view" 或 null
-factor	因子
-featured products	精選產品
-features	圖徵
-field * 2, 'text', a + b	field * 2, 'text', a + b
-fields, comma separated	欄位，以逗號分隔
-file	檔案
-file path	檔案路徑
-folder	資料夾
-folder connections need the desktop app	資料夾連線需要桌面應用程式
-for a store that doesn't say	用於未註明的儲存
-for the layers that change with time, as they list their times (2024-06-01, 1995)	用於隨時間變化的圖層，依其列出時間的形式（2024-06-01、1995）
-from the address	取自網址
-from the names	取自名稱
-from the service	取自服務
-geoBoundaries listed no countries: type a country's code	geoBoundaries 未列出任何國家：請輸入國家代碼
-give the text's layer and row, or the lon and lat to place one	請提供文字所在的圖層和列，或用於放置文字的經度和緯度
-given up before its read began: its project was closed, or more than 64 downloads started after it	在開始讀取前已放棄：其專案已關閉，或在其之後啟動了超過 64 個下載
-given up during its read: its project was closed, or more than 64 downloads started after it	讀取過程中被放棄：其專案已關閉，或在它之後啟動了超過 64 個下載
-half	一半
-host=localhost dbname=gis user=postgres	host=localhost dbname=gis user=postgres
-host=… dbname=… user=…	host=… dbname=… user=…
-hub.arcgis.com, or an organisation's Hub site	hub.arcgis.com，或某個組織的 Hub 網站
-in progress	進行中
-invalid child id	子程序 ID 無效
-is not a #RRGGBB colour: {text}	不是 #RRGGBB 顏色：{text}
-is not a #RRGGBB or #RRGGBBAA colour: {text}	不是 #RRGGBB 或 #RRGGBBAA 顏色：{text}
-it changed since it was installed: install it again from the Plugin Manager	安裝後已被變更：請從外掛管理員重新安裝
-it connects to an address on the internet	它會連線到網際網路上的網址
-it is reserved to you (plugins, scripts, tasks, models and the GeoLibre runner)	它僅限您本人執行（外掛、指令碼、任務、模型和 GeoLibre 執行器）
-it needs input: open it from its pane or button, or run it from a script or the assistant	它需要輸入：請從其窗格或按鈕開啟，或透過指令碼或助理執行
-it reads or writes files on this computer	它會讀取或寫入此電腦上的檔案
-it replaces the open project	它會取代目前開啟的專案
-it runs a plugin's command	它會執行外掛的命令
-item	項目
-its copy kept in the browser is damaged: {error}	瀏覽器中儲存的副本已損壞：{error}
-its data or pending edits changed; confirm Reload Data again	其資料或待處理的編輯已變更；請再次確認重新載入資料
-its data source changed	其資料來源已變更
-its default	預設值
-its layer was removed	其圖層已被移除
-its tile archive changed or was removed	其圖磚封存檔已變更或已被移除
-keep current	保持目前狀態
-kind is required	需要提供 kind
-labels are drawn for feature layers, not rasters	標註只為圖徵圖層繪製，不為網格繪製
-lat	緯度
-latest	最新
-layer {id}	圖層 {id}
-line {line} ({command})	第 {line} 行（{command}）
-line {n}: {command}	第 {n} 行：{command}
-lon	經度
-map	地圖
-map by date	依日期顯示地圖
-map.goToXY {"lon": 2.35, "lat": 48.85, "scale": 5000000}\nselect.byAttributes {"layer": "Cities", "where": "pop_max > 1000000"}	map.goToXY {"lon": 2.35, "lat": 48.85, "scale": 5000000}\nselect.byAttributes {"layer": "Cities", "where": "pop_max > 1000000"}
-minutes ago	分鐘前
-minutes is a whole number from 0 (off) to 60	minutes 為 0（關）到 60 的整數
-model id	模型 ID
-name the plugin whose panel to open: {"id": plugin id}	請指定要開啟其面板的外掛：{"id": plugin id}
-no command	沒有命令
-no data	無資料
-no date in the name	名稱中沒有日期
-no download service	無下載服務
-no free file name for {name}	{name} 沒有可用的檔名
-no home folder	沒有主資料夾
-no layer	無圖層
-no layer has a field of dates: add one that has, or a tile layer whose address has a date (map.addTiles)	沒有圖層包含日期欄位：請新增一個包含日期欄位的圖層，或網址中含有日期的圖磚圖層（map.addTiles）
-no model '{name}'	沒有模型「{name}」
-no row	無列
-no service or file links	沒有服務或檔案連結
-no such table	沒有此資料表
-no system keychain in this build	此版本中沒有系統鑰匙圈
-no text graphic there	該處沒有文字圖形
-no yearly series	無年度序列
-none, a .duckdb file, or host=… dbname=… user=…	無、.duckdb 檔案，或 host=… dbname=… user=…
-none, or from PGPASSWORD, MYSQL_PWD or SQLCMDPASSWORD	無，或來自 PGPASSWORD、MYSQL_PWD 或 SQLCMDPASSWORD
-north	北
-north of 84° N and south of 80° S the grid is UPS, which has no zone number: write north 2000000 2444268, south 2000000 1555732, or polar MGRS such as Z AM 00000 44268	北緯 84° 以北和南緯 80° 以南的網格為 UPS，沒有分帶編號：請寫成 north 2000000 2444268、south 2000000 1555732，或極地 MGRS，如 Z AM 00000 44268
-not a HuaGIS layout	不是 HuaGIS 圖面配置
-not a HuaGIS project	不是 HuaGIS 專案
-not a UTM or MGRS grid reference	不是 UTM 或 MGRS 網格參考
-not a picture	不是圖片
-not needed	無需填寫
-number	數字
-observer height m	觀察者高度 m
-of a geometry that doesn't say	用於未註明的幾何
-on hold	已暫緩
-on must be true or false	on 必須為 true 或 false
-only a discovered list can invalidate the saved table	只有探索到的清單才能使已儲存的資料表失效
-open a file	開啟檔案
-open a layout first	請先開啟圖面配置
-optional, such as population > 10000	選填，例如 population > 10000
-output layer name	輸出圖層名稱
-overlay	套疊
-parks, bike lanes, flood zones…	公園、自行車道、洪氾區…
-paste your key	貼上您的金鑰
-path is required	需要提供 path
-plugin is required	需要外掛
-points each	每個多邊形的點數
-pop_max > 1000000	pop_max > 1000000
-power 2	冪次 2
-printing failed unexpectedly	列印意外失敗
-printing needs the desktop app	列印需要桌面應用程式
-project is "sample", "blank", "last" or {"path": a project file}	project 為 "sample"、"blank"、"last" 或 {"path": a project file}
-project's path is required	需要提供專案的路徑
-projected system (EPSG:32616), or degrees	投影坐標系統（EPSG:32616）或度
-radius km	半徑 km
-radius m	半徑 m
-range: 0, 0.9	範圍：0, 0.9
-record	記錄
-rotation °	旋轉 °
-roundabout turn	環島轉彎
-save a file	儲存檔案
-save or load a pane set by name	依名稱儲存或載入窗格集
-saving failed unexpectedly	儲存意外失敗
-scale 0.9996	比例因子 0.9996
-schema	結構描述
-seed	亂數種子
-select a layer in the Layers pane first	請先在圖層窗格中選取一個圖層
-service	服務
-sharp left	向左急轉
-sharp right	向右急轉
-showing everything through {to}	顯示截至 {to} 的全部內容
-showing {date}	顯示 {date}
-showing {from} to {to}	顯示 {from} 至 {to}
-signed in	已登入
-slight left	稍向左轉
-slight right	稍向右轉
-starting with a project file needs the desktop app	使用專案檔案啟動需要桌面應用程式
-street, city, country	街道, 城市, 國家
-style	樣式
-tab is required	需要提供 tab
-table	資料表
-the 100 km square letters aren't used in this zone	此分帶中不使用 100 km 方格字母
-the MCP relay couldn't start	MCP 中繼無法啟動
-the NLDI's answer isn't UTF-8 text	NLDI 的回應不是 UTF-8 文字
-the UTM zone must be 1 to 60	UTM 分帶必須為 1 到 60
-the answer isn't UTF-8 text	回應不是 UTF-8 文字
-the browser kept neither a copy of it nor where to download it	瀏覽器既未儲存其副本，也未儲存其下載網址
-the browser runs everything on one thread	瀏覽器在單一執行緒上執行所有內容
-the capture failed unexpectedly	擷取意外失敗
-the connection has no id	連線沒有 ID
-the grid digits must be an even count of 0 to 10, half for the easting and half for the northing	網格數字必須是 0 到 10 的偶數位，一半為東坐標，一半為北坐標
-the hash stopped	雜湊計算已停止
-the images' projected system, else degrees	影像的投影坐標系統，否則為度
-the keychain backend stopped unexpectedly	鑰匙圈後端意外停止
-the keychain worker stopped	鑰匙圈工作程序已停止
-the latitude band must be a letter from C to X (not I or O)	緯度帶必須是 C 到 X 之間的字母（不含 I 和 O）
-the layer Export Features was opened on is gone	開啟「匯出圖徵」時所在的圖層已不存在
-the layer's projected system, else degrees	圖層的投影坐標系統，否則為度
-the layout export failed unexpectedly	圖面配置匯出意外失敗
-the map has no GeoPackage layer loaded for editing (Home › Add Data › Edit GeoPackage Table…)	地圖中沒有已載入以供編輯的 GeoPackage 圖層（常用 › 新增資料 › 編輯 GeoPackage 表…）
-the map has no PostGIS layer loaded for editing (Home › Add Data › Database…, Load for editing)	地圖中沒有已載入以供編輯的 PostGIS 圖層（常用 › 新增資料 › 資料庫…，載入以供編輯）
-the map has no layers	地圖中沒有圖層
-the map isn't on screen in HuaGIS (a layout or the catalog is shown), so it was drawn offscreen	HuaGIS 中地圖未顯示在螢幕上（正在顯示圖面配置或目錄），因此已在螢幕外繪製
-the map it was asked for isn't open	所請求的地圖未開啟
-the northing doesn't fall in the latitude band given	北坐標不在給定的緯度帶內
-the old file's list must disappear immediately	舊檔案的清單必須立即消失
-the open project has unsaved changes: save them before recovering other work	開啟的專案有未儲存的變更：請在復原其他工作前儲存
-the page is too large to copy to the clipboard: export it instead	頁面太大，無法複製到剪貼簿：請改為匯出
-the page is too large to draw	頁面太大，無法繪製
-the picture is too large to show	圖片太大，無法顯示
-the picture is too large to show, or isn't one	圖片太大無法顯示，或不是圖片
-the place lies outside the zone given	該位置位於給定分帶之外
-the presentation export failed unexpectedly	簡報匯出意外失敗
-the preview failed unexpectedly	預覽意外失敗
-the recovery copy is incomplete	復原副本不完整
-the recovery copy is too large (maximum {mib} MiB on this computer)	復原副本過大（在此電腦上最大為 {mib} MiB）
-the recovery copy isn't text	復原副本不是文字
-the release isn't known	未知的發行版本
-the report export failed unexpectedly	報表匯出意外失敗
-the selected features	所選圖徵
-the store is gone	該資料存放區已不存在
-the time slider is off	時間滑桿已關閉
-the tool's own	工具本身的
-the tool's own; {d}	工具本身的；{d}
-the view has no extent	檢視沒有範圍
-the web app	Web 應用程式
-the window's screenshot didn't come back in time, so the map was drawn offscreen	視窗截圖未能及時回傳，因此已在螢幕外繪製地圖
-the window's screenshot didn't hold the map, so it was drawn offscreen	視窗截圖中不包含地圖，因此已在螢幕外繪製
-there is no unsaved work to recover	沒有可復原的未儲存工作
-this build can't download plugins	此版本無法下載外掛
-this build can't reach AI providers	此版本無法連線 AI 提供者
-this build has no download service	此版本沒有下載服務
-this build saves projects with Save As	此版本透過「另存新檔」儲存專案
-this is not a file	這不是檔案
-time	時間
-timeout: service page	逾時：服務頁面
-type a file name	請輸入檔名
-type a longitude and latitude, or click the map	輸入經度和緯度，或點選地圖
-typing must not start another lookup	typing must not start another lookup
-ui.mcpRelay: port {port} is not a port number (0 to 65535)	ui.mcpRelay：埠 {port} 不是有效的埠號（0 到 65535）
-ui.scale accepts only the factor parameter	ui.scale 只接受 factor 參數
-ui.scale needs a number at factor	ui.scale 的 factor 必須是數字
-ui.theme accepts only the dark parameter	ui.theme 只接受 dark 參數
-ui.theme needs true or false at dark	ui.theme 的 dark 必須是 true 或 false
-ui.themeFile accepts only the name parameter	ui.themeFile 只接受 name 參數
-ui.themeFile needs a name string	ui.themeFile 需要 name 字串
-unknown (an older project)	未知（舊版專案）
-unknown tab: give general, source, display, query or time	未知的索引標籤：請使用 general、source、display、query 或 time
-url is required	需要提供 url
-value	值
-value (empty: no-data)	值（空：無資料）
-vector tiles	向量圖磚
-words in the name	名稱中的詞
-words to keep to (optional)	限定的關鍵字（選填）
-writing the copy failed unexpectedly	寫入副本意外失敗
-year	年
 {actions} · 1 project edit	{actions} · 1 項專案編輯
 {actions} · {count} project edits	{actions} · {count} 項專案編輯
 {agent} was stopped by you.	您已停止 {agent}。
@@ -4787,7 +5252,6 @@ year	年
 {name} (tool)	{name}（工具）
 {name} ({acc}% accurate)	{name}（正確率 {acc}%）
 {name} ({n} images)	{name}（{n} 張影像）
-{name} ({n} nodes)	{name}（{n} 個節點）
 {name} ({n} steps)	{name}（{n} 個步驟）
 {name} changed after it was checked: download it again.	{name} 在檢查後已變更：請重新下載。
 {name} doesn't match the release's checksum: the download is damaged.	{name} 與發行版本的檢查碼不符：下載的檔案已損毀。
@@ -4801,8 +5265,7 @@ year	年
 {name} now reads {n} project sources; {failed} could not be read	{name} 現在讀取 {n} 個專案來源；{failed} 個無法讀取
 {name} now reads {n} project sources; {reading} still being read	{name} 現在讀取 {n} 個專案來源；{reading} 個仍在讀取
 {name} now reads {n} project sources; {reading} still being read and {failed} could not be read	{name} 現在讀取 {n} 個專案來源；{reading} 個仍在讀取，{failed} 個無法讀取
-{name} runs as a program on your computer: it needs the desktop app or huagis-cli.	{name} 作為程式在您的電腦上執行：需要桌面應用程式或 huagis-cli。
-{name} was withdrawn from the plugin registry and has been turned off.	{name} 已從外掛庫下架，並已被停用。
+{name} runs as a program on your computer: it needs the desktop app or rustgis-cli.	{name} 作為程式在您的電腦上執行：需要桌面應用程式或 rustgis-cli。
 {name} was withdrawn from the plugin registry: {reason}	{name} 已從外掛庫下架：{reason}
 {name} {version} needs HuaGIS {min} or newer; this is {this}.	{name} {version} 需要 HuaGIS {min} 或更新版本；目前版本為 {this}。
 {name}: 1 control character at an end of the name was removed	{name}：已移除名稱開頭或結尾的 1 個控制字元
@@ -4849,7 +5312,6 @@ year	年
 {n} more classes aren't listed: the list's limit doesn't change how they're drawn	還有 {n} 個分類未列出：清單上限不影響它們的繪製方式
 {n} more features match but aren't drawn (the layer's definition query, time window or display filters hide them), and aren't selected	另有 {n} 個圖徵符合條件但未繪製（被圖層的定義查詢、時間區間或顯示篩選隱藏），因此未選取
 {n} more panes	還有 {n} 個窗格
-{n} nodes need attention (marked !).	有 {n} 個節點需要處理（標示 !）。
 {n} of the geocoder's places had no usable position (no coordinate, or an unreadable one) and were left out	地理編碼器的 {n} 個地點沒有可用的位置（沒有坐標，或坐標無法讀取），已略過
 {n} of {count}	{n} / {count}
 {n} of {m} are listed.	列出 {n} / {m} 個。

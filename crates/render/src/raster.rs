@@ -6,11 +6,13 @@
 //! and well under a pixel off for projected ones. Values are then sampled (nearest or bilinear),
 //! optionally re-stretched from the pixels in view (DRA), and coloured.
 
-use rustgis_data::raster::{BandStats, ColorHint, Raster};
+use rustgis_data::raster::{BandStats, ColorHint, Raster, Reprojection};
 use rustgis_geom::{Coord, Extent, extent_to_merc, lonlat_to_merc};
 use rustgis_map::Globe;
 use rustgis_map::projection::Flat;
-use rustgis_map::raster::{Colorizer, RasterMask, RasterRenderer, RasterStyle, Resampling, Rock, hillshade, slope};
+use rustgis_map::raster::{
+    Colorizer, Flats, RasterMask, RasterRenderer, RasterStyle, Resampling, Rock, hillshade, relief_hillshade, slope,
+};
 use tiny_skia::{FilterQuality, Pixmap, PixmapPaint, Transform};
 
 use crate::View;
@@ -28,7 +30,7 @@ pub(crate) enum Place<'a> {
     Flat(&'a Flat, &'a str),
 }
 
-fn source(r: &Raster, view: &View, place: Place, k: f64, dx: f64, dy: f64) -> Option<(f64, f64)> {
+fn source(r: &Raster, view: &View, place: Place, direct: Option<&Reprojection>, k: f64, dx: f64, dy: f64) -> Option<(f64, f64)> {
     let ppp = view.pixels_per_point / k;
     let (sx, sy) = (dx / ppp, dy / ppp);
     let n = match place {
@@ -36,16 +38,34 @@ fn source(r: &Raster, view: &View, place: Place, k: f64, dx: f64, dy: f64) -> Op
         Place::Flat(Flat::Mercator, _) => r.transformer().from_merc(view.camera.to_map(sx, sy, view.width, view.height))?,
         Place::Flat(flat, key) => {
             let m = view.camera.to_map(sx, sy, view.width, view.height);
+            let map = flat.direct_system();
             // A raster already in the map's coordinate system needs no reprojection.
-            if key.strip_prefix("EPSG:").and_then(|c| c.parse::<u16>().ok()) == Some(r.crs.epsg()) {
+            if map == Some(r.crs) || key.strip_prefix("EPSG:").and_then(|c| c.parse::<u16>().ok()) == Some(r.crs.epsg()) {
                 m
             } else {
-                r.transformer().from_lonlat(flat.inverse(m)?)?
+                // Through longitude/latitude, where the map shows the place; on a map in a
+                // coordinate system, then by the direct operation between the two (the datum
+                // transformation PROJ picks for the pair), as a held layer's features are drawn.
+                let via = r.transformer().from_lonlat(flat.inverse(m)?)?;
+                direct.map_or(via, |to| to.point_near(m, via))
             }
         }
     };
     let (c, row) = r.transform.to_pixel(n);
     (c.is_finite() && row.is_finite()).then_some((c, row))
+}
+
+/// The direct operation from the map's system to the raster's, on a flat map in a coordinate
+/// system ([`Flat::direct_system`]) other than the raster's: each map place is looked up in the
+/// raster by it where it lands near the place through WGS 84 ([`Reprojection::point_near`]), as a
+/// held layer's features are drawn. Built once a draw, on the drawing's own thread (which says the
+/// grids it uses, and fetches the operation again for grids that arrive), and shared by the
+/// threads that sample it; `None` elsewhere, or for a pair with no operation between them, which
+/// is sampled through WGS 84 as before.
+fn direct_of(r: &Raster, place: Place) -> Option<Reprojection> {
+    let Place::Flat(flat, _) = place else { return None };
+    let map = flat.direct_system().filter(|m| *m != r.crs)?;
+    map.to(r.crs).ok()
 }
 
 /// A whole geographic turn has exactly this many columns. Compare the grid's span rather
@@ -209,16 +229,23 @@ pub(crate) fn draw_in_place(
     read.extend(alpha);
     // The strips in view: one, or two across a 0–360° grid's seam.
     let strips: Vec<(f64, f64)> = std::iter::once(want.cols).chain(want.cols2).collect();
+    // A pixel past each side for bilinear sampling, or the cells flat ground's detail averages
+    // (#3143), so the part's edge is drawn as the whole image's.
+    let pad = match style.renderer {
+        RasterRenderer::ShadedRelief { flats: Some(f), .. } if f.amount > 0.0 => f.size.min(Flats::MAX_SIZE) + 1,
+        _ => 1,
+    };
     let mut window = None;
     while let Some(l) = levels.get(level) {
-        // The part in view, in the level's pixels, a pixel past each side (for bilinear sampling).
+        // The part in view, in the level's pixels, `pad` past each side.
         let (sx, sy) = (f64::from(l.width) / f64::from(r.width.max(1)), f64::from(l.height) / f64::from(r.height.max(1)));
         let edge = |v: f64, k: f64, max: u32| ((v * k).floor() as i64).clamp(0, i64::from(max)) as u32;
         let cols: Vec<(u32, u32)> = strips
             .iter()
-            .map(|c| (edge(c.0, sx, l.width).saturating_sub(1), edge(c.1, sx, l.width).saturating_add(2).min(l.width)))
+            .map(|c| (edge(c.0, sx, l.width).saturating_sub(pad), edge(c.1, sx, l.width).saturating_add(pad + 1).min(l.width)))
             .collect();
-        let rows = (edge(want.rows.0, sy, l.height).saturating_sub(1), edge(want.rows.1, sy, l.height).saturating_add(2).min(l.height));
+        let rows =
+            (edge(want.rows.0, sy, l.height).saturating_sub(pad), edge(want.rows.1, sy, l.height).saturating_add(pad + 1).min(l.height));
         if cols.iter().all(|cols| rustgis_tiles::cog::raster::fits(address, level, *cols, rows, &read)) {
             window = Some((level, cols, rows));
             break;
@@ -334,7 +361,9 @@ fn in_view(r: &Raster, view: &View, place: Place, width: u32, height: u32, full_
     let k = if view.pixels_per_point >= 1.5 && !full_res { view.pixels_per_point } else { 1.0 };
     let (vw, vh) = (f64::from(width) / k, f64::from(height) / k);
     let n = WINDOW_GRID;
-    let at = |i: usize, j: usize| source(r, view, place, k, vw * i as f64 / (n - 1) as f64, vh * j as f64 / (n - 1) as f64);
+    let direct = direct_of(r, place);
+    let at =
+        |i: usize, j: usize| source(r, view, place, direct.as_ref(), k, vw * i as f64 / (n - 1) as f64, vh * j as f64 / (n - 1) as f64);
     let grid: Vec<Option<(f64, f64)>> = (0..n * n).map(|p| at(p % n, p / n)).collect();
     let (mut c0, mut c1, mut r0, mut r1) = (f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::NEG_INFINITY);
     let (rw, rh) = (f64::from(r.width), f64::from(r.height));
@@ -402,6 +431,7 @@ fn draw_with(
     // for full resolution, as exports are): a quarter of the work at 2×.
     let k = if view.pixels_per_point >= 1.5 && !full_res { view.pixels_per_point } else { 1.0 };
     let (w, h) = ((pm.width() as f64 / k).ceil(), (pm.height() as f64 / k).ceil());
+    let direct = direct_of(r, place);
     let ppp = view.pixels_per_point / k;
     // The raster's bounds on screen, clipped to the view.
     let ((ax, ay), (bx, by)) = match place {
@@ -435,7 +465,14 @@ fn draw_with(
             (view.to_screen(Coord::new(e.min_x, e.max_y)), view.to_screen(Coord::new(e.max_x, e.min_y)))
         }
         Place::Flat(flat, _) => {
-            let e = flat.extent(&r.extent());
+            // Its place through WGS 84, and by the direct operation where it is drawn by one: a
+            // pixel on the edge is drawn wherever either puts it.
+            let mut e = flat.extent(&r.extent());
+            if let Some(to) = direct.as_ref().and_then(|_| r.crs.to(flat.direct_system()?).ok()) {
+                let t = r.transform;
+                let own = Extent::from_points(t.to_world(0.0, 0.0), t.to_world(f64::from(r.width), f64::from(r.height)));
+                e = e.union(&to.extent(&own));
+            }
             if e.is_empty() {
                 return;
             }
@@ -474,7 +511,7 @@ fn draw_with(
     each_chunk(grid_threads, grid.chunks_mut(grid_rows * gw).enumerate(), |(i, chunk)| {
         for (j, cell) in chunk.iter_mut().enumerate() {
             let (gx, gy) = (j % gw, i * grid_rows + j / gw);
-            *cell = source(r, view, place, k, (x0 + gx * STEP) as f64, (y0 + gy * STEP) as f64);
+            *cell = source(r, view, place, direct.as_ref(), k, (x0 + gx * STEP) as f64, (y0 + gy * STEP) as f64);
         }
     });
 
@@ -501,6 +538,11 @@ fn draw_with(
         RasterRenderer::ShadedRelief { rock, .. } => rock,
         _ => None,
     };
+    // The terrain type reshapes the gradient the sun lights (#3142); 0 lights as before.
+    let terrain_type = match style.renderer {
+        RasterRenderer::ShadedRelief { terrain_type, .. } => terrain_type,
+        _ => 0.0,
+    };
     // Blending neighbours would invent values that aren't classes or palette entries.
     let resampling = match style.renderer {
         RasterRenderer::UniqueValues { .. } | RasterRenderer::Colormap => Resampling::Nearest,
@@ -516,6 +558,7 @@ fn draw_with(
         r,
         view,
         place,
+        direct: direct.as_ref(),
         k,
         rotated: rotated.then_some((centre, sin, cos)),
         x0,
@@ -533,7 +576,14 @@ fn draw_with(
         sky,
         fill,
         rock,
+        terrain_type,
         water: light.water.filter(|_| relief.is_some()).map(|w| WaterCells::new(w, r, &grid)),
+        flats: match style.renderer {
+            RasterRenderer::ShadedRelief { flats: Some(flats), .. } if flats.amount > 0.0 => {
+                bands.first().map(|&b| FlatMeans::new(flats, r, &style.mask, b, full_turn_width(r), &grid))
+            }
+            _ => None,
+        },
         resampling,
         alpha_band,
         alpha_max: rustgis_data::raster::alpha_max(&r.data_type),
@@ -601,7 +651,7 @@ fn draw_with(
     // Drawn at its own size and fully opaque: a plain copy over, much cheaper than the
     // rasteriser's general image drawing.
     if k == 1.0 && opacity >= 1.0 {
-        crate::blend_over(pm, &lay, x0 as i64, y0 as i64);
+        crate::blend_over(&mut pm.as_mut(), &lay, x0 as i64, y0 as i64);
         return;
     }
     let quality = if style.resampling == Resampling::Bilinear { FilterQuality::Bilinear } else { FilterQuality::Nearest };
@@ -707,12 +757,114 @@ impl<'a> WaterCells<'a> {
     }
 }
 
+/// The most cells a Shaded Relief's table of sums for its detail on flat ground covers (48 MiB
+/// with their counts), about 2000 × 2000 cells in view: past that each mean is summed as it comes,
+/// which is slower.
+const MAX_FLAT_CELLS: usize = 1 << 22;
+
+/// The mean heights a Shaded Relief's detail on flat ground (#3143) reads, for one draw: a table
+/// of sums over the cells the view reaches, each corner holding the sum and count of the valid
+/// heights above and left of it, so a cell's mean takes four reads of each, whatever its size.
+struct FlatMeans {
+    flats: Flats,
+    /// The first column and row of the table's cells, and how many columns and rows.
+    origin: (i64, i64),
+    cols: i64,
+    rows: i64,
+    /// `(cols + 1) × (rows + 1)` corners, row by row.
+    sums: Vec<f64>,
+    counts: Vec<u32>,
+}
+
+impl FlatMeans {
+    /// The table over the cells of `band` of `r` that the source positions in `grid` reach, with
+    /// a margin of the neighbourhood and a light's neighbours; empty past [`MAX_FLAT_CELLS`]. A
+    /// whole turn's columns (`wrap_width`) run on past its edges, as its neighbours do. A size
+    /// past [`Flats::MAX_SIZE`] (a project written by hand) counts as that.
+    fn new(flats: Flats, r: &Raster, mask: &RasterMask, band: usize, wrap_width: Option<i64>, grid: &[Option<(f64, f64)>]) -> FlatMeans {
+        let flats = Flats { size: flats.size.min(Flats::MAX_SIZE), ..flats };
+        let (mut c0, mut r0, mut c1, mut r1) = (f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
+        for (c, row) in grid.iter().flatten() {
+            (c0, r0, c1, r1) = (c0.min(*c), r0.min(*row), c1.max(*c), r1.max(*row));
+        }
+        let margin = f64::from(flats.size) + 2.0;
+        let (w, h) = (i64::from(r.width), i64::from(r.height));
+        let edge = |v: f64, lo: i64, hi: i64| if v.is_finite() { (v.floor() as i64).clamp(lo, hi) } else { 0 };
+        let (lo, hi) = if wrap_width.is_some() { (-w, 2 * w) } else { (0, w) };
+        let (c0, c1) = (edge(c0 - margin, lo, hi), edge(c1 + margin + 1.0, lo, hi));
+        let (r0, r1) = (edge(r0 - margin, 0, h), edge(r1 + margin + 1.0, 0, h));
+        let (cols, rows) = ((c1 - c0).max(0), (r1 - r0).max(0));
+        let corners = usize::try_from((cols + 1).saturating_mul(rows + 1)).unwrap_or(usize::MAX);
+        let mut means = FlatMeans { flats, origin: (c0, r0), cols: 0, rows: 0, sums: Vec::new(), counts: Vec::new() };
+        if corners > MAX_FLAT_CELLS || cols == 0 || rows == 0 {
+            return means;
+        }
+        let stride = cols as usize + 1;
+        let (mut sums, mut counts) = (vec![0.0; corners], vec![0u32; corners]);
+        for j in 0..rows as usize {
+            let (mut sum, mut count) = (0.0, 0);
+            for i in 0..cols as usize {
+                if let Some(v) = value(r, mask, band, c0 + i as i64, r0 + j as i64, wrap_width) {
+                    sum += f64::from(v);
+                    count += 1;
+                }
+                let (above, at) = (j * stride + i + 1, (j + 1) * stride + i + 1);
+                sums[at] = sums[above] + sum;
+                counts[at] = counts[above] + count;
+            }
+        }
+        (means.cols, means.rows, means.sums, means.counts) = (cols, rows, sums, counts);
+        means
+    }
+
+    /// The mean of the valid heights of `band` within the neighbourhood of the cell `(ci, ri)`:
+    /// from the table when it covers it (a whole turn's column a turn either way), or else summed
+    /// cell by cell. `None` when none is valid.
+    fn mean(&self, r: &Raster, mask: &RasterMask, band: usize, wrap_width: Option<i64>, (ci, ri): (i64, i64)) -> Option<f64> {
+        let s = i64::from(self.flats.size);
+        let (w, h) = (i64::from(r.width), i64::from(r.height));
+        let (y0, y1) = ((ri - s).max(0), (ri + s + 1).min(h));
+        let (x0, x1) = if wrap_width.is_some() { (ci - s, ci + s + 1) } else { ((ci - s).max(0), (ci + s + 1).min(w)) };
+        let turns: &[i64] = if wrap_width.is_some() { &[0, -w, w] } else { &[0] };
+        let (ox, oy) = self.origin;
+        for turn in turns {
+            let (x0, x1) = (x0 + turn, x1 + turn);
+            if x0 >= ox && x1 <= ox + self.cols && y0 >= oy && y1 <= oy + self.rows {
+                let stride = self.cols + 1;
+                let at = |x: i64, y: i64| ((y - oy) * stride + (x - ox)) as usize;
+                let (a, b, c, d) = (at(x0, y0), at(x1, y0), at(x0, y1), at(x1, y1));
+                let sum = self.sums[d] - self.sums[b] - self.sums[c] + self.sums[a];
+                let n = self.counts[d] + self.counts[a] - self.counts[b] - self.counts[c];
+                return (n > 0).then(|| sum / f64::from(n));
+            }
+        }
+        mean_by_cells(r, mask, band, wrap_width, (x0, x1), (y0, y1))
+    }
+}
+
+/// The mean of the valid heights of `band` of `r` over the columns `x` and rows `y` (half-open),
+/// read one by one; `None` when none is valid.
+fn mean_by_cells(r: &Raster, mask: &RasterMask, band: usize, wrap_width: Option<i64>, x: (i64, i64), y: (i64, i64)) -> Option<f64> {
+    let (mut sum, mut n) = (0.0, 0u32);
+    for row in y.0..y.1 {
+        for col in x.0..x.1 {
+            if let Some(v) = value(r, mask, band, col, row, wrap_width) {
+                sum += f64::from(v);
+                n += 1;
+            }
+        }
+    }
+    (n > 0).then(|| sum / f64::from(n))
+}
+
 /// What pass 1 of [`draw`] reads: where each screen pixel falls in the raster, and how to
 /// sample it there.
 struct Pass1<'a> {
     r: &'a Raster,
     view: &'a View,
     place: Place<'a>,
+    /// The direct operation from the map's system to the raster's ([`direct_of`]).
+    direct: Option<&'a Reprojection>,
     k: f64,
     /// A rotated raster's centre on screen and the sine and cosine of its back-rotation.
     rotated: Option<((f64, f64), f64, f64)>,
@@ -739,8 +891,12 @@ struct Pass1<'a> {
     fill: f64,
     /// Shaded Relief's rock on steep slopes, when it has one.
     rock: Option<Rock>,
+    /// Shaded Relief's terrain type (see [`relief_hillshade`]): the sun's light only.
+    terrain_type: f64,
     /// The terrain's water, for Shaded Relief: its cells take its level and flat ground's light.
     water: Option<WaterCells<'a>>,
+    /// Shaded Relief's detail on flat ground, when it has some.
+    flats: Option<FlatMeans>,
     resampling: Resampling,
     alpha_band: Option<usize>,
     /// The alpha band's opaque value (its pixel type's: 65535 for 16 bits).
@@ -796,7 +952,15 @@ impl Pass1<'_> {
                     // Back-rotate the screen pixel about the centre, then find its source exactly.
                     Some((centre, sin, cos)) => {
                         let (ddx, ddy) = (px as f64 + 0.5 - centre.0, py as f64 + 0.5 - centre.1);
-                        source(r, self.view, self.place, self.k, centre.0 + ddx * cos - ddy * sin, centre.1 + ddx * sin + ddy * cos)
+                        source(
+                            r,
+                            self.view,
+                            self.place,
+                            self.direct,
+                            self.k,
+                            centre.0 + ddx * cos - ddy * sin,
+                            centre.1 + ddx * sin + ddy * cos,
+                        )
                     }
                     None => {
                         let u = dx as f64 + 0.5;
@@ -806,7 +970,7 @@ impl Pass1<'_> {
                             (Some(a), Some(b)) if (a.0 - b.0).abs() <= self.seam => Some((lerp(a.0, b.0, fx), lerp(a.1, b.1, fx))),
                             // Near the edge of the projection's valid area, or across a seam:
                             // transform this pixel exactly.
-                            _ => source(r, self.view, self.place, self.k, px as f64 + 0.5, py as f64 + 0.5),
+                            _ => source(r, self.view, self.place, self.direct, self.k, px as f64 + 0.5, py as f64 + 0.5),
                         }
                     }
                 };
@@ -929,7 +1093,8 @@ impl Pass1<'_> {
     }
 
     /// The lights on the relief's cell `(ci, ri)`, from 0 to 255 and not rounded: the direct
-    /// light, the hillshade of its 3 × 3 window times what the cast shadows leave on it; and the
+    /// light, the hillshade of its 3 × 3 window (its gradient reshaped by the terrain type, see
+    /// [`relief_hillshade`]) times what the cast shadows leave on it; and the
     /// ambient light, scaled by the sky the cell sees; the fill light (see [`FILL_ALTITUDE`]), which
     /// nothing shadows; and its share of rock (see [`Rock::share`]), from the ground's own slope in
     /// the same window. `centre` is the cell's height, and stands in for a neighbour that is no
@@ -953,7 +1118,19 @@ impl Pass1<'_> {
         let left = |grid: Option<(&[u8], f64)>| {
             grid.and_then(|(grid, strength)| grid.get(at).map(|v| 1.0 - strength * (1.0 - f64::from(*v) / 255.0)))
         };
-        let mut direct = f64::from(hillshade(&z, self.cell.0, self.cell.1, az, alt, zf));
+        // The terrain type reshapes the gradient for the sun's light alone (#3142): the fill light
+        // and rock below, like the cast shadows and the sky, keep the ground's own slope.
+        let mut direct = f64::from(relief_hillshade(&z, self.cell.0, self.cell.1, az, alt, zf, self.terrain_type));
+        // Flat ground's detail (#3143): its height above its neighbourhood moves its light. Ground
+        // as steep as `Flats::SLOPE` or more is left as it was.
+        if let Some(flats) = &self.flats {
+            let degrees = slope(&z, self.cell.0, self.cell.1);
+            if degrees < Flats::SLOPE
+                && let Some(mean) = flats.mean(r, self.mask, band, self.wrap_width, (ci, ri))
+            {
+                direct = (direct + flats.flats.shift(degrees, centre - mean)).clamp(0.0, 255.0);
+            }
+        }
         if let Some(left) = left(self.shadow) {
             direct *= left;
         }
@@ -1087,7 +1264,23 @@ mod tests {
 
     /// A Shaded Relief without a ramp or rock, lit from `azimuth` and `altitude`.
     fn grey_relief(azimuth: f64, altitude: f64, z_factor: f64, shadow: f64, sky: f64) -> RasterRenderer {
-        RasterRenderer::ShadedRelief { band: 0, ramp: None, azimuth, altitude, z_factor, shadow, sky, fill: 0.0, rock: None }
+        RasterRenderer::ShadedRelief {
+            band: 0,
+            ramp: None,
+            azimuth,
+            altitude,
+            z_factor,
+            shadow,
+            sky,
+            fill: 0.0,
+            rock: None,
+            ambient: None,
+            balanced: false,
+            shadow_softness: None,
+            aerial: 0.0,
+            terrain_type: 0.0,
+            flats: None,
+        }
     }
 
     /// A raster turned by a hair either side of none isn't turned: it is drawn at the view's
@@ -1181,6 +1374,12 @@ mod tests {
                 sky: 0.0,
                 fill: 0.0,
                 rock: None,
+                ambient: None,
+                balanced: false,
+                shadow_softness: None,
+                aerial: 0.0,
+                terrain_type: 0.0,
+                flats: None,
             };
             style.resampling = Resampling::Nearest;
             let mut pm = Pixmap::new(1, 1).unwrap();
@@ -1354,6 +1553,12 @@ mod tests {
                 sky: 0.0,
                 fill,
                 rock: None,
+                ambient: None,
+                balanced: false,
+                shadow_softness: None,
+                aerial: 0.0,
+                terrain_type: 0.0,
+                flats: None,
             };
             style.resampling = Resampling::Nearest;
             let view = View {
@@ -1382,6 +1587,66 @@ mod tests {
         assert_eq!(drawn(flat, 1.0), drawn(flat, 0.0), "flat ground gains nothing");
         assert_eq!(drawn(to_sun, 1.0), drawn(to_sun, 0.0), "nor a slope turned to the sun");
         assert!(drawn(to_fill, 0.3) > drawn(to_fill, 0.0) && drawn(to_fill, 1.0) > drawn(to_fill, 0.3), "a slope turned to the fill");
+    }
+
+    /// The terrain type (#3142) reshapes only the sun's light: on a gentle slope turned from a western
+    /// sun toward the fill light, the hillshade is [`relief_hillshade`]'s, while the fill light and
+    /// rock keep the ground's own slope; 0 draws today's pixels.
+    #[test]
+    fn the_terrain_type_reshapes_only_the_suns_light() {
+        let rock = Rock { from: 2.0, to: 20.0, color: rustgis_map::Rgba::rgb(0xB2, 0xAC, 0xA4) };
+        // Three columns of 100 m cells falling 10 m a cell to the east (5.7°): the middle cell.
+        let east = [120.0, 110.0, 100.0];
+        let gt = GeoTransform { origin_x: 0.0, origin_y: 300.0, pixel_width: 100.0, pixel_height: -100.0 };
+        let r = Raster::new("relief", 3, 3, vec![east.map(|h| h as f32).repeat(3)], gt, Crs::WebMercator, None, ColorHint::Gray, "Float32")
+            .unwrap();
+        let z: [f64; 9] = std::array::from_fn(|k| east[k % 3]);
+        let painted = |terrain_type: f64| {
+            let mut style = RasterStyle::default_for(&r);
+            style.renderer = RasterRenderer::ShadedRelief {
+                band: 0,
+                ramp: None,
+                azimuth: 270.0,
+                altitude: 45.0,
+                z_factor: 2.0,
+                shadow: 0.0,
+                sky: 0.0,
+                fill: 0.5,
+                rock: Some(rock),
+                ambient: None,
+                balanced: false,
+                shadow_softness: None,
+                aerial: 0.0,
+                terrain_type,
+                flats: None,
+            };
+            style.resampling = Resampling::Nearest;
+            let view = View {
+                width: 1.0,
+                height: 1.0,
+                pixels_per_point: 1.0,
+                camera: Camera { center: Coord::new(150.0, 150.0), res: 1.0, bearing: 0.0, pitch: 0.0 },
+                sky: false,
+            };
+            let mut pm = Pixmap::new(1, 1).unwrap();
+            draw(&mut pm, &r, &style, None, &view, 1.0, false, Place::Flat(&Flat::Mercator, "mercator"), Lights::default());
+            let p = pm.pixel(0, 0).unwrap();
+            // The sun's light reshaped; the fill light and rock from the ground's own slope.
+            let sun = relief_hillshade(&z, 100.0, 100.0, 270.0, 45.0, 2.0, terrain_type);
+            let toward = f64::from(hillshade(&z, 100.0, 100.0, 90.0, FILL_ALTITUDE, 2.0));
+            let fill = (0.5 * (toward - FILL_FLAT).max(0.0)).round() as u8;
+            let rocky = (rock.share(slope(&z, 100.0, 100.0)) * 255.0).round() as u8;
+            let want = Colorizer::new(&style, &r, None).color_lit(&[110.0], Some(sun), None, Some(fill), Some(rocky)).unwrap();
+            ([p.red(), p.green(), p.blue(), p.alpha()], want, sun)
+        };
+        let (today, want, sun) = painted(0.0);
+        assert_eq!(today, want, "0 draws today's pixels");
+        assert_eq!(sun, hillshade(&z, 100.0, 100.0, 270.0, 45.0, 2.0));
+        for terrain_type in [0.6, -0.6, 1.0] {
+            let (drawn, want, sun) = painted(terrain_type);
+            assert_eq!(drawn, want, "{terrain_type}");
+            assert_ne!(drawn, today, "{terrain_type}: {sun}");
+        }
     }
 
     /// A 0–360° grid seen across its seam: the part in view is two strips, one at each end of
@@ -1619,6 +1884,27 @@ mod tests {
         assert!(at(-5.0).1 > at(-100.0).1 && at(5.0).1 < at(80.0).1, "{:?} {:?}", at(-5.0), at(5.0));
     }
 
+    /// A raster in Gauss-Krüger zone 3 on DHDN (EPSG:31467) on a map in ETRS89 UTM 32N
+    /// (EPSG:25832): each map place is looked up in the raster by the direct operation between the
+    /// two, as a held layer's features are drawn, not through WGS 84 (0.37 m off there). PROJ 9.9.0:
+    ///   echo "513223.740371 5403015.206314" | cs2cs -f %.6f EPSG:25832 EPSG:31467
+    ///     ->  5404737.597295 3513304.512454   ("DHDN to ETRS89 (2)", northing first)
+    #[test]
+    fn a_raster_on_a_datum_pair_is_drawn_by_the_direct_operation() {
+        let gt = GeoTransform { origin_x: 3_513_000.0, origin_y: 5_405_000.0, pixel_width: 1.0, pixel_height: -1.0 };
+        let r = Raster::new("gk", 1000, 1000, vec![vec![1.0; 1_000_000]], gt, Crs::Epsg(31467), None, ColorHint::Gray, "Float32").unwrap();
+        let flat = Flat::of(&rustgis_map::Projection::Custom("EPSG:25832".into()));
+        let camera = Camera { center: Coord::new(513_223.740371, 5_403_015.206314), res: 1.0, bearing: 0.0, pitch: 0.0 };
+        let view = View { width: 2.0, height: 2.0, pixels_per_point: 1.0, camera, sky: false };
+        let place = Place::Flat(&flat, "EPSG:25832");
+        let (c, row) = source(&r, &view, place, direct_of(&r, place).as_ref(), 1.0, 1.0, 1.0).unwrap();
+        let (x, y) = (3_513_000.0 + c, 5_405_000.0 - row);
+        assert!((x - 3_513_304.512454).abs() < 1e-3 && (y - 5_404_737.597295).abs() < 1e-3, "{x} {y}");
+        // The way through WGS 84 lands elsewhere.
+        let via = r.transformer().from_lonlat(flat.inverse(camera.center).unwrap()).unwrap();
+        assert!((via.x - x).hypot(via.y - y) > 0.1, "{via:?}");
+    }
+
     /// A lon/lat grid on a map centred on the Pacific: across 180°, where the source longitude
     /// jumps from one end of the grid to the other, no strip of values from elsewhere shows.
     #[test]
@@ -1686,8 +1972,23 @@ mod tests {
         let data = [0.0, 0.0, 20.0, 60.0, 120.0, 200.0].repeat(3);
         let r = Raster::new("relief", 6, 3, vec![data], gt, Crs::WebMercator, None, ColorHint::Gray, "Float32").unwrap();
         let mut style = RasterStyle::default_for(&r);
-        style.renderer =
-            RasterRenderer::ShadedRelief { band: 0, ramp: None, azimuth, altitude: 45.0, z_factor, shadow: 0.0, sky: 0.0, fill, rock };
+        style.renderer = RasterRenderer::ShadedRelief {
+            band: 0,
+            ramp: None,
+            azimuth,
+            altitude: 45.0,
+            z_factor,
+            shadow: 0.0,
+            sky: 0.0,
+            fill,
+            rock,
+            ambient: None,
+            balanced: false,
+            shadow_softness: None,
+            aerial: 0.0,
+            terrain_type: 0.0,
+            flats: None,
+        };
         style.resampling = resampling;
         let view = View {
             width: 600.0,
@@ -1699,6 +2000,139 @@ mod tests {
         let mut pm = Pixmap::new(600, 1).unwrap();
         draw(&mut pm, &r, &style, None, &view, 1.0, false, Place::Flat(&Flat::Mercator, "mercator"), Lights::default());
         (0..600).map(|x| pm.pixel(x, 0).map_or([0; 3], |p| [p.red(), p.green(), p.blue()])).collect()
+    }
+
+    /// A plain at 100 m, 48 × 40 cells of 30 m (one pixel each), with low bumps, a levee half a
+    /// metre high, a channel a metre deep, a hill whose sides are steeper than 4° and no data in a
+    /// corner.
+    fn plain_with_landforms() -> Raster {
+        let (cols, rows) = (48usize, 40usize);
+        let data = (0..rows * cols)
+            .map(|i| {
+                let (c, r) = ((i % cols) as f32, (i / cols) as f32);
+                let bumps = 0.3 * ((c * 0.9).sin() * (r * 0.7).cos());
+                let hill = (40.0 - 6.0 * (c - 36.0).hypot(r - 28.0)).max(0.0);
+                match (i % cols, i / cols) {
+                    (0..3, 0..3) => -9999.0,
+                    (_, 10) => 100.6 + bumps,
+                    (20, _) => 99.0 + bumps,
+                    _ => 100.0 + bumps + hill,
+                }
+            })
+            .collect();
+        let gt = GeoTransform { origin_x: 0.0, origin_y: rows as f64 * 30.0, pixel_width: 30.0, pixel_height: -30.0 };
+        Raster::new("plain", cols as u32, rows as u32, vec![data], gt, Crs::WebMercator, Some(-9999.0), ColorHint::Gray, "Float32").unwrap()
+    }
+
+    /// Flat ground's detail (#3143) moves each cell's direct light by its height above the mean of
+    /// its neighbourhood, by the formula: every pixel against main's light worked out here, the
+    /// mean summed cell by cell. None, and an amount of 0, draw exactly today's pixels; ground as
+    /// steep as 4° or more keeps them; a levee brightens, a channel darkens.
+    #[test]
+    fn flat_ground_detail_moves_the_light_of_flat_ground_by_its_height() {
+        let r = plain_with_landforms();
+        let (cols, rows) = (r.width as usize, r.height as usize);
+        let view = View {
+            width: cols as f64,
+            height: rows as f64,
+            pixels_per_point: 1.0,
+            camera: Camera { center: Coord::new(cols as f64 * 15.0, rows as f64 * 15.0), res: 30.0, bearing: 0.0, pitch: 0.0 },
+            sky: false,
+        };
+        let height = |c: i64, row: i64| r.value(0, c, row);
+        let paint = |flats: Option<Flats>| {
+            let mut style = RasterStyle::default_for(&r);
+            style.renderer = grey_relief(315.0, 45.0, 1.0, 0.0, 0.0);
+            if let RasterRenderer::ShadedRelief { flats: f, ramp, .. } = &mut style.renderer {
+                (*f, *ramp) = (flats, Some(rustgis_map::Ramp::Terrain));
+            }
+            style.resampling = Resampling::Nearest;
+            let mut pm = Pixmap::new(cols as u32, rows as u32).unwrap();
+            draw(&mut pm, &r, &style, None, &view, 1.0, false, Place::Flat(&Flat::Mercator, "mercator"), Lights::default());
+            let px = |i: usize| pm.pixel((i % cols) as u32, (i / cols) as u32).filter(|p| p.alpha() > 0);
+            let drawn: Vec<Option<[u8; 4]>> = (0..rows * cols).map(|i| px(i).map(|p| [p.red(), p.green(), p.blue(), p.alpha()])).collect();
+            (style, drawn)
+        };
+        // Main's light, the detail added as the issue has it.
+        let (cell_x, cell_y) = r.cell_size_m();
+        let want = |style: &RasterStyle, flats: Option<Flats>, c: i64, row: i64| {
+            let centre = f64::from(height(c, row)?);
+            let mut z = [centre; 9];
+            for (k, (dx, dy)) in [(-1, -1), (0, -1), (1, -1), (-1, 0), (0, 0), (1, 0), (-1, 1), (0, 1), (1, 1)].into_iter().enumerate() {
+                z[k] = height(c + dx, row + dy).map_or(centre, f64::from);
+            }
+            let mut direct = f64::from(hillshade(&z, cell_x, cell_y, 315.0, 45.0, 1.0));
+            let degrees = slope(&z, cell_x, cell_y);
+            if let Some(flats) = flats.filter(|f| f.amount > 0.0 && degrees < 4.0) {
+                let s = i64::from(flats.size);
+                let near: Vec<f64> =
+                    (row - s..=row + s).flat_map(|y| (c - s..=c + s).filter_map(move |x| height(x, y))).map(f64::from).collect();
+                let mean = near.iter().sum::<f64>() / near.len() as f64;
+                direct = (direct + flats.shift(degrees, centre - mean)).clamp(0.0, 255.0);
+            }
+            Colorizer::new(style, &r, None).color(&[centre as f32], Some(direct.round() as u8))
+        };
+        let (_, today) = paint(None);
+        let some = |amount, size| Some(Flats { amount, size });
+        let red = |px: Option<[u8; 4]>| px.map_or(0, |p| i32::from(p[0]));
+        for flats in [None, some(0.0, 6), some(1.0, 3), Some(Flats::DEFAULT), some(0.5, 9)] {
+            let (style, drawn) = paint(flats);
+            let mut moved = 0;
+            for (i, px) in drawn.iter().enumerate() {
+                let (c, row) = ((i % cols) as i64, (i / cols) as i64);
+                assert_eq!(*px, want(&style, flats, c, row), "{flats:?} at {c}, {row}");
+                moved += usize::from(*px != today[i]);
+            }
+            // The hill's sides keep today's light.
+            for (c, row) in [(36, 23), (31, 28), (40, 31)] {
+                assert_eq!(drawn[row * cols + c], today[row * cols + c], "{flats:?}: steep at {c}, {row}");
+            }
+            if flats.is_none_or(|f| f.amount == 0.0) {
+                assert_eq!(moved, 0, "{flats:?}: today's pixels");
+            } else {
+                assert!(moved > cols * rows / 2, "{flats:?}: {moved}");
+                assert!(red(drawn[10 * cols + 10]) > red(today[10 * cols + 10]), "{flats:?}: the levee brightens");
+                assert!(red(drawn[30 * cols + 20]) < red(today[30 * cols + 20]), "{flats:?}: the channel darkens");
+            }
+        }
+    }
+
+    /// A cell's mean from the table of sums is the one summed cell by cell, on a grid with no data
+    /// and masked heights, at its edges, across a whole turn's seam, and for the cells the table
+    /// doesn't cover (summed as they come). A size written past the widest is the widest.
+    #[test]
+    fn flat_means_from_the_table_are_the_cells_own() {
+        let (cols, rows) = (24i64, 10i64);
+        let data: Vec<f32> = (0..cols * rows).map(|i| if i % 17 == 5 { -9999.0 } else { ((i * 37) % 23) as f32 * 1.5 }).collect();
+        let mask = RasterMask { values: vec![9.0], ..RasterMask::default() };
+        for (crs, gt) in [
+            (Crs::WebMercator, GeoTransform { origin_x: 0.0, origin_y: 300.0, pixel_width: 30.0, pixel_height: -30.0 }),
+            (Crs::LonLat, GeoTransform { origin_x: -180.0, origin_y: 90.0, pixel_width: 15.0, pixel_height: -18.0 }),
+        ] {
+            let r = Raster::new("dem", cols as u32, rows as u32, vec![data.clone()], gt, crs, Some(-9999.0), ColorHint::Gray, "Float32")
+                .unwrap();
+            let wrap = full_turn_width(&r);
+            assert_eq!(wrap.is_some(), crs == Crs::LonLat);
+            let all: Vec<_> = (0..cols * rows).map(|i| Some(((i % cols) as f64 + 0.5, (i / cols) as f64 + 0.5))).collect();
+            let west: Vec<_> = (0..rows).map(|j| Some((0.5, j as f64 + 0.5))).collect();
+            assert_eq!(FlatMeans::new(Flats { amount: 1.0, size: 10_000 }, &r, &mask, 0, wrap, &all).flats.size, Flats::MAX_SIZE);
+            for size in [1, 3, 6] {
+                for (grid, covered) in [(&all, true), (&west, false)] {
+                    let means = FlatMeans::new(Flats { amount: 1.0, size }, &r, &mask, 0, wrap, grid);
+                    assert_eq!(means.cols >= cols, covered, "{crs:?} {size}");
+                    for (c, row) in (0..cols * rows).map(|i| (i % cols, i / cols)) {
+                        let s = i64::from(size);
+                        let x = if wrap.is_some() { (c - s, c + s + 1) } else { ((c - s).max(0), (c + s + 1).min(cols)) };
+                        let cells = mean_by_cells(&r, &mask, 0, wrap, x, ((row - s).max(0), (row + s + 1).min(rows)));
+                        let mean = means.mean(&r, &mask, 0, wrap, (c, row));
+                        assert!(
+                            mean.zip(cells).is_some_and(|(a, b)| (a - b).abs() < 1e-9),
+                            "{crs:?} {size} {c}, {row}: {mean:?} {cells:?}"
+                        );
+                    }
+                }
+            }
+        }
     }
 
     /// Rock on steep slopes (#1913) tints by the ground's own slope before the light: the cells

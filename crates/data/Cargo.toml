@@ -9,6 +9,7 @@ description = "RustGIS L1: feature model, attribute values, vector I/O (GeoJSON,
 workspace = true
 
 [dependencies]
+hayro = { workspace = true, optional = true }
 rustgis-geom = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -19,11 +20,12 @@ csv = { workspace = true }
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 shapefile = { workspace = true }
 encoding_rs = { workspace = true }
+# Coordinate column names compared in one Unicode form (NFC), whatever form a file saved them in.
+unicode-normalization = "0.1"
 # Zstandard, the usual compression of COGs, is C code that compiles to WebAssembly with clang
 # (on the CI runners), so the browser decodes it too.
 tiff = { workspace = true, features = ["zstd"] }
 weezl.workspace = true
-crs-definitions = { workspace = true }
 terrio-crs = { workspace = true }
 miniz_oxide = { workspace = true }
 roxmltree = { workspace = true }
@@ -48,6 +50,12 @@ lz4_flex = { workspace = true }
 ruzstd = { workspace = true }
 lerc-reader = { workspace = true }
 lerc-core = { workspace = true }
+
+# A Shapefile's `.dbf` header holds the day it was written, which `dbase` reads from `time`'s
+# clock. Without this feature that clock is std's, which panics in the browser, so a Shapefile
+# export stopped the web app (opengeos/GeoLibre#3648); with it, the clock is JavaScript's.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+time = { version = "0.3", default-features = false, features = ["wasm-bindgen"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 rusqlite = { workspace = true }
@@ -78,8 +86,15 @@ rustls-native-certs = "0.8"
 rustix = { version = "1.1", features = ["process", "fs"] }
 
 [features]
+# PDF pages read as rasters, GeoPDFs placed by their coordinates (#2336): the desktop, command line
+# and Python apps turn it on; the browser and phone apps leave it off, where it would add megabytes
+# for a format seldom opened there. An app built on the engine may turn it on anywhere.
+pdf = ["dep:hayro"]
 # The JSON Schema of the saved types (`cargo xtask schema`).
 schema = ["dep:schemars", "rustgis-geom/schema"]
+# Marks direct uses of the row vector and of `Feature`'s fields as deprecated, so that
+# `cargo xtask rows` can count them outside this crate (#2431). Nothing else turns it on.
+count-row-uses = []
 
 [dev-dependencies]
 # Writing sample GeoParquet files.
@@ -89,6 +104,8 @@ arrow-schema = { workspace = true }
 proptest = { workspace = true }
 # Writing LERC blobs with masks, band sets and padded strips that GDAL never writes.
 lerc-writer = "0.5"
+# Building FlatGeobuf geometries no writer makes (the version flatgeobuf uses).
+flatbuffers = "24.12"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 # Writing Zstandard-compressed GeoTIFFs.

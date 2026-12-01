@@ -63,6 +63,11 @@ pub struct Threads {
 }
 
 impl Threads {
+    /// How many threads there are, working or waiting for a follow-up.
+    pub(crate) fn count(&self) -> usize {
+        self.runs.len()
+    }
+
     /// Publish the shared approval setting synchronously to every live ACP session.
     pub(crate) fn set_auto(&self, auto: bool) {
         for t in &self.runs {
@@ -103,8 +108,8 @@ fn cli() -> Option<PathBuf> {
     names.iter().map(|name| exe.with_file_name(name)).find(|p| p.is_file())
 }
 
-/// Starts the tasks the assistant handed out, and passes on what threads did, asked and
-/// reported (the assistant's pane gives them to it once it's free, [`crate::assistantpane::deliver`]).
+/// Starts the tasks the assistant handed out, passes on what threads did, asked and reported,
+/// and gives the assistant the reports once it's free.
 pub fn poll(app: &mut RustGisApp, ctx: &egui::Context) {
     // Apply restored/programmatic setting changes before queued tasks or follow-ups start.
     let auto = app.assistant.agents_auto;
@@ -160,6 +165,17 @@ pub fn poll(app: &mut RustGisApp, ctx: &egui::Context) {
     }
     for id in closed {
         close(app, &id);
+    }
+    deliver(app, ctx);
+}
+
+/// The threads' reports, to the assistant once it's free.
+fn deliver(app: &mut RustGisApp, ctx: &egui::Context) {
+    let Some(mut agent) = app.assistant.agent.take() else { return };
+    let step = agent.deliver(&app.session);
+    app.assistant.agent = Some(agent);
+    if let Some(step) = step {
+        crate::assistant::follow(app, step, ctx);
     }
 }
 

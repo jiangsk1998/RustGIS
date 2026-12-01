@@ -2,7 +2,7 @@
 //! layer templates, tasks, and 3D export (Home › Add; Data › Layer Templates and Styles; Publish ›
 //! Package, Save As and Output; Command Search for map/template imports).
 
-use std::fmt::Write as _;
+use std::borrow::Cow;
 use std::path::Path;
 
 use rustgis_data::{Dataset, Field, FieldType, Geometry, GeometryType};
@@ -11,6 +11,7 @@ use rustgis_map::palette::{RampFormat, read_ramps};
 use rustgis_map::{Layer, Map, Ramp};
 use serde_json::{Value, json};
 
+use super::exports::Output;
 use super::{b, f, need_feature_layer, need_layer, ps};
 use crate::project::{StyleItem, Task, TaskStep};
 use crate::{CmdResult, CommandSpec as C, Project, Session};
@@ -20,6 +21,12 @@ use crate::{CmdResult, CommandSpec as C, Project, Session};
 /// item file may be a whole project (Import Maps reads `.rgis` files).
 fn max_file() -> u64 {
     crate::project::max_bytes()
+}
+
+/// Save Layer File saves the active layer, or a group (#2870) with none active: only a map with
+/// neither has nothing to save. Saving a layer without one active is refused by its own step.
+fn need_layer_or_group(s: &Session) -> Option<&'static str> {
+    if s.map().groups.is_empty() { need_layer(s) } else { None }
 }
 
 /// The most steps a task takes (`task.new`).
@@ -65,19 +72,27 @@ pub fn commands() -> Vec<C> {
         }).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files))
         .view(),
         // Map and layer files.
-        C::new("map.save", "Save Map File", "Publish › Save As", |s, p| save_item(s, "map", p)).inputs(map_save_inputs).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files))
+        C::new("map.save", "Save Map File", "Publish › Save As", |s, p| save_item(s, "map.save", "map", p)).inputs(map_save_inputs).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files))
         .view()
         .params(r#"{"path": "*.rgismap", "map"?: name}"#),
         C::new("map.import", "Import", "Command Search", import_maps).roles(&[crate::ParamRole { key: "text", role: crate::Role::Document(crate::Document::Map) }]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files)).params(r#"{"path": "*.rgismap|*.rgis|*.rgispkg" | "text": map file JSON | "data": base64 file}"#),
-        C::new("layer.save", "Save Layer File", "Publish › Save As", |s, p| save_item(s, "layer", p)).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files))
+        C::new("layer.save", "Save Layer File", "Publish › Save As", |s, p| save_item(s, "layer.save", "layer", p)).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files))
         .view()
-        .when(need_layer)
-        .params(r#"{"layer"?, "path": "*.rgislyr"}"#),
+        .when(need_layer_or_group)
+        .params(r#"{"layer"?, "group"?: name|id (the group with its subgroups and their layers, in place of a layer), "path": "*.rgislyr"}"#),
         C::new("layer.addLayerFile", "Add Layer File", "Home › Add", |s, p| {
             let text = read_text(p)?;
-            super::layer::add_layer_text(s, &text)
+            let reach = s.file_reach(p);
+            // A file holding a group places it as Paste Layers does (#2870).
+            if super::group_file::holds_group(&text) {
+                return super::group_file::add_within(s, &text, reach, p);
+            }
+            if ["group", "to"].iter().any(|k| p.get(k).is_some_and(|v| !v.is_null())) {
+                return Err("group and to place the layers of a layer file that holds a group; this one holds one layer".into());
+            }
+            super::layer::add_layer_text_within(s, &text, reach)
         }).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files))
-        .params(r#"{"path"?: "*.rgislyr", "text"?: layer file JSON, "data"?: base64 file}"#),
+        .params(r#"{"path"?: "*.rgislyr", "text"?: layer file JSON, "data"?: base64 file, "group"?: name|id (a file holding a group: into that group, at its top), "to"?: position (a file holding a group: 0 = top, the default)}"#),
         // Styles.
         C::new("style.new", "New Style", "Style › Styles", |s, p| {
             let id = s.layer_id(p)?;
@@ -100,7 +115,7 @@ pub fn commands() -> Vec<C> {
                 s.notify(format!("New Style: the style takes the first {MAX_STYLE_NAME} characters of the layer's name"), false);
             }
             if left_out > 0 {
-                s.notify(format!("Style {name} from {layer}: {left_out} fill(s) No Fill hid couldn't be put back in it, as their classes have fills of their own now, are gone or their opacity wasn't kept; it draws them as the layer does now"), false);
+                s.notify(format!("Style {name} from {layer}: {left_out} fill(s) No Fill hid couldn't be put back in it, as their classes have fills of their own now, are gone or their opacity wasn't kept; the style is saved without them"), false);
             }
             Ok(json!({"style": name}))
         }).roles(&[]).effects(crate::policy::Effects::NONE)
@@ -109,7 +124,10 @@ pub fn commands() -> Vec<C> {
         C::new("style.add", "Add Style", "Style › Styles", |s, p| {
             let text = read_text(p)?;
             crate::project::check_format(&text, "style file")?;
-            let items: Vec<StyleItem> = serde_json::from_str(&text).map_err(|e| format!("not a HuaGIS style file: {e}"))?;
+            let items: Vec<StyleItem> = serde_json::from_str(&text).map_err(|e| format!("not a RustGIS style file: {e}"))?;
+            for notice in crate::project::picture_notices([], items.iter().map(|i| (i.name.as_str(), &i.renderer))) {
+                s.notify_text(notice, false);
+            }
             Ok(json!({"added": add_file_styles(s, "Add Style", items)}))
         }).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files))
         .params(r#"{"path"?: "*.rgisstyle", "text"?: style file JSON, "data"?: base64 file}"#),
@@ -163,7 +181,7 @@ pub fn commands() -> Vec<C> {
             if s.project.styles.len() == before { Err(format!("no style '{name}'")) } else { Ok(Value::Null) }
         }).roles(&[]).effects(crate::policy::Effects::NONE)
         .params(r#"{"name": style}"#),
-        C::new("style.save", "Save Style Items", "Publish › Save As", |s, p| save_item(s, "styles", p)).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files))
+        C::new("style.save", "Save Style Items", "Publish › Save As", |s, p| save_item(s, "style.save", "styles", p)).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files))
         .view()
         .params(r#"{"path": "*.rgisstyle"}"#),
         // Custom colour ramps.
@@ -207,14 +225,14 @@ pub fn commands() -> Vec<C> {
             if s.project.ramps.len() == before { Err(format!("no colour ramp '{name}'")) } else { Ok(Value::Null) }
         }).roles(&[]).effects(crate::policy::Effects::NONE)
         .params(r#"{"name": colour ramp}"#),
-        C::new("ramp.save", "Save Color Ramps", "Publish › Save As", |s, p| save_item(s, "ramps", p)).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files))
+        C::new("ramp.save", "Save Color Ramps", "Publish › Save As", |s, p| save_item(s, "ramp.save", "ramps", p)).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files))
         .view()
         .params(r#"{"path": "*.rgisramp"}"#),
         // Project templates.
-        C::new("project.saveTemplate", "Save Project Template", "Publish › Save As", |s, p| save_item(s, "template", p)).inputs(project_inputs).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files))
+        C::new("project.saveTemplate", "Save Project Template", "Publish › Save As", |s, p| save_item(s, "project.saveTemplate", "template", p)).inputs(project_inputs).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files))
         .view()
         .params(r#"{"path": "*.rgistemplate", "name"?: template name}"#),
-        C::new("project.newTemplate", "New Custom Template", "Publish › Save As", |s, p| save_item(s, "template", p)).inputs(project_inputs).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files))
+        C::new("project.newTemplate", "New Custom Template", "Publish › Save As", |s, p| save_item(s, "project.newTemplate", "template", p)).inputs(project_inputs).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files))
         .view()
         .params(r#"{"path": "*.rgistemplate", "name"?: template name}"#),
         C::new("project.fromTemplate", "Open Custom Template", "Command Search", |s, p| {
@@ -222,7 +240,9 @@ pub fn commands() -> Vec<C> {
             let name = super::within("name", "a project's name", name, 200)?;
             let text = read_text(p)?;
             super::connections::clear_active();
-            let mut proj = match Project::from_import_json(&text, None) {
+            // What it names is held within this as it is read, before anything it names is read.
+            let reach = s.file_reach(p);
+            let (mut proj, named) = match Project::from_import_json_within(&text, None, reach) {
                 Ok(proj) => proj,
                 Err(error) => {
                     super::connections::restore_active(s);
@@ -231,21 +251,22 @@ pub fn commands() -> Vec<C> {
             };
             proj.name = name;
             super::project::reset_to(s, proj);
+            named.say(s, "the template");
             s.path = None;
             super::connections::resolve_project(s);
             super::connections::note_waiting(s);
             Ok(Value::Null)
-        }).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Replaces).with(crate::policy::Effect::Files))
+        }).roles(&[crate::ParamRole { key: "text", role: crate::Role::Document(crate::Document::Project) }]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Replaces).with(crate::policy::Effect::Files))
         .view()
         .params(r#"{"path"?: "*.rgistemplate", "text"?: template JSON, "data"?: base64 file, "name"?: new project name}"#),
         // Packages.
-        C::new("project.package", "Package Project", "Publish › Package", |s, p| save_item(s, "projectPackage", p)).inputs(project_inputs).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files))
+        C::new("project.package", "Package Project", "Publish › Package", |s, p| save_item(s, "project.package", "projectPackage", p)).inputs(project_inputs).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files))
         .view()
         .params(r#"{"path": "*.rgispkg"}"#),
-        C::new("map.package", "Package Map", "Publish › Package", |s, p| save_item(s, if b(p, "mobile").unwrap_or(false) { "mobilePackage" } else { "mapPackage" }, p)).inputs(map_package_inputs).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files))
+        C::new("map.package", "Package Map", "Publish › Package", |s, p| save_item(s, "map.package", if b(p, "mobile").unwrap_or(false) { "mobilePackage" } else { "mapPackage" }, p)).inputs(map_package_inputs).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files))
         .view()
         .params(r#"{"path": "*.rgismpk", "mobile"?: bool (simplify geometry and drop hidden layers, for phones and tablets), "tolerance"?: degrees}"#),
-        C::new("gp.package", "Package Results", "Publish › Package", |s, p| save_item(s, "gpPackage", p)).inputs(gp_package_inputs).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files))
+        C::new("gp.package", "Package Results", "Publish › Package", |s, p| save_item(s, "gp.package", "gpPackage", p)).inputs(gp_package_inputs).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files))
         .view()
         .params(r#"{"path": "*.rgisgpk"}"#),
         // Layer templates.
@@ -309,7 +330,9 @@ pub fn commands() -> Vec<C> {
             }
             let kept = name.chars().count() - if i > 1 { format!(" {i}").chars().count() } else { 0 };
             if kept < base.chars().count() {
-                s.notify(format!("New Task: a task has that name already, so the name given is cut to {kept} characters to fit \" {i}\""), false);
+                // `task.import` adds its task through this command, and is named as itself.
+                let title = if b(p, "imported").unwrap_or(false) { "Import Task" } else { "New Task" };
+                s.notify(format!("{title}: a task has that name already, so the name given is cut to {kept} characters to fit \" {i}\""), false);
             }
             s.project.tasks.push(Task { name: name.clone(), description, steps });
             Ok(json!({"task": name}))
@@ -321,8 +344,8 @@ pub fn commands() -> Vec<C> {
                 return Err(format!("'{}' can't be a task step", step.command));
             }
             let t = task_mut(s, p)?;
-            if t.steps.len() >= 200 {
-                return Err("a task has at most 200 steps".into());
+            if t.steps.len() >= MAX_TASK_STEPS {
+                return Err(format!("a task has at most {MAX_TASK_STEPS} steps"));
             }
             t.steps.push(step);
             Ok(json!({"steps": t.steps.len()}))
@@ -393,12 +416,16 @@ pub fn commands() -> Vec<C> {
             if s.project.tasks.len() == before { Err(format!("no task '{name}'")) } else { Ok(Value::Null) }
         }).roles(&[]).effects(crate::policy::Effects::NONE)
         .params(r#"{"task": name}"#),
-        C::new("task.save", "Save Task Item", "Publish › Save As", |s, p| save_item(s, "task", p)).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files))
+        C::new("task.save", "Save Task Item", "Publish › Save As", |s, p| save_item(s, "task.save", "task", p)).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files))
         .view()
         .params(r#"{"task"?: name, "path": "*.rgistask"}"#),
         C::new("task.import", "Import Task", "Analyze › Tasks", |s, p| {
             let text = read_text(p)?;
-            let t: Task = serde_json::from_str(&text).map_err(|e| format!("not a HuaGIS task: {e}"))?;
+            // A newer format, or a capability this release doesn't know, is refused by name rather
+            // than read without what it adds (#2818); before the steps are read, so a newer file is
+            // told to update RustGIS. A file without a header is a legacy task.
+            crate::project::check_format(&text, "task")?;
+            let t: Task = serde_json::from_str(&text).map_err(|e| format!("not a RustGIS task: {e}"))?;
             // A task from a file is someone else's: it may not read or write files, or run scripts.
             if let Some((i, st)) = t.steps.iter().enumerate().find(|(_, st)| touches_files(s, &st.command, &st.params)) {
                 return Err(format!("step {} ({}) reads or writes files, uses the network or runs other software or reserved actions, which imported tasks can't do", i + 1, st.command));
@@ -415,8 +442,20 @@ pub fn commands() -> Vec<C> {
     ]
 }
 
-fn to_json<T: serde::Serialize>(v: &T) -> Result<Vec<u8>, String> {
-    serde_json::to_vec(v).map_err(|e| e.to_string())
+/// A task's file: the task, with `requires` listing what its steps need when they need anything
+/// (as a model's file does). A RustGIS that checks `requires` (#2867 on) refuses what it would run
+/// without; one that doesn't ignores the key, as it does for any task file today (#2818).
+fn task_json(t: &Task, out: Output<'_>) -> Result<Vec<u8>, String> {
+    // A struct, not a `serde_json::Value`, which would sort the task's keys.
+    #[derive(serde::Serialize)]
+    struct TaskFile<'a> {
+        #[serde(flatten)]
+        task: &'a Task,
+        #[serde(skip_serializing_if = "Vec::is_empty")]
+        requires: Vec<&'static str>,
+    }
+    let requires = crate::project::task_capabilities(&t.steps);
+    out.json(&TaskFile { task: t, requires })
 }
 
 /// Whether command `id` can be added as a task's step (`task.addStep`): a built-in command, and
@@ -428,7 +467,7 @@ pub fn can_be_step(s: &Session, id: &str) -> bool {
 /// The JSON of an item from `text`, or the file at `path`.
 pub(crate) fn read_text(p: &Value) -> Result<String, String> {
     if let Some(text) = inline_text(p)? {
-        return Ok(text);
+        return Ok(text.into_owned());
     }
     match (ps(p, "text"), ps(p, "path")) {
         (Some(t), _) if t.len() as u64 <= max_file() => Ok(t.to_string()),
@@ -458,11 +497,11 @@ pub fn package_text(bytes: &[u8]) -> Result<String, String> {
 /// Most raster bytes embedded in one map, layer or package file, all rasters together. They're
 /// base64'd into JSON (a third larger), which must stay within what packages can be read back
 /// with (`zip::MAX_TOTAL`).
-const MAX_EMBED: u64 = rustgis_data::zip::MAX_TOTAL as u64 / 2;
+pub(crate) const MAX_EMBED: u64 = rustgis_data::zip::MAX_TOTAL as u64 / 2;
 
 /// A raster layer with its file embedded (so the copy stands alone), within what's left of
 /// `budget`. A file that doesn't fit stays linked by its path.
-fn embed_layer(mut l: Layer, budget: &mut u64) -> Layer {
+pub(crate) fn embed_layer(mut l: Layer, budget: &mut u64) -> Layer {
     if let Some(rl) = &mut l.raster
         && rl.embedded.is_none()
         && let Some(path) = rl.path.clone()
@@ -482,6 +521,42 @@ fn embedded_map(m: &Map, budget: &mut u64) -> Map {
     m
 }
 
+/// Most names a package's notice of what it left linked lists; the rest are counted.
+const MAX_LINKED_NAMED: usize = 5;
+
+/// What a package leaves outside it (#2350): the layers of `maps`, once embedded, that are still
+/// read from a local file (a streamed layer, a raster past the budget or whose file is gone) and
+/// their local tile archives. The package holds only their paths, so on another computer it
+/// opens without them. `None` when everything is inside. A note for the caller to say once the
+/// package is delivered: the desktop app builds it before its Save dialog, the browser before its
+/// download.
+fn left_linked<'a>(what: &str, maps: impl IntoIterator<Item = &'a Map>) -> Option<String> {
+    let names: Vec<&str> = maps
+        .into_iter()
+        .flat_map(|m| {
+            let layers = m.layers.iter().filter(|l| l.linked_file().is_some()).map(|l| l.name.as_str());
+            layers.chain(m.tiles.iter().filter(|t| t.archive_file().is_some()).map(|t| t.name.as_str()))
+        })
+        .collect();
+    linked_said(what, "the package", &names)
+}
+
+/// What [`left_linked`] says of the layers `names` left linked to files outside `holder` (the
+/// package, or a layer file holding a group, #2870); `None` when there are none.
+pub(crate) fn linked_said(what: &str, holder: &str, names: &[&str]) -> Option<String> {
+    if names.is_empty() {
+        return None;
+    }
+    let mut listed = names[..names.len().min(MAX_LINKED_NAMED)].join(", ");
+    if names.len() > MAX_LINKED_NAMED {
+        listed.push_str(&format!(" and {} more", names.len() - MAX_LINKED_NAMED));
+    }
+    Some(format!(
+        "{what}: {} layer(s) stay linked to files outside {holder}, so it opens without them on another computer: {listed}",
+        names.len()
+    ))
+}
+
 /// The most maps one `map.import` adds.
 const MAX_IMPORTED_MAPS: usize = 100;
 
@@ -491,7 +566,10 @@ fn import_maps(s: &mut Session, p: &Value) -> CmdResult {
     crate::project::check_format(&text, "map file, project or package")?;
     let dir = ps(p, "path").and_then(|path| std::path::absolute(path).ok()).and_then(|p| p.parent().map(Path::to_path_buf));
     super::connections::clear_active();
-    let maps: Vec<Map> = match serde_json::from_str::<Map>(&text) {
+    // What they name is held within this before anything they name is read: a map file's before
+    // its maps are added, a project's as it is read.
+    let reach = s.file_reach(p);
+    let (maps, named): (Vec<Map>, _) = match serde_json::from_str::<Map>(&text) {
         Ok(mut m) => {
             if crate::project::ensure_map_imports_complete(&m).is_err() {
                 super::connections::restore_active(s);
@@ -506,10 +584,14 @@ fn import_maps(s: &mut Session, p: &Value) -> CmdResult {
             for notice in crate::project::label_losses::map_notices(&text, &m, true) {
                 s.notify(notice, false);
             }
-            vec![m]
+            for notice in crate::project::picture_notices(&m.layers, []) {
+                s.notify_text(notice, false);
+            }
+            let named = crate::received::hold(m.addresses_mut(), reach);
+            (vec![m], named)
         }
-        Err(_) => match Project::from_import_maps_json(&text, dir.as_deref(), MAX_IMPORTED_MAPS) {
-            Ok(mut project) => {
+        Err(_) => match Project::from_import_maps_json_within(&text, dir.as_deref(), MAX_IMPORTED_MAPS, reach) {
+            Ok((mut project, named)) => {
                 let parts = [crate::project::ReadPart::Labels, crate::project::ReadPart::Diagrams, crate::project::ReadPart::Maps];
                 for notice in project.take_read_notices(&parts) {
                     s.notify_text(notice, false);
@@ -519,7 +601,7 @@ fn import_maps(s: &mut Session, p: &Value) -> CmdResult {
                 for (_, notice) in crate::project::label_losses::hidden(imported) {
                     s.notify(notice, false);
                 }
-                project.maps
+                (project.maps, named)
             }
             Err(error) => {
                 super::connections::restore_active(s);
@@ -527,9 +609,24 @@ fn import_maps(s: &mut Session, p: &Value) -> CmdResult {
             }
         },
     };
+    named.say(s, "the map file");
     let mut names = Vec::new();
     let first_map = s.project.maps.len();
+    let mut detached_offline = 0;
+    let mut renamed_offline = 0;
     for mut m in maps.into_iter().take(MAX_IMPORTED_MAPS) {
+        // A map imported without its home area becomes an independent copy.
+        detached_offline += usize::from(m.offline_area_id.take().is_some());
+        // Nor may its title make it one: an older project matches its offline copy by the name
+        // "<area> (offline)", and syncing an unrelated map would delete what it lacks.
+        let suffix = super::field::OFFLINE;
+        if m.name.len() > suffix.len()
+            && m.name.is_char_boundary(m.name.len() - suffix.len())
+            && m.name[m.name.len() - suffix.len()..].eq_ignore_ascii_case(suffix)
+        {
+            m.name = format!("{} (imported)", &m.name[..m.name.len() - suffix.len()]);
+            renamed_offline += 1;
+        }
         // A binding in a file is no authority to use a login here.
         crate::s3_connections::clear_bindings(m.addresses_mut());
         crate::project::clear_login_bindings(m.addresses_mut());
@@ -543,12 +640,25 @@ fn import_maps(s: &mut Session, p: &Value) -> CmdResult {
         m.renew_instance_id();
         s.project.maps.push(m);
     }
+    if detached_offline > 0 {
+        s.notify(
+            format!("{detached_offline} imported map(s) were detached from their offline areas, which aren't imported with maps"),
+            false,
+        );
+    }
+    if renamed_offline > 0 {
+        s.notify(
+            format!("{renamed_offline} imported map(s) titled as offline copies were renamed \"… (imported)\", so they aren't taken for this project's offline maps"),
+            false,
+        );
+    }
     if let Some(message) = super::design::display_area_messages(s.project.maps.iter().skip(first_map).flat_map(|map| map.layers.iter())) {
         s.notify(message, false);
     }
     // Repair what was read (rasters reopen, cameras clamp); the sources that read S3 wait for
     // the saved connection that is to read them.
-    for notice in s.project.normalize_text() {
+    let when = if s.project.maps.len().saturating_sub(first_map) == 1 { "while importing the map" } else { "while importing the maps" };
+    for notice in s.project.normalize_after(when) {
         s.notify_text(notice, false);
     }
     super::connections::restore_active(s);
@@ -556,6 +666,9 @@ fn import_maps(s: &mut Session, p: &Value) -> CmdResult {
     crate::s3_connections::resolve_project_s3(s);
     s.wait_in_place_reads();
     super::project::say_conversion_fallbacks(s);
+    // What the imported maps' block diagrams can't draw their walls, top band or water bed
+    // from, as when a project opens.
+    super::project::say_block_layers(s, first_map..s.project.maps.len());
     super::connections::note_waiting(s);
     if let Some(n) = names.last()
         && let Some(i) = s.project.maps.iter().position(|m| &m.name == n)
@@ -624,24 +737,37 @@ fn add_file_styles(s: &mut Session, what: &str, items: Vec<StyleItem>) -> usize 
 fn import_styles(s: &mut Session, p: &Value) -> CmdResult {
     let text = read_text(p)?;
     crate::project::check_format(&text, "layer file, map file or project")?;
-    let layers: Vec<Layer> = if let Ok(l) = serde_json::from_str::<Layer>(&text) {
+    let layers: Vec<Layer> = if super::group_file::holds_group(&text) {
+        super::group_file::layers_for_styles(s, &text)?
+    } else if let Ok(l) = serde_json::from_str::<Layer>(&text) {
         for notice in crate::project::label_losses::layer_notices(&text, &l, false) {
             s.notify(notice, false);
+        }
+        for notice in crate::project::picture_notices([&l], []) {
+            s.notify_text(notice, false);
         }
         vec![l]
     } else if let Ok(m) = serde_json::from_str::<Map>(&text) {
         for notice in crate::project::label_losses::map_notices(&text, &m, false) {
             s.notify(notice, false);
         }
+        for notice in crate::project::picture_notices(&m.layers, []) {
+            s.notify_text(notice, false);
+        }
         m.layers
     } else {
-        // A project parse opens sources even though this import only takes their styles.
+        // A project parse opens sources even though this import only takes their styles: held
+        // within where the file came from first ([`Session::file_reach`]).
         super::connections::clear_active();
-        let project = Project::from_import_json(&text, None);
+        let project = Project::from_import_json_within(&text, None, s.file_reach(p));
         super::connections::restore_active(s);
-        let mut project = project.map_err(|e| not_a(e, "layer file, map file or project"))?;
+        let (mut project, named) = project.map_err(|e| not_a(e, "layer file, map file or project"))?;
+        named.say(s, "the style file");
         // Styles take the layers' renderers and labels, not their diagrams or the layouts.
         for notice in project.take_read_notices(&[crate::project::ReadPart::Labels]) {
+            s.notify_text(notice, false);
+        }
+        for notice in crate::project::picture_notices(project.maps.iter().flat_map(|m| &m.layers), []) {
             s.notify_text(notice, false);
         }
         project.maps.into_iter().flat_map(|m| m.layers).collect()
@@ -732,6 +858,7 @@ fn template(p: &Project) -> (Project, TemplateLosses) {
         })
         .saturating_add(t.tables.iter().filter(|table| table.source.is_some()).count());
     for m in &mut t.maps {
+        m.offline_area_id = None;
         for l in &mut m.layers {
             l.dataset.features.clear();
             l.selection.clear();
@@ -762,25 +889,31 @@ fn template(p: &Project) -> (Project, TemplateLosses) {
 
 /// Packages only completed imports; runtime download reservations cannot be reopened.
 /// Refuses JSON beyond the project or ZIP inflation limit before creating the archive.
-fn package_project(s: &mut Session) -> Result<Vec<u8>, String> {
+fn package_project(s: &mut Session, notes: &mut rustgis_data::loss::Notes, out: Output<'_>) -> Result<Vec<u8>, String> {
     s.project.ensure_imports_complete()?;
     let mut p = s.project.clone();
     let mut budget = MAX_EMBED;
     for m in &mut p.maps {
         *m = embedded_map(m, &mut budget);
     }
+    // Offline areas are maps too, and their copies keep a streamed layer's source and the tiles.
+    let linked = left_linked("Package Project", p.maps.iter().chain(p.offline_areas.iter().map(|a| &a.data)));
     let name = p.name.clone();
     let readme = format!("{} — a HuaGIS project package.\nOpen it with HuaGIS (Project › Open), or unzip it for {}.rgis.\n", name, name);
     // The package as unzipped, the README with it, within what a zip and a project may hold.
     let limit = crate::project::max_bytes().min(rustgis_data::zip::MAX_TOTAL as u64);
     let room = limit.saturating_sub(readme.len() as u64);
     let package_too_large = || format!("the project is too large to package (maximum {} MiB)", limit >> 20);
-    let (text, report) = crate::durable::output_owned(p, |p| crate::project::json_within(p, room)?.ok_or_else(package_too_large))?;
+    let most = usize::try_from(room).unwrap_or(usize::MAX);
+    let (text, report) = crate::durable::output_owned(p, |p| {
+        out.file_up_to(most, package_too_large, |w| serde_json::to_writer(w, p).map_err(|e| e.to_string()))
+    })?;
     crate::durable::notify(s, &report);
-    rustgis_data::zip::write(&[
-        (format!("{}.{}", safe(&name), crate::project::EXTENSION), text.into_bytes()),
-        ("README.txt".into(), readme.into_bytes()),
-    ])
+    notes.extend(linked);
+    let mut parts = out.parts();
+    parts.push(format!("{}.{}", safe(&name), crate::project::EXTENSION), text)?;
+    parts.push("README.txt".into(), readme.into_bytes())?;
+    parts.zip()
 }
 
 pub(crate) fn safe(name: &str) -> String {
@@ -806,7 +939,13 @@ fn mobile_map(mut m: Map) -> Map {
 }
 
 /// A package of the active map; `mobile` drops hidden layers and simplifies geometry.
-fn package_map(s: &mut Session, mobile: bool, tol: f64) -> Result<Vec<u8>, String> {
+fn package_map(
+    s: &mut Session,
+    mobile: bool,
+    tol: f64,
+    linked: &mut rustgis_data::loss::Notes,
+    out: Output<'_>,
+) -> Result<Vec<u8>, String> {
     let mut m = embedded_map(s.map(), &mut MAX_EMBED.clone());
     if mobile {
         m = mobile_map(m);
@@ -815,10 +954,26 @@ fn package_map(s: &mut Session, mobile: bool, tol: f64) -> Result<Vec<u8>, Strin
     // pole, a one-vertex line part left out, a feature left as it was or too intricate), over all
     // the layers: said once the package is made, one notice per kind (#1811).
     let mut notes = rustgis_analysis::SimplifyNotes::default();
+    // Features with a place that can't be given in longitude/latitude, packaged without their
+    // geometry: one notice for all the layers.
+    let mut unplaced = (0usize, Vec::new());
     if mobile {
+        if tol > 0.0 && out.downloads() {
+            simplified_copies_fit(&m, out.most())?;
+        }
         for l in &mut m.layers {
             if l.is_raster() || tol <= 0.0 {
                 continue;
+            }
+            // Simplified in longitude/latitude, as the tolerance is in degrees, whatever system
+            // the layer holds its coordinates in; the package saves it there.
+            let (lonlat, lost) = l.dataset.in_lonlat_leaving_out()?;
+            if let std::borrow::Cow::Owned(ds) = lonlat {
+                l.dataset = ds;
+            }
+            if lost > 0 {
+                unplaced.0 += lost;
+                unplaced.1.push(l.name.clone());
             }
             for f in &mut l.dataset.features {
                 if let Some(g) = &f.geometry {
@@ -831,29 +986,58 @@ fn package_map(s: &mut Session, mobile: bool, tol: f64) -> Result<Vec<u8>, Strin
         }
     }
     crate::project::ensure_map_imports_complete(&m)?;
+    // After mobile_map: a hidden layer it drops isn't in the package.
+    linked.extend(left_linked("Package Map", [&m]));
     let name = m.name.clone();
-    let (text, report) = crate::durable::output_owned(m, |m| serde_json::to_string(m).map_err(|e| e.to_string()))?;
+    // With the map file's header, so an older reader refuses what it can't draw.
+    let (bytes, report) = crate::durable::output_owned(m, |m| crate::project::map_file_within(m, out))?;
     crate::durable::notify(s, &report);
     let kind = if mobile { "mobile map package" } else { "map package" };
-    let readme = format!("{} — a HuaGIS {kind}.\nAdd it to a project with Data › Import.\n", name);
-    let archive =
-        rustgis_data::zip::write(&[(format!("{}.rgismap", safe(&name)), text.into_bytes()), ("README.txt".into(), readme.into_bytes())])?;
+    let readme = format!("{} — a RustGIS {kind}.\nAdd it to a project with Data › Import.\n", name);
+    let mut parts = out.parts();
+    parts.push(format!("{}.rgismap", safe(&name)), bytes)?;
+    parts.push("README.txt".into(), readme.into_bytes())?;
+    let archive = parts.zip()?;
     for said in notes.without_polar().messages("Mobile map package, simplifying") {
         s.notify(said, false);
+    }
+    if let Some(said) = rustgis_data::unplaced_note("Mobile map package", &unplaced.1.join(", "), unplaced.0) {
+        s.say(said);
     }
     Ok(archive)
 }
 
+/// Refuses a mobile package, before any layer is copied, when the copies simplifying takes (one of
+/// each feature layer's features, all held until the package is made) are more than the `most`
+/// bytes its download has room for.
+fn simplified_copies_fit(m: &Map, most: usize) -> Result<(), String> {
+    let mut needs = 0usize;
+    for l in m.layers.iter().filter(|l| !l.is_raster()) {
+        let before = needs;
+        needs = needs.saturating_add(l.dataset.features.held_bytes());
+        if needs > most {
+            let with = if before == 0 { "simplifying it takes" } else { "with the layers before it, simplifying it takes" };
+            let (needs, room) = rustgis_data::io::sizes_apart(needs, most);
+            return Err(format!(
+                "{}: {with} a copy of {needs} of features, more than the {room} this download has room for; hide the layers you don't need, select the features you need and use Make Layer From Selected Features, give \"tolerance\": 0 to package without simplifying, or use the desktop app",
+                l.name
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// The geoprocessing history with the layers its runs made, as GeoJSON.
-fn package_gp(s: &mut Session) -> Result<Vec<u8>, String> {
+fn package_gp(s: &mut Session, out: Output<'_>) -> Result<Vec<u8>, String> {
     if s.project.gp_history.is_empty() {
         return Err("no geoprocessing has been run yet".into());
     }
-    let (history, report) =
-        crate::durable::output(&mut s.project.gp_history, None, |h| serde_json::to_vec_pretty(h).map_err(|e| e.to_string()))?;
+    let (history, report) = crate::durable::output(&mut s.project.gp_history, None, |h| out.json_pretty(h))?;
     crate::durable::notify(s, &report);
-    let mut entries = vec![("history.json".to_string(), history)];
+    let mut parts = out.parts();
+    parts.push("history.json".to_string(), history)?;
     let mut files = std::collections::HashSet::new();
+    let mut unplaced = (0usize, Vec::new());
     for (_, l) in gp_result_layers(s) {
         // Names that clean up to the same file name get a number.
         let base = safe(&l.name);
@@ -863,12 +1047,27 @@ fn package_gp(s: &mut Session) -> Result<Vec<u8>, String> {
             k += 1;
             file = format!("results/{base}_{k}.geojson");
         }
-        entries.push((file, rustgis_data::io::to_geojson(&l.dataset).to_string().into_bytes()));
+        // GeoJSON is longitude/latitude, whatever system the result holds its coordinates in; a
+        // feature with a place that can't be given there is written without its geometry. Each
+        // is converted as it is written, with no converted copy of the layer.
+        let mut lost = 0;
+        parts.make(file, |w| {
+            lost = rustgis_data::io::write_geojson_in_lonlat(&l.dataset, w).map_err(|e| e.to_string())?;
+            Ok(())
+        })?;
+        if lost > 0 {
+            unplaced.0 += lost;
+            unplaced.1.push(l.name.clone());
+        }
     }
-    rustgis_data::zip::write(&entries)
+    let archive = parts.zip()?;
+    if let Some(said) = rustgis_data::unplaced_note("Geoprocessing package", &unplaced.1.join(", "), unplaced.0) {
+        s.say(said);
+    }
+    Ok(archive)
 }
 
-fn layer_template(s: &mut Session, p: &Value) -> CmdResult {
+pub(super) fn layer_template(s: &mut Session, p: &Value) -> CmdResult {
     let t = ps(p, "template").ok_or("template is required")?;
     let text = |n: &str| Field::new(n, FieldType::Text);
     let (gt, title, fields) = match t {
@@ -888,7 +1087,15 @@ fn layer_template(s: &mut Session, p: &Value) -> CmdResult {
         o => return Err(format!("unknown layer template '{o}'")),
     };
     let name = ps(p, "name").map(str::trim).filter(|n| !n.is_empty()).unwrap_or(title);
-    let id = super::layer::add_dataset(s, Dataset::new(name, gt, fields));
+    let mut ds = Dataset::new(name, gt, fields);
+    // Held in the project's coordinate system, when it has one (#2032 C3a).
+    // One that doesn't convert to longitude/latitude, which the map draws through, is said.
+    if let Some(crs) = s.project.coordinate_system
+        && let Err(e) = ds.hold_as(crs, Some(crs))
+    {
+        s.notify(format!("Layer '{name}' is held in longitude/latitude, not the project's coordinate system: {e}"), false);
+    }
+    let id = super::layer::add_dataset(s, ds);
     if let Some(l) = s.map_mut().layer_mut(id) {
         l.labels.default.field = "name".into();
     }
@@ -933,7 +1140,7 @@ fn run_task(s: &mut Session, p: &Value) -> CmdResult {
             s.narrowed(crate::policy::Narrow::Item { kind: "task", name }, |s| run_task_steps(s, p))?
         }
     }))
-    .unwrap_or_else(|_| Err("the task failed unexpectedly".into()));
+    .unwrap_or_else(|payload| Err(crate::bug("The task", payload.as_ref())));
     s.task_running = false;
     result
 }
@@ -951,8 +1158,6 @@ fn run_task_steps(s: &mut Session, p: &Value) -> CmdResult {
         None => t.steps.iter().cloned().enumerate().collect(),
     };
     let mut done = Vec::new();
-    let mut edited = false;
-    let mut requested = false;
     for (i, st) in steps {
         if st.command.starts_with("task.") {
             return Err(format!("step {} would run another task", i + 1));
@@ -966,7 +1171,6 @@ fn run_task_steps(s: &mut Session, p: &Value) -> CmdResult {
             ));
         }
         let spec = *s.registry.get(&st.command).ok_or_else(|| format!("step {} runs an unknown command '{}'", i + 1, st.command))?;
-        let mutates = spec.mutates;
         // As when run directly, a step naming a layer is checked against that layer.
         if st.params.get("layer").is_some()
             && let Ok(id) = s.layer_id(&st.params)
@@ -978,21 +1182,18 @@ fn run_task_steps(s: &mut Session, p: &Value) -> CmdResult {
         if let Some(why) = blocked {
             return Err(format!("step {} ({}): {why}", i + 1, st.title));
         }
-        // These handlers share the task's one outer transaction. A final request must not
-        // erase the undo step for earlier edits.
-        s.request_only = false;
         // A step that panics fails the task instead of the app (the whole task is one undo step).
         let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let op = s.authorize(&st.command, &st.params)?;
             s.invoke(op, crate::policy::Txn::Shared)
         }))
-        .unwrap_or_else(|_| Err("failed unexpectedly".into()))
+        .unwrap_or_else(|payload| Err(crate::bug(&st.command, payload.as_ref())))
         .map_err(|e| format!("step {} ({}): {e}", i + 1, st.title))?;
-        requested |= s.request_only;
-        edited |= mutates && !s.request_only;
         done.push(json!({"step": i, "title": st.title, "result": r}));
     }
-    s.request_only = requested && !edited;
+    // An undo step only when a step edited ([`Session::shared_step`]); run inside a script, the
+    // script's account, earlier steps included, decides.
+    s.request_only = !s.shared_steps.edited;
     Ok(json!({"task": t.name, "ran": done}))
 }
 
@@ -1083,29 +1284,22 @@ pub(crate) fn names_place(v: &Value, keys: &[&str], depth: usize) -> bool {
 /// are extruded to a height, lines are polylines (OBJ only), points are small cubes. Coordinates
 /// are metres east and north of the layer's south-west corner.
 fn export_3d(s: &mut Session, p: &Value) -> CmdResult {
-    let written = s.notice_mark();
-    let path = ps(p, "path").ok_or("path is required")?.to_string();
-    if path.to_ascii_lowercase().ends_with(".stl") {
-        let (bytes, report, construction_notes) = stl_bytes(s, p)?;
-        rustgis_data::io::write_atomic(Path::new(&path), &bytes).map_err(|e| format!("{path}: {e}"))?;
-        for note in construction_notes {
-            s.notify(note, false);
-        }
-        s.retain_written_notices(written);
-        s.notify_written(format!("Exported {path}"), false);
-        return Ok(json!({
-            "path": path, "bytes": bytes.len(), "triangles": report.triangles,
-            "skippedDegenerate": report.degenerate, "linesDropped": report.lines, "capsFanned": report.fanned,
-        }));
-    }
-    let (obj, construction_notes) = obj_text(s, p)?;
-    rustgis_data::io::write_atomic(Path::new(&path), obj.as_bytes()).map_err(|e| format!("{path}: {e}"))?;
-    for note in construction_notes {
-        s.notify(note, false);
-    }
-    s.retain_written_notices(written);
-    s.notify_written(format!("Exported {path}"), false);
-    Ok(json!({"path": path, "bytes": obj.len()}))
+    super::exports::file_command(s, "share.export3d", p, |s, out| {
+        let path = out.path;
+        let (bytes, answer, notes) = if path.to_ascii_lowercase().ends_with(".stl") {
+            let (bytes, report, notes) = stl_bytes(s, p, out)?;
+            let answer = json!({
+                "path": path, "bytes": bytes.len(), "triangles": report.triangles,
+                "skippedDegenerate": report.degenerate, "linesDropped": report.lines, "capsFanned": report.fanned,
+            });
+            (bytes, answer, notes)
+        } else {
+            let (obj, notes) = obj_text(s, p, out)?;
+            let answer = json!({"path": path, "bytes": obj.len()});
+            (obj, answer, notes)
+        };
+        Ok(super::exports::Made { notes: notes.into(), done: Some(format!("Exported {path}")), ..super::exports::Made::new(bytes, answer) })
+    })
 }
 
 /// Largest OBJ text or STL file written (512 MiB).
@@ -1153,16 +1347,29 @@ struct Mesh {
     fanned: usize,
     /// Whether polylines are kept (OBJ) or only counted (STL, which can't hold them).
     keep_lines: bool,
+    /// The estimated size it stops at, and why.
+    most: (usize, String),
     /// Polygons left out because their outer ring has fewer than 3 vertices.
     skipped: usize,
     /// Holes left out because they have fewer than 3 vertices, so their areas stay solid.
     holes_dropped: usize,
-    /// Polygons and points of zero height left out of STL, which holds solids, not flat sheets.
+    /// Polygons and points of zero height left out of STL, which holds solids, not flat sheets,
+    /// that had an area or a point to lose.
     flat: usize,
+    /// Every feature of zero height STL left out, with an area or not: what a layer of them alone
+    /// is refused for.
+    flat_seen: usize,
     /// Features whose height field isn't a finite number, so they took the default height.
     default_heights: usize,
+    /// Features left out, as a place of each can't be given in longitude/latitude.
+    unplaced: usize,
+    /// The layer's name, for what is said of it.
+    layer: String,
     /// Line parts left out because they have a single vertex.
     short_lines: usize,
+    /// Every line part of two vertices or more, with a length or not: what a layer of lines alone
+    /// is refused for in STL.
+    lines_seen: usize,
 }
 
 impl Orient {
@@ -1200,25 +1407,59 @@ impl Mesh {
         Ok(())
     }
 
+    /// Counts `bytes` more of the file's estimated size, refused past what the mesh may come to.
     fn grow(&mut self, bytes: usize) -> Result<(), String> {
         self.bytes += bytes;
-        // STL's estimate is its exact size, so it stops where the writer would.
-        if self.bytes > if self.keep_lines { MAX_MESH } else { MAX_OBJ } {
-            Err("the 3D file would be too large; export fewer features".into())
-        } else {
-            Ok(())
-        }
+        if self.bytes > self.most.0 { Err(self.most.1.clone()) } else { Ok(()) }
     }
 }
 
-/// A feature layer as a mesh.
-fn layer_mesh(s: &Session, p: &Value, keep_lines: bool) -> Result<Mesh, String> {
+/// The longitude/latitude box of a held layer's features without those with a place that can't
+/// be given there, when it has any (`None` otherwise, and for a layer in longitude/latitude,
+/// whose box is the layer's). It converts each geometry once more than the mesh does, rather than
+/// keep a converted copy of the layer.
+fn placed_extent(ds: &Dataset, to: &rustgis_data::raster::Reprojection) -> Result<Option<rustgis_geom::Extent>, String> {
+    if to.is_identity() {
+        return Ok(None);
+    }
+    let (mut kept, mut left_out) = (rustgis_geom::Extent::EMPTY, false);
+    for (row, g) in ds.features.rows().filter_map(|r| r.geometry()).enumerate() {
+        if row.is_multiple_of(256) {
+            rustgis_data::progress::check().map_err(|e| e.to_string())?;
+        }
+        match Dataset::geometry_to_lonlat_by(to, g) {
+            Ok(g) => g.for_each_coord(|c| {
+                if c.is_finite() {
+                    kept.expand(c);
+                }
+            }),
+            Err(_) => left_out = true,
+        }
+    }
+    Ok(left_out.then_some(kept))
+}
+
+/// Why a 3D export past its own limits is refused.
+const TOO_LARGE_3D: &str = "the 3D file would be too large; export fewer features";
+
+/// A feature layer as a mesh, for the file `out`: one for a download stops once it is estimated
+/// past what a file that fits can be.
+fn layer_mesh(s: &Session, p: &Value, keep_lines: bool, out: Output<'_>) -> Result<Mesh, String> {
     let id = s.layer_id(p)?;
     let l = s.map().layer(id).ok_or("no such layer")?;
     let hf = ps(p, "heightField").map(|n| l.dataset.field_index(n).ok_or_else(|| format!("no field '{n}'"))).transpose()?;
     let base_h = f(p, "height").unwrap_or(1000.0).clamp(0.0, 1e7);
     let zs = f(p, "zScale").unwrap_or(1.0).clamp(0.0, 1e6);
-    let e = l.extent();
+    let to = l.dataset.lonlat_conversion().map_err(|e| format!("{}: {e}", l.name))?;
+    // Placed by the features it holds: a feature left out below (a place that can't be given in
+    // longitude/latitude) doesn't move the origin or the scale, through a place of it that can.
+    let e = match placed_extent(&l.dataset, &to)? {
+        Some(kept) if kept.is_empty() => {
+            return Err(format!("no feature of {} has a place that can be given in longitude/latitude", l.name));
+        }
+        Some(kept) => kept,
+        None => l.extent(),
+    };
     if e.is_empty() {
         return Err("the layer has no geometry".into());
     }
@@ -1229,16 +1470,35 @@ fn layer_mesh(s: &Session, p: &Value, keep_lines: bool) -> Result<Mesh, String> 
         let m = rustgis_geom::lonlat_to_merc(c);
         ((m.x - origin.x) * k, (m.y - origin.y) * k)
     };
-    let mut mesh = Mesh { keep_lines, ..Mesh::default() };
+    // A download's mesh is held to the most it can be estimated at when its file fits the room,
+    // and at least 16 MiB, so one far past the room is refused before much is built; the writer
+    // holds the file to the room itself. OBJ's estimate runs up to 3 times over (36 bytes for a
+    // vertex of 14, 24 for a face of 8). STL's counts the zero-area sides of a flat solid, which
+    // its writer leaves out: up to 4 times over, a triangle's 8 for the 2 kept. A layer of shapes
+    // with no area at all can be estimated further over still, so the refusal speaks of the model
+    // and not of the file.
+    const FLOOR: usize = 16 << 20;
+    let own = if keep_lines { MAX_MESH } else { MAX_OBJ };
+    let room = out.most().saturating_mul(if keep_lines { 3 } else { 4 }).max(FLOOR);
+    let most = if room < own {
+        (room, format!("{}: the 3D model is too large to build for a download; {}", out.path, super::exports::SMALLER))
+    } else {
+        (own, TOO_LARGE_3D.to_string())
+    };
+    let mut mesh = Mesh { keep_lines, most, layer: l.name.clone(), ..Mesh::default() };
     let rows = l.visible_rows();
     for (row, ft) in l.dataset.features.iter().enumerate() {
         if row.is_multiple_of(256) {
             rustgis_data::progress::check().map_err(|e| e.to_string())?;
         }
         // A feature with no geometry draws nothing, so its height is neither used nor reported.
-        if rows.get(row) != Some(&true) || ft.geometry.is_none() {
+        let Some(g) = ft.geometry.as_ref().filter(|_| rows.get(row) == Some(&true)) else { continue };
+        // Placed from longitude/latitude, whatever system the layer holds its coordinates in.
+        // One with a place that can't be given there is left out, and counted.
+        let Ok(g) = rustgis_data::Dataset::geometry_to_lonlat_by(&to, g) else {
+            mesh.unplaced += 1;
             continue;
-        }
+        };
         // A height that isn't a finite number takes the default, and is counted.
         let height = match hf {
             Some(fi) => match l.dataset.value(row, fi).as_f64().filter(|h| h.is_finite()) {
@@ -1256,13 +1516,39 @@ fn layer_mesh(s: &Session, p: &Value, keep_lines: bool) -> Result<Mesh, String> 
         let below = h < 0.0;
         let orient = |o: Orient| if below { o.reversed() } else { o };
         // A solid of zero height would be two coincident caps facing apart: STL leaves it out.
-        if !mesh.keep_lines && h == 0.0 && !matches!(ft.geometry, Some(Geometry::Line(_))) {
-            mesh.flat += 1;
+        // Counted as lost only when it had an area or a point to give: a polygon whose every outer
+        // ring encloses nothing (fewer than 3 vertices, or all on one line) has neither.
+        if !mesh.keep_lines && h == 0.0 && !matches!(&*g, Geometry::Line(_)) {
+            let shaped = match &*g {
+                Geometry::Polygon(polys) => polys.iter().any(|rings| {
+                    rings.first().is_some_and(|r| {
+                        // Twice the ring's signed area (the shoelace sum), taken from its first
+                        // vertex so that coordinates far from the origin don't cancel a small
+                        // area out; a closing vertex adds nothing. Against the rounding its terms
+                        // can carry (a few ulps each), so rounding on a ring along a slanted line
+                        // isn't taken for an area, and a real one past it is.
+                        let Some(o) = r.first() else { return false };
+                        let (mut twice, mut terms) = (0.0f64, 0.0f64);
+                        for (a, b) in r.iter().zip(r.iter().cycle().skip(1)) {
+                            let (ax, ay, bx, by) = (a.x - o.x, a.y - o.y, b.x - o.x, b.y - o.y);
+                            twice += ax * by - bx * ay;
+                            terms += (ax * by).abs() + (bx * ay).abs();
+                        }
+                        // A coordinate that isn't finite gives no sum, but a place to lose all the same.
+                        let rounding = 4.0 * f64::EPSILON * terms * r.len() as f64;
+                        !twice.is_finite() || twice.abs() > rounding
+                    })
+                }),
+                Geometry::MultiPoint(points) => !points.is_empty(),
+                _ => true,
+            };
+            mesh.flat += usize::from(shaped);
+            mesh.flat_seen += 1;
             continue;
         }
         let before = mesh.vertices;
-        match &ft.geometry {
-            Some(Geometry::Polygon(polys)) => {
+        match &*g {
+            Geometry::Polygon(polys) => {
                 for rings in polys {
                     // Each ring open (no closing vertex), outer first then holes.
                     let mut open: Vec<Vec<(f64, f64)>> = rings
@@ -1327,14 +1613,17 @@ fn layer_mesh(s: &Session, p: &Value, keep_lines: bool) -> Result<Mesh, String> 
                     }
                 }
             }
-            Some(Geometry::Line(parts)) => {
+            Geometry::Line(parts) => {
                 for part in parts {
                     let n = part.len();
                     if n < 2 {
                         mesh.short_lines += usize::from(n == 1);
                         continue;
                     }
-                    mesh.lines += 1;
+                    // A part with all its vertices in one place has no length to lose.
+                    let long = part.first().is_some_and(|f| part.iter().any(|c| c != f));
+                    mesh.lines += usize::from(long);
+                    mesh.lines_seen += 1;
                     if !mesh.keep_lines {
                         continue;
                     }
@@ -1346,7 +1635,7 @@ fn layer_mesh(s: &Session, p: &Value, keep_lines: bool) -> Result<Mesh, String> 
                     mesh.face(Item::Polyline((0..n).map(|i| v + i).collect()))?;
                 }
             }
-            Some(g @ (Geometry::Point(_) | Geometry::MultiPoint(_))) => {
+            g @ (Geometry::Point(_) | Geometry::MultiPoint(_)) => {
                 let pts: Vec<rustgis_geom::Coord> = match g {
                     Geometry::Point(c) => vec![*c],
                     Geometry::MultiPoint(c) => c.clone(),
@@ -1369,17 +1658,16 @@ fn layer_mesh(s: &Session, p: &Value, keep_lines: bool) -> Result<Mesh, String> 
                     }
                 }
             }
-            None => {}
         }
         if mesh.vertices > before {
             s.constructions.count_feature(s.map().instance_id(), l, ft, &mut mesh.constructions);
         }
     }
     if mesh.vertices == 0 {
-        if mesh.flat > 0 && !mesh.keep_lines {
+        if mesh.flat_seen > 0 && !mesh.keep_lines {
             return Err("nothing to export: every polygon and point has zero height, and STL holds solids, not flat sheets".into());
         }
-        if mesh.lines + mesh.short_lines > 0 && !mesh.keep_lines {
+        if mesh.lines_seen + mesh.short_lines > 0 && !mesh.keep_lines {
             return Err("nothing to export: STL holds polygons and points, not lines".into());
         }
         return Err("nothing to export".into());
@@ -1397,45 +1685,38 @@ fn ring_area(r: &[(f64, f64)]) -> f64 {
     a / 2.0
 }
 
-/// A feature layer as Wavefront OBJ text.
-fn obj_text(s: &mut Session, p: &Value) -> Result<(String, Vec<String>), String> {
-    let mesh = layer_mesh(s, p, true)?;
+/// A feature layer as Wavefront OBJ text, written for the file `out`.
+fn obj_text(s: &mut Session, p: &Value, out: Output<'_>) -> Result<(Vec<u8>, Vec<rustgis_data::loss::Note>), String> {
+    let mesh = layer_mesh(s, p, true, out)?;
     mesh_notices(s, &mesh);
-    let mut obj = String::new();
     let l = s.layer_id(p).ok().and_then(|id| s.map().layer(id));
     let name = l.map(|l| l.name.replace(char::is_whitespace, "_")).unwrap_or_default();
-    let _ = write!(obj, "# {name} exported by HuaGIS\no {name}\n");
+    let too_large = || TOO_LARGE_3D.to_string();
+    let obj = out.file_up_to(MAX_OBJ, too_large, |w| write_obj(w, &name, &mesh).map_err(|e| e.to_string()))?;
+    Ok((obj, mesh.constructions.notes()))
+}
+
+/// `mesh` as the OBJ object `name`, written to `w` a line at a time.
+fn write_obj(w: &mut dyn std::io::Write, name: &str, mesh: &Mesh) -> std::io::Result<()> {
+    write!(w, "# {name} exported by RustGIS\no {name}\n")?;
     let ids = |v: &[usize]| v.iter().map(|i| (i + 1).to_string()).collect::<Vec<_>>().join(" ");
     for item in &mesh.items {
         match item {
-            Item::Vertex([x, y, z], false) => {
-                let _ = writeln!(obj, "v {x:.2} {y:.2} {z:.2}");
-            }
+            Item::Vertex([x, y, z], false) => writeln!(w, "v {x:.2} {y:.2} {z:.2}")?,
             Item::Vertex([x, y, z], true) => {
                 if *y == 0.0 {
-                    let _ = writeln!(obj, "v {x:.2} 0 {z:.2}");
+                    writeln!(w, "v {x:.2} 0 {z:.2}")?;
                 } else {
-                    let _ = writeln!(obj, "v {x:.2} {y:.2} {z:.2}");
+                    writeln!(w, "v {x:.2} {y:.2} {z:.2}")?;
                 }
             }
-            Item::Tri(v, _) => {
-                let _ = writeln!(obj, "f {}", ids(v));
-            }
-            Item::Quad(v, _) => {
-                let _ = writeln!(obj, "f {}", ids(v));
-            }
-            Item::Poly(v, _) => {
-                let _ = writeln!(obj, "f {}", ids(v));
-            }
-            Item::Polyline(v) => {
-                let _ = writeln!(obj, "l {}", ids(v));
-            }
-        }
-        if obj.len() > MAX_OBJ {
-            return Err("the 3D file would be too large; export fewer features".into());
+            Item::Tri(v, _) => writeln!(w, "f {}", ids(v))?,
+            Item::Quad(v, _) => writeln!(w, "f {}", ids(v))?,
+            Item::Poly(v, _) => writeln!(w, "f {}", ids(v))?,
+            Item::Polyline(v) => writeln!(w, "l {}", ids(v))?,
         }
     }
-    Ok((obj, mesh.constructions.notes()))
+    Ok(())
 }
 
 /// What an STL export left out or approximated.
@@ -1455,7 +1736,7 @@ const MAX_STL_TRIANGLES: usize = (MAX_OBJ - 84) / 50;
 /// [`stl_bytes`] with a smaller triangle cap, to test the size guard.
 #[cfg(test)]
 pub(crate) fn stl_with_cap(s: &Session, p: &Value, cap: usize) -> Result<usize, String> {
-    mesh_stl(&layer_mesh(s, p, false)?, cap).map(|(_, r)| r.triangles)
+    mesh_stl(&layer_mesh(s, p, false, Output::UNLIMITED)?, cap, Output::UNLIMITED).map(|(_, r)| r.triangles)
 }
 
 /// Says what a layer's mesh left out, or used in place of a feature's own value.
@@ -1468,6 +1749,9 @@ fn mesh_notices(s: &mut Session, mesh: &Mesh) {
     }
     if mesh.short_lines > 0 {
         s.notify(format!("Skipped {} line part(s) with a single vertex", mesh.short_lines), false);
+    }
+    if let Some(note) = rustgis_data::unplaced_note("The 3D model", &mesh.layer, mesh.unplaced) {
+        s.say(note);
     }
     if mesh.default_heights > 0 {
         s.notify(format!("{} feature(s) without a numeric height used the default height instead", mesh.default_heights), false);
@@ -1488,15 +1772,21 @@ pub(crate) fn fanned_caps_note(n: usize) -> String {
 }
 
 /// A feature layer as binary STL, noting what it leaves out.
-fn stl_bytes(s: &mut Session, p: &Value) -> Result<(Vec<u8>, StlReport, Vec<String>), String> {
-    let mesh = layer_mesh(s, p, false)?;
-    let (bytes, report) = mesh_stl(&mesh, MAX_STL_TRIANGLES)?;
+fn stl_bytes(s: &mut Session, p: &Value, out: Output<'_>) -> Result<(Vec<u8>, StlReport, Vec<rustgis_data::loss::Note>), String> {
+    let mesh = layer_mesh(s, p, false, out)?;
+    let (bytes, report) = mesh_stl(&mesh, MAX_STL_TRIANGLES, out)?;
     mesh_notices(s, &mesh);
     if mesh.flat > 0 {
-        s.notify(format!("Left out {} polygon(s) and point(s) of zero height: STL holds solids, not flat sheets", mesh.flat), false);
+        s.say(rustgis_data::loss::Note::loss(
+            rustgis_data::loss::LossCode::DroppedFeature,
+            format!("Left out {} polygon(s) and point(s) of zero height: STL holds solids, not flat sheets", mesh.flat),
+        ));
     }
     if report.lines > 0 {
-        s.notify(format!("STL holds triangles only: left out {} polyline(s)", report.lines), false);
+        s.say(rustgis_data::loss::Note::loss(
+            rustgis_data::loss::LossCode::DroppedFeature,
+            format!("STL holds triangles only: left out {} polyline(s)", report.lines),
+        ));
     }
     if report.degenerate > 0 {
         s.notify(
@@ -1513,8 +1803,9 @@ fn stl_bytes(s: &mut Session, p: &Value) -> Result<(Vec<u8>, StlReport, Vec<Stri
 }
 
 /// A mesh as binary STL: an 80-byte header, the triangle count, then per triangle a normal and
-/// three vertices as little-endian f32 and a zero attribute.
-fn mesh_stl(mesh: &Mesh, max_triangles: usize) -> Result<(Vec<u8>, StlReport), String> {
+/// three vertices as little-endian f32 and a zero attribute. Written for the file `out`: it stops
+/// at the first triangle kept that would pass its room.
+fn mesh_stl(mesh: &Mesh, max_triangles: usize, out: Output<'_>) -> Result<(Vec<u8>, StlReport), String> {
     // The mesh is east, up and south; STL is written east, north and up, as slicers expect.
     let mut verts: Vec<[f64; 3]> =
         mesh.items.iter().filter_map(|it| if let Item::Vertex([x, y, z], _) = it { Some([*x, -*z, *y]) } else { None }).collect();
@@ -1527,8 +1818,8 @@ fn mesh_stl(mesh: &Mesh, max_triangles: usize) -> Result<(Vec<u8>, StlReport), S
     }
     let at = |n: usize| verts.get(n).copied();
     // Each triangle is written as it comes (50 bytes), and the count filled in at the end.
-    let mut out = b"HuaGIS binary STL, metres, Z up".to_vec();
-    out.resize(84, 0);
+    let mut file = b"RustGIS binary STL, metres, Z up".to_vec();
+    file.resize(84, 0);
     let mut count = 0usize;
     let mut degenerate = 0;
     let mut add = |ids: [usize; 3], orient: Orient| -> Result<(), String> {
@@ -1556,16 +1847,17 @@ fn mesh_stl(mesh: &Mesh, max_triangles: usize) -> Result<(Vec<u8>, StlReport), S
         if count > max_triangles || count > u32::MAX as usize {
             return Err("the STL file would be too large; export fewer features".into());
         }
+        out.check(file.len() + 50)?;
         let (b, c, n) = if flip { (c, b, [-n[0], -n[1], -n[2]]) } else { (b, c, n) };
         for x in n {
-            out.extend_from_slice(&((x / len) as f32).to_le_bytes());
+            file.extend_from_slice(&((x / len) as f32).to_le_bytes());
         }
         for v in [a, b, c] {
             for x in v {
-                out.extend_from_slice(&(x as f32).to_le_bytes());
+                file.extend_from_slice(&(x as f32).to_le_bytes());
             }
         }
-        out.extend_from_slice(&0u16.to_le_bytes());
+        file.extend_from_slice(&0u16.to_le_bytes());
         Ok(())
     };
     for item in &mesh.items {
@@ -1595,11 +1887,11 @@ fn mesh_stl(mesh: &Mesh, max_triangles: usize) -> Result<(Vec<u8>, StlReport), S
         });
     }
     let n = u32::try_from(count).map_err(|_| "the STL file would be too large; export fewer features".to_string())?;
-    if let Some(slot) = out.get_mut(80..84) {
+    if let Some(slot) = file.get_mut(80..84) {
         slot.copy_from_slice(&n.to_le_bytes());
     }
     let report = StlReport { triangles: count, degenerate, lines: mesh.lines, fanned: mesh.fanned };
-    Ok((out, report))
+    Ok((file, report))
 }
 
 /// The (unnormalised) normal of a triangle, counter-clockwise from the side it faces.
@@ -1645,18 +1937,32 @@ pub const ITEMS: &[(&str, &str, &str)] = &[
 pub fn item_bytes(s: &mut Session, kind: &str, p: &Value) -> Result<(String, Vec<u8>), String> {
     let (name, bytes, notes) = item_output(s, kind, p)?;
     for note in notes {
-        s.notify(note, false);
+        s.say(note);
     }
     Ok((name, bytes))
 }
 
-/// Builds an item and returns construction-loss notes for publication only after delivery.
-pub fn item_output(s: &mut Session, kind: &str, p: &Value) -> Result<(String, Vec<u8>, Vec<String>), String> {
-    let mut construction_notes = match kind {
+/// Builds an item and returns construction-loss notes for publication only after delivery. In the
+/// browser, where it is downloaded, it is stopped as it passes the room a download has.
+pub fn item_output(s: &mut Session, kind: &str, p: &Value) -> Result<(String, Vec<u8>, rustgis_data::loss::Notes), String> {
+    let what = ITEMS.iter().find(|i| i.0 == kind).map_or("the file", |i| i.2);
+    let out = Output::here(s, what)?;
+    item_output_within(s, kind, p, out)
+}
+
+/// [`item_output`] for the file `out` describes: a downloaded one is stopped as it passes its room.
+fn item_output_within(
+    s: &mut Session,
+    kind: &str,
+    p: &Value,
+    out: Output<'_>,
+) -> Result<(String, Vec<u8>, rustgis_data::loss::Notes), String> {
+    let mut construction_notes: rustgis_data::loss::Notes = (match kind {
         "map" => {
             let m = saved_map(s, p)?;
             s.constructions.output_notes(m.layers.iter().map(|l| (m.instance_id(), l)))?
         }
+        "layer" if super::group_file::saves_group(p) => super::group_file::construction_notes(s, p)?,
         "layer" => {
             let id = s.layer_id(p)?;
             s.constructions.export_notes(s.map().instance_id(), s.map().layer(id).ok_or("no such layer")?)?
@@ -1669,14 +1975,20 @@ pub fn item_output(s: &mut Session, kind: &str, p: &Value) -> Result<(String, Ve
         "mapPackage" | "fieldPackage" => s.constructions.output_notes(s.map().layers.iter().map(|l| (s.map().instance_id(), l)))?,
         "gpPackage" => s.constructions.output_notes(gp_result_layers(s).into_iter().map(|(m, l)| (m.instance_id(), l)))?,
         _ => Vec::new(),
-    };
+    })
+    .into();
     let (name, bytes) = match kind {
         "map" => {
             let map = saved_map(s, p)?;
             crate::project::ensure_map_imports_complete(map)?;
             let map = embedded_map(map, &mut MAX_EMBED.clone());
             let name = map.name.clone();
-            (name, durable_bytes_with(s, map, crate::project::map_file_bytes)?)
+            (name, durable_bytes_with(s, map, |map| crate::project::map_file_within(map, out))?)
+        }
+        "layer" if super::group_file::saves_group(p) => {
+            let (name, bytes, linked) = super::group_file::output_within(s, p, out)?;
+            construction_notes.extend(linked);
+            (name, bytes)
         }
         "layer" => {
             let id = s.layer_id(p)?;
@@ -1686,19 +1998,19 @@ pub fn item_output(s: &mut Session, kind: &str, p: &Value) -> Result<(String, Ve
             }
             let layer = embed_layer(l, &mut MAX_EMBED.clone());
             let name = layer.name.clone();
-            (name, durable_bytes_with(s, layer, crate::project::layer_file_bytes)?)
+            (name, durable_bytes_with(s, layer, |layer| crate::project::layer_file_within(layer, out))?)
         }
         "styles" => {
             if s.project.styles.is_empty() {
                 return Err("the project has no styles; make one with New Style".into());
             }
-            ("styles".to_string(), to_json(&s.project.styles)?)
+            ("styles".to_string(), out.json(&s.project.styles)?)
         }
         "ramps" => {
             if s.project.ramps.is_empty() {
                 return Err("the project has no custom colour ramps; add some with Add Color Ramp File".into());
             }
-            ("ramps".to_string(), to_json(&s.project.ramps)?)
+            ("ramps".to_string(), out.json(&s.project.ramps)?)
         }
         "template" => {
             s.project.ensure_imports_complete()?;
@@ -1707,7 +2019,7 @@ pub fn item_output(s: &mut Session, kind: &str, p: &Value) -> Result<(String, Ve
                 t.name = super::within("name", "a template's name", n, 200)?;
             }
             let name = t.name.clone();
-            let bytes = durable_bytes(s, t)?;
+            let bytes = durable_bytes_with(s, t, |t| out.json(t))?;
             if source_references > 0 {
                 s.notify(format!("{source_references} data source reference(s) left out of the template, which keeps no features"), false);
             }
@@ -1722,98 +2034,91 @@ pub fn item_output(s: &mut Session, kind: &str, p: &Value) -> Result<(String, Ve
             }
             (name, bytes)
         }
-        "projectPackage" => (s.project.name.clone(), package_project(s)?),
+        "projectPackage" => (s.project.name.clone(), package_project(s, &mut construction_notes, out)?),
         "fieldPackage" => {
-            let (name, bytes, notes) = super::field::package_output(s, p)?;
+            let (name, bytes, notes) = super::field::package_output_within(s, p, out)?;
             construction_notes.extend(notes);
             (name, bytes)
         }
         "mapPackage" | "mobilePackage" => {
             let tol = f(p, "tolerance").unwrap_or(0.001).clamp(0.0, 1.0);
-            (s.map().name.clone(), package_map(s, kind == "mobilePackage", tol)?)
+            (s.map().name.clone(), package_map(s, kind == "mobilePackage", tol, &mut construction_notes, out)?)
         }
-        "gpPackage" => ("results".to_string(), package_gp(s)?),
+        "gpPackage" => ("results".to_string(), package_gp(s, out)?),
         "bookmarks" => (format!("{} bookmarks", s.map().name), super::navigate::bookmarks_file(s.map())?),
         "task" => {
             let t = task_mut(s, p)?;
             let name = t.name.clone();
-            let (bytes, report) = crate::durable::output(t, None, to_json)?;
+            let (bytes, report) = crate::durable::output(t, None, |t| task_json(t, out))?;
             crate::durable::notify(s, &report);
             (name, bytes)
         }
         "obj" => {
             let id = s.layer_id(p)?;
             let name = s.map().layer(id).map(|l| l.name.clone()).unwrap_or_default();
-            let (text, notes) = obj_text(s, p)?;
-            construction_notes = notes;
-            (name, text.into_bytes())
+            let (bytes, notes) = obj_text(s, p, out)?;
+            construction_notes = notes.into();
+            (name, bytes)
         }
         "stl" => {
             let id = s.layer_id(p)?;
             let name = s.map().layer(id).map(|l| l.name.clone()).unwrap_or_default();
-            let (bytes, _, notes) = stl_bytes(s, p)?;
-            construction_notes = notes;
+            let (bytes, _, notes) = stl_bytes(s, p, out)?;
+            construction_notes = notes.into();
             (name, bytes)
         }
         "report" | "reportTemplate" => {
             let i = super::report::index(s, p)?;
             let name = s.project.reports.get(i).map(|r| r.name.clone()).unwrap_or_default();
-            (name, super::report::report_file(s, i, kind == "reportTemplate")?)
+            (name, super::report::report_within(s, i, kind == "reportTemplate", out)?)
         }
         "presentation" => {
             let i = super::presentation::index(s, p)?;
             let name = s.project.presentations.get(i).map(|r| r.name.clone()).unwrap_or_default();
-            (name, super::presentation::presentation_file(s, i)?)
+            (name, super::presentation::presentation_within(s, i, out)?)
         }
         "notebook" | "jupyter" => {
             let i = super::notebook::index(s, p)?;
             let name = s.project.notebooks.get(i).map(|r| r.name.clone()).unwrap_or_default();
-            (name, super::notebook::notebook_file(s, i, kind == "jupyter")?)
+            (name, super::notebook::notebook_within(s, i, kind == "jupyter", out)?)
         }
         "dlPackage" => {
             let name = match ps(p, "model") {
                 Some(n) => n.to_string(),
                 None => s.project.dl_models.last().map(|m| m.name.clone()).ok_or("train a model first")?,
             };
-            (name.clone(), super::deeplearning::package(s, &json!({"model": name}))?)
+            (name.clone(), super::deeplearning::package_within(s, &json!({"model": name}), out)?)
         }
         "hostedImagery" => {
             let name = ps(p, "layer").unwrap_or("tiles").to_string();
-            (format!("{name}_tiles"), super::deeplearning::hosted_bytes(s, p)?.0)
+            (format!("{name}_tiles"), super::deeplearning::hosted_within(s, p, out)?.0)
         }
         k if super::sharing::KINDS.iter().any(|x| x.0 == k) => {
-            let (name, bytes, _, notes) = super::sharing::share_output(s, k, p)?;
-            construction_notes = notes;
+            let (name, bytes, _, notes) = super::sharing::share_output(s, k, p, out)?;
+            construction_notes = notes.into();
             super::sharing::note_label_classes(s, k, p);
             super::sharing::note_export(s, k, p, &name);
             (name, bytes)
         }
         k => return Err(format!("unknown item '{k}'")),
     };
+    // A small file's writer, such as the bookmarks', takes no limit.
+    out.check(bytes.len())?;
     let ext = ITEMS.iter().find(|i| i.0 == kind).map_or("json", |i| i.1);
     Ok((format!("{}.{ext}", safe(&name)), bytes, construction_notes))
 }
 
-/// Writes an item to `path`.
-pub(crate) fn save_item(s: &mut Session, kind: &str, p: &Value) -> CmdResult {
-    let written = s.notice_mark();
-    let path = ps(p, "path").ok_or("path is required")?.to_string();
-    let (_, bytes, notes) = item_output(s, kind, p)?;
-    rustgis_data::io::write_atomic(Path::new(&path), &bytes).map_err(|e| format!("{path}: {e}"))?;
-    for note in notes {
-        s.notify(note, false);
-    }
-    s.retain_written_notices(written);
-    Ok(json!({"path": path, "bytes": bytes.len()}))
-}
-
-/// Consumes the existing item draft, emitting losses after serialization has completed.
-fn durable_bytes<T: crate::durable::Durable + serde::Serialize>(s: &mut Session, value: T) -> Result<Vec<u8>, String> {
-    durable_bytes_with(s, value, to_json)
+/// Writes an item to `path`, or downloads it in the browser, as `command`.
+pub(crate) fn save_item(s: &mut Session, command: &str, kind: &str, p: &Value) -> CmdResult {
+    super::exports::file_command(s, command, p, |s, out| {
+        let (_, bytes, notes) = item_output_within(s, kind, p, out)?;
+        let answer = json!({"path": out.path, "bytes": bytes.len()});
+        Ok(super::exports::Made { notes, ..super::exports::Made::new(bytes, answer) })
+    })
 }
 
 /// Serializes an item through its document writer, after the same durable-field transaction.
-fn durable_bytes_with<T: crate::durable::Durable>(
+pub(crate) fn durable_bytes_with<T: crate::durable::Durable>(
     s: &mut Session,
     value: T,
     write: impl FnOnce(&T) -> Result<Vec<u8>, String>,
@@ -1823,8 +2128,9 @@ fn durable_bytes_with<T: crate::durable::Durable>(
     Ok(bytes)
 }
 
-/// Decodes the same data-before-text choice without opening a path.
-pub(crate) fn inline_text(p: &Value) -> Result<Option<String>, String> {
+/// Decodes the same data-before-text choice without opening a path. `text` is lent, not copied:
+/// every save asks each capability check about it.
+pub(crate) fn inline_text(p: &Value) -> Result<Option<Cow<'_, str>>, String> {
     if let Some(d) = ps(p, "data") {
         use base64::Engine;
         if d.len() as u64 > max_file() / 3 * 4 {
@@ -1832,12 +2138,12 @@ pub(crate) fn inline_text(p: &Value) -> Result<Option<String>, String> {
         }
         let bytes = base64::engine::general_purpose::STANDARD.decode(d.trim()).map_err(|_| "data must be base64".to_string())?;
         if bytes.starts_with(b"PK") {
-            return package_text(&bytes).map(Some);
+            return package_text(&bytes).map(|t| Some(t.into()));
         }
-        return String::from_utf8(bytes).map(Some).map_err(|_| "not a HuaGIS file".to_string());
+        return String::from_utf8(bytes).map(|t| Some(t.into())).map_err(|_| "not a RustGIS file".to_string());
     }
     match ps(p, "text") {
-        Some(t) if t.len() as u64 <= max_file() => Ok(Some(t.to_string())),
+        Some(t) if t.len() as u64 <= max_file() => Ok(Some(t.into())),
         Some(_) => Err(too_large()),
         None => Ok(None),
     }

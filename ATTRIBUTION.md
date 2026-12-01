@@ -15,45 +15,51 @@ of use.
 
 | File | Author / source | Licence |
 |---|---|---|
-| Historical release projects and preferences (`crates/engine/testdata/releases/v*.rgis`, `v*.prefs.json`) | The RustGIS project: unchanged output of the published v0.2.0–v0.6.0 binaries, with made-up layer data; writers and archive checksums in the [fixture README](crates/engine/testdata/releases/README.md) | Apache-2.0 |
+| Paired binary reader-loss fixtures (`crates/engine/testdata/reading-losses/xy.*`, `xyz.*`) | The RustGIS project: one made-up point, written offline with [GDAL](https://gdal.org) 3.13.3 (FlatGeobuf and FileGDB) and [PyArrow](https://arrow.apache.org/docs/python/) 26.0.1 (GeoParquet); [fixture notes](crates/engine/testdata/reading-losses/README.md) describe the minimal data and retained files | Apache-2.0 |
+| Historical release projects and preferences (`crates/engine/testdata/releases/v*.rgis`, `v*.prefs.json`) | The RustGIS project: unchanged output of the published binaries, with made-up layer data. The [fixture README](crates/engine/testdata/releases/README.md) lists writers and archive checksums. | Apache-2.0 |
+| Shapefile Z/M reader-loss fixtures (`crates/engine/testdata/reading-losses/shp-*`) | The RustGIS project: independently encoded, made-up point and line records following the published Shapefile specification; byte layout in [SHAPEFILE.md](crates/engine/testdata/reading-losses/SHAPEFILE.md) | Apache-2.0 |
+| XLSX reader-loss fixtures (`crates/engine/testdata/reading-losses/book-*.xlsx`) | The RustGIS project: made-up one-row workbooks, encoded as Office Open XML with Python standard-library ZIP/XML writing; [fixture notes](crates/engine/testdata/reading-losses/README.md#xlsx) describe their contents | Apache-2.0 |
+| ODS reader-loss fixtures (`crates/engine/testdata/reading-losses/book-*.ods`) | The RustGIS project: made-up one-row OpenDocument workbooks, independently encoded with Python standard-library ZIP/XML writing; [fixture notes](crates/engine/testdata/reading-losses/README.md#ods) describe their contents | Apache-2.0 |
+| XLS/XLSB reader-loss fixtures (`crates/engine/testdata/reading-losses/book-*.xls`, `book-*.xlsb`) | The RustGIS project: made-up one-row workbooks generated offline with SheetJS CE 0.18.5; XLSB package parts were minimized; except in `book-short.xlsb`, short cell records were independently re-encoded to the published full-cell layout; [fixture notes](crates/engine/testdata/reading-losses/README.md#xls-and-xlsb) describe contents and checks | Apache-2.0 |
+| Feature-service PBF reader-loss fixtures (`crates/engine/testdata/reading-losses/feature-*.pbf`) | The RustGIS project: independently encoded, made-up point answers following the published FeatureCollection protocol buffer schema; [fixture notes](crates/engine/testdata/reading-losses/README.md#feature-service-pbf) describe contents and checks | Apache-2.0 |
+| OSM PBF ring-loss fixtures (`crates/engine/testdata/reading-losses/hole-*.osm.pbf`) | The RustGIS project: independently encoded, made-up nodes, ways and relation from the published OSM PBF schema; contents and checksums in [OSM.md](crates/engine/testdata/reading-losses/OSM.md) | Apache-2.0 |
 | Interface themes (`crates/ui-egui/themes/light.json`, `dark.json`) | The RustGIS project | Apache-2.0 |
 | Sample data (`countries`, `cities`, `rivers`, `lakes` GeoJSON), embedded at build time from [rustgis-assets](https://github.com/opengeos/rustgis-assets/tree/main/data) | Natural Earth 1:110m, attributes trimmed | Public domain |
 | Worldviews (`countries_<code>.geojson` and `original/countries_<code>.geojson.gz` on [source.coop](https://source.coop/opengeos/data/rustgis/worldviews)), downloaded by the app when one is chosen, not part of it | Natural Earth's Admin 0 Countries (1:10m) and its points of view, with the sample countries' attributes by `scripts/worldviews.py` in [rustgis-assets](https://github.com/opengeos/rustgis-assets): simplified to 1:110m density, or at their original detail | Public domain |
 | QGIS screenshot (`qgis-world-atlas.webp` in [rustgis-assets](https://github.com/opengeos/rustgis-assets/tree/main/images)), on the [RustGIS and QGIS](docs/comparison/qgis.md) page | Taken by the RustGIS project: [QGIS](https://qgis.org) 4.2 showing the Natural Earth sample data above | QGIS is GPL-2.0-or-later; the data is public domain |
-| QGIS test corpus (`crates/map/testdata/qgis/generated/`: styles, projects and their sample data) | Dominik Strebel ([@pick2510](https://github.com/pick2510)) for the RustGIS project: written by [QGIS](https://qgis.org) 4.2.3 through its API, from `generate.py` there; the data is made up | Apache-2.0 |
+| QGIS test corpus (`crates/map/testdata/qgis/generated/`: styles, projects and their sample data) | Dominik Strebel ([@pick2510](https://github.com/pick2510)) for the RustGIS project: written by [QGIS](https://qgis.org) 4.2.3 through its API, from `generate.py` there; the raster image marker styles and their two images (`marker.png`, `marker.jpg`) added the same way by the RustGIS project, as were the SVG marker styles and project (QGIS 4.4.0) and their two SVGs (`icon.svg`, `marker.svg`, written by `generate.py` itself); the data is made up | Apache-2.0 |
 | CFF test font (`crates/render/testdata/test-cff.otf`), read only by the PDF font tests | The RustGIS project: generated for this test with [fontTools](https://github.com/fonttools/fonttools) by the script in `crates/render/testdata/README.md`; its glyphs are made up | Apache-2.0 |
+| Script-only and fallback test fonts (`crates/render/testdata/test-script-only.otf`, `crates/render/testdata/test-fallback.otf`, `crates/render/testdata/test-latin-catalog.otf`) | The RustGIS project: original square outlines and script cmap variants ([generation](crates/render/testdata/README.md)) | Apache-2.0 |
 | JAXA Earth catalog test copy (`crates/tiles/tests/data/jaxa_catalog.v2.md`), read only by tests | JAXA: the [JAXA Earth API](https://data.earth.jaxa.jp/) dataset catalog ([catalog.v2.md](https://data.earth.jaxa.jp/app/mcp/catalog.v2.md)), copied on 2026-11-08 | JAXA's [terms of use](https://earth.jaxa.jp/en/data/policy/): free to use and redistribute, with credit to JAXA |
 | CityGML test mesh (`crates/data/tests/data/rocking-chair.gml`), read only by tests | 97 faces of the rocking chair in OGC's CityGML 3.0 sample `Building_LOD3-EPSG25832.gml` ([CityGML-3.0Encodings](https://github.com/opengeospatial/CityGML-3.0Encodings/blob/master/Moved_to_CITYGML-3.0Encoding_CityGML/Examples/Examples-from-CityGML-2.0/building/CityGMLv3/Building_LOD3-EPSG25832.gml)), copyright (c) 2013 3DXScape, copied on 2026-11-12 and rewritten as a CityGML 2.0 object, coordinates unchanged | MIT |
+| Datum grid test files (`crates/data/tests/data/grids/us_noaa_conus.tif`, `us_noaa_ethpgn.tif`), read only by the datum grid tests | NOAA's NADCON and HARN grids as converted by [PROJ-data](https://github.com/OSGeo/PROJ-data) (`us_noaa`), copied unchanged from [cdn.proj.org](https://cdn.proj.org) | Public domain |
 | LERC GeoTIFF test files (`crates/data/tests/data/lerc/*.tif`), read only by the LERC tests | Written for the RustGIS project by `make_lerc.py` there with [GDAL](https://gdal.org) 3.9.3 through [rasterio](https://rasterio.readthedocs.io) 1.4.3, run only to write them; the values are made up | Apache-2.0 |
+| Dissolve contour regression (`crates/analysis/testdata/dissolve-contours.json`), read only by tests | Three polygons reduced to ten vertices from the U.S. Census Bureau's [2024 TIGER/Line Census Blocks for Oregon](https://www2.census.gov/geo/tiger/TIGER2024/TABBLOCK20/tl_2024_41_tabblock20.zip) | Public domain |
 | Analysis reference corpus (`crates/analysis/tests/reference/`: layers and expected results) | Written for the RustGIS project from `generate.py` there: the layers are made up; the expected results were computed by [GEOS](https://libgeos.org) 3.13.1 through [Shapely](https://shapely.readthedocs.io) 2.1.2, and distances, buffers, areas and lengths by GeographicLib in [PROJ](https://proj.org) 9.5.1 through [pyproj](https://pyproj4.github.io/pyproj/) 3.7.2, run only to write them (GEOS is LGPL-2.1, Shapely BSD-3-Clause, PROJ and pyproj MIT; none is included in or linked into RustGIS) | Apache-2.0 |
 | HuaGIS logo (`crates/render/assets/huagis-logo.png`), for the window icon, header and web shell | Provided for the HuaGIS project (from `tmp/favicon-light.svg`) | Apache-2.0 |
 
-Raster coordinate systems are looked up by EPSG code in the PROJ definitions of the
-[crs-definitions](https://crates.io/crates/crs-definitions) crate (CC0-1.0), compiled into the
-app. Those definitions come from PostGIS's `spatial_ref_sys`, itself derived from the EPSG Geodetic
-Parameter Dataset (© IOGP). The codes it lacks (EPSG 9020–20003,
-`crates/data/src/raster/epsg_gap.rs`) are derived from the
-[EPSG Geodetic Parameter Dataset](https://epsg.org) v12.029 (owned by IOGP, under its
-[terms of use](https://epsg.org/terms-of-use.html)): converted to PROJ definitions by PROJ 9.8,
-some of them approximately, so they are not the dataset itself. The Equi7 grids' codes
-(EPSG 27701–27707, in the same file) are derived from the dataset's v13.106, written as PROJ
-definitions of its Azimuthal Equidistant method.
-The axis order of those systems (`crates/data/src/raster/epsg_axes.rs`: which are written north
-or latitude first) is from the EPSG Geodetic Parameter Dataset v11.022 (© IOGP, under its terms
-of use), read from the PROJ 9.5.1 database through pyproj 3.7.2.
-The map's ESRI codes (`crates/data/src/raster/esri.rs`) are Esri's projected coordinate systems
-from Esri's [projection-engine-db-doc](https://github.com/Esri/projection-engine-db-doc)
-(Apache-2.0), as imported into the [PROJ](https://proj.org) 9.7.1 database (MIT) and written as
+Coordinate systems are looked up by EPSG and ESRI code in the catalog of
+[terrio-crs](https://github.com/opengeos/terrio) (see below), written as PROJ definitions as GDAL
+3.13.3 writes them. Two EPSG codes it doesn't compute (EPSG:3752 and 22700, in
+`crates/data/src/raster/crs.rs`) keep the definitions RustGIS read them by before, from PostGIS's
+`spatial_ref_sys`, itself derived from the
+[EPSG Geodetic Parameter Dataset](https://epsg.org) (owned by IOGP, under its
+[terms of use](https://epsg.org/terms-of-use.html)): PROJ definitions that approximate it, not the
+dataset itself. Two ESRI codes it lacks (ESRI:10820 and 65162, in the same file) are
+Esri's projected coordinate systems from Esri's
+[projection-engine-db-doc](https://github.com/Esri/projection-engine-db-doc)
+(Apache-2.0), as imported into the [PROJ](https://proj.org) database (MIT) and written as
 PROJ definitions by PROJ 9.7.1.
 Coordinates are transformed by [terrio-crs](https://github.com/opengeos/terrio) (MIT), which
 carries its own tables derived from the EPSG Geodetic Parameter Dataset (© IOGP, under its terms
 of use) through PROJ's database; its NOTICE, with their sources, is in THIRD-PARTY-LICENSES.txt.
-The WKT2 test corpus (`crates/data/src/raster/wkt2_corpus.tsv`) is 60 of those EPSG and Esri
-coordinate systems written as WKT2 by PROJ 9.7.1, through pyproj 3.7.2.
-The ESRI datum test corpus (`crates/data/src/raster/esri_datum_corpus.tsv`) contains 13 EPSG
-coordinate systems written as ESRI WKT1 through pyproj 3.7.2; reference coordinates use PROJ
-with the bundled `crs-definitions` Helmert definitions. The OSGB36, Amersfoort and GGRS87 WKT2
-reference coordinates use those same transformations.
+The WKT2 test corpus (`crates/data/src/raster/wkt2_corpus.tsv`) is 84 of those EPSG and Esri
+coordinate systems written as WKT2 by PROJ 9.7.1 through pyproj 3.7.2 (the Italian and Swiss
+rows by PROJ 9.8.1).
+The ESRI datum test corpus (`crates/data/src/raster/esri_datum_corpus.tsv`) contains 42 EPSG
+coordinate systems written as ESRI WKT1, 13 of them through pyproj 3.7.2, 17 Italian ones by
+GDAL 3.13 and 12 on datums known by their Esri name by a PROJ 9.9.0 build. Reference coordinates
+in both corpora are PROJ 9.8.1's (pyproj 3.8.0) for each row's WKT.
 
 The GeoLibre tool suite ([geolibre-rust](https://github.com/opengeos/geolibre-rust), MIT, built
 on [whitebox-wasm](https://github.com/opengeos/whitebox-wasm), MIT OR Apache-2.0) is not part of
@@ -93,7 +99,8 @@ THIRD-PARTY-LICENSES.txt too: the reader of ArcGIS feature-service answers as pr
 Icons are original vector drawings in code (`crates/ui-egui/src/icons.rs`). Fonts are not
 bundled: the interface uses an installed system sans-serif when one is found, otherwise the
 Ubuntu Light face that ships inside `epaint_default_fonts` (Ubuntu Font Licence 1.0). For an
-interface language in a script those faces lack, the web app downloads one from
+interface language those faces cannot draw, the app downloads a fallback from
 [rustgis-assets](https://github.com/opengeos/rustgis-assets/tree/main/fonts), where each font's
 licence is kept beside it: Noto Sans SC, TC, JP or KR for Simplified Chinese, Traditional Chinese,
-Japanese or Korean, and Vazirmatn for Arabic script (both SIL Open Font License 1.1).
+Japanese or Korean; Noto Sans for extended Latin, Noto Sans Bengali, Noto Sans Lao; and
+Vazirmatn for Arabic script (all SIL Open Font License 1.1).

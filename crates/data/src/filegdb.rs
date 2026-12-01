@@ -181,7 +181,7 @@ pub fn read(name: &str, open: &dyn Fn(&str) -> Result<Option<Vec<u8>>>, layer: O
         });
     }
     // A note several layers share is said once.
-    let mut said: Vec<String> = Vec::new();
+    let mut said: Vec<crate::loss::Note> = Vec::new();
     for (_, report) in &mut out.layers {
         report.messages.retain(|m| !said.contains(m));
         said.extend(report.messages.iter().cloned());
@@ -261,7 +261,10 @@ pub(crate) fn esri_crs(code: Option<u32>, wkt: Option<&str>, report: &mut ReadRe
                     Ok(t) if c != Crs::LonLat => (Some(c), Some(t)),
                     Ok(_) => (None, None),
                     Err(e) => {
-                        report.messages.push(format!("coordinate system: {e}; coordinates are read as longitude/latitude"));
+                        report.messages.push(crate::loss::Note::loss(
+                            crate::loss::LossCode::AssumedCrs,
+                            format!("coordinate system: {e}; coordinates are read as longitude/latitude"),
+                        ));
                         (None, None)
                     }
                 }
@@ -270,7 +273,10 @@ pub(crate) fn esri_crs(code: Option<u32>, wkt: Option<&str>, report: &mut ReadRe
                 if let Some(refused) = planetary::refused_wkt(wkt, &e) {
                     return Err(DataError::Format(format!("coordinate system: {refused}")));
                 }
-                report.messages.push(format!("coordinate system: {e}; coordinates are read as longitude/latitude"));
+                report.messages.push(crate::loss::Note::loss(
+                    crate::loss::LossCode::AssumedCrs,
+                    format!("coordinate system: {e}; coordinates are read as longitude/latitude"),
+                ));
                 (None, None)
             }
         },
@@ -295,17 +301,7 @@ pub(crate) fn esri_wkt_over_code(code: Option<u32>, wkt: Option<&str>) -> Option
 
 /// A coordinate system by its EPSG or Esri code.
 pub(crate) fn crs_of_code(code: u32) -> Option<Crs> {
-    Crs::from_epsg(code).or_else(|| {
-        let proj4 = crate::raster::crs::esri_proj4(code)?;
-        Crs::custom(crate::raster::crs::CustomCrs {
-            proj4: proj4.to_string(),
-            label: format!("ESRI:{code}"),
-            geokeys: Vec::new(),
-            doubles: Vec::new(),
-            ascii: String::new(),
-        })
-        .ok()
-    })
+    Crs::from_epsg(code).or_else(|| crate::raster::crs::esri_crs(code))
 }
 
 /// One table as a dataset: `None` for a table with no rows and no fields worth showing. `wkid` is
@@ -328,9 +324,27 @@ fn read_table(name: &str, t: &[u8], x: &[u8], wkid: Option<u32>) -> Result<Optio
     // The attribute fields: every field but the geometry, and the object ID first.
     let mut fields: Vec<Field> = Vec::new();
     let mut columns: Vec<usize> = Vec::new();
+    // The table's own geometry is its first geometry field; the fields with no type of ours are
+    // left out, and said below.
+    let geometry_at = table.fields.iter().position(|f| f.kind == Kind::Geometry);
+    let mut left_out: Vec<(String, String)> = Vec::new();
     for (i, f) in table.fields.iter().enumerate() {
         let ty = match f.kind {
-            Kind::Geometry | Kind::Binary | Kind::Raster => continue,
+            Kind::Geometry if Some(i) == geometry_at => continue,
+            // A raster field is never read here (`Table::parse` refuses the table), but a kind that
+            // is left out is named whatever the parser does.
+            Kind::Geometry => {
+                left_out.push((f.name.clone(), "geometry".to_string()));
+                continue;
+            }
+            Kind::Binary => {
+                left_out.push((f.name.clone(), "binary".to_string()));
+                continue;
+            }
+            Kind::Raster => {
+                left_out.push((f.name.clone(), "raster".to_string()));
+                continue;
+            }
             Kind::Int16 | Kind::Int32 | Kind::Int64 | Kind::ObjectId => FieldType::Integer,
             Kind::Float32 | Kind::Float64 => FieldType::Double,
             Kind::Date | Kind::DateTimeOffset => FieldType::DateTime,
@@ -340,6 +354,13 @@ fn read_table(name: &str, t: &[u8], x: &[u8], wkid: Option<u32>) -> Result<Optio
         let alias = (!f.alias.is_empty() && f.alias != f.name).then(|| f.alias.clone());
         fields.push(Field { name: f.name.clone(), ty, alias });
         columns.push(i);
+    }
+    // Said by the table's name, as another table with the same fields says it too.
+    if let Some(note) = crate::source::columns_note(
+        &left_out,
+        ["of a type RustGIS has no field for was left out", "of types RustGIS has no field for were left out"],
+    ) {
+        report.messages.push(format!("{name}: {note}"));
     }
     let patches = table.shape == Shape::Multipatch;
     // A multipatch's lowest and highest Z, and the difference (what an extrusion stands it up by),
@@ -364,12 +385,16 @@ fn read_table(name: &str, t: &[u8], x: &[u8], wkid: Option<u32>) -> Result<Optio
     // A multipatch's heights are kept as fields and noted below; its measures aren't.
     let zm = table.geometry.is_some() && (table.has_m || (table.has_z && table.shape != Shape::Multipatch));
     ds.crs = crs;
-    let geometry_at = table.fields.iter().position(|f| f.kind == Kind::Geometry);
-    let (mut curves, mut wall_hulls, mut unmerged, mut unprojected) = (0usize, 0usize, 0usize, 0usize);
+    // Held as the file holds its coordinates, in its own system, when RustGIS converts it.
+    if let Some(c) = crs.filter(|_| to_lonlat.is_some()) {
+        ds.held_in = c;
+    }
+    let (mut curves, mut wall_hulls, mut unmerged, mut unprojected, mut beyond) = (0usize, 0usize, 0usize, 0usize, 0usize);
     // Multipatches with points but no footprint: too few, all on one line, or not finite numbers.
     let mut no_footprint = 0usize;
     // Shapes decoded, a multipatch's too (its M values go even when it has no footprint).
     let mut decoded = 0usize;
+    let mut bad_geometries = 0usize;
     let mut unread_dates = Vec::new();
     let mut rounded_dates = Vec::new();
     let mut budget = MAX_TABLE_FACES;
@@ -413,42 +438,58 @@ fn read_table(name: &str, t: &[u8], x: &[u8], wkid: Option<u32>) -> Result<Optio
                     geometry = patch.footprint;
                 }
                 Ok(Decoded::Empty) => {}
-                Err(()) => report.skipped += 1,
+                Err(()) => {
+                    bad_geometries += 1;
+                    report.skipped += 1;
+                }
             }
         }
-        let geometry = match (geometry, &to_lonlat) {
-            (Some(g), Some(t)) => {
-                let g = to_lonlat_geometry(g, t);
-                unprojected += usize::from(g.is_none());
-                g
+        // Kept as the file holds it, in its own system; counted when it has no place in
+        // longitude/latitude.
+        if let (Some(g), Some(t)) = (&geometry, &to_lonlat) {
+            match crate::io::places_lonlat_extent(g, t) {
+                Some(e) => beyond += usize::from(e.beyond_lonlat()),
+                None => unprojected += 1,
             }
-            (g, _) => g,
-        };
+        }
         ds.push_next(geometry, attrs);
     }
     let rounded: usize = rounded_dates.iter().sum();
     if rounded > 0 {
-        report.messages.push(format!(
-            "{rounded} serial date values were rounded to the nearest microsecond, in {}",
-            crate::io::named_fields(&ds.fields, &rounded_dates)
+        report.messages.push(crate::loss::Note::loss(
+            crate::loss::LossCode::ChangedRounded,
+            format!(
+                "{rounded} serial date values were rounded to the nearest microsecond, in {}",
+                crate::io::named_fields(&ds.fields, &rounded_dates)
+            ),
         ));
     }
     report.unread_dates = crate::source::unread_dates_note(&ds.fields, &unread_dates);
     report.messages.extend(report.unread_dates.clone());
     if curves > 0 {
-        report.messages.push(format!("{curves} curved segments are drawn as straight lines"));
+        report.messages.push(crate::loss::Note::loss(
+            crate::loss::LossCode::ApproximatedCurve,
+            format!("{curves} curved segments are drawn as straight lines"),
+        ));
+    }
+    if let Some(c) = crs.filter(|_| to_lonlat.is_some()) {
+        report.messages.extend(crate::io::beyond_lonlat_note("features", beyond, c));
     }
     if unprojected > 0 {
         report
             .messages
-            .push(format!("{unprojected} features have coordinates outside their coordinate system: they are kept without geometry"));
+            .push(if unprojected == 1 {
+                "one feature has a place that can't be given in longitude/latitude (coordinates outside its coordinate system): it is kept as the file holds it, but doesn't draw".to_string()
+            } else {
+                format!("{unprojected} features have a place that can't be given in longitude/latitude (coordinates outside their coordinate system): they are kept as the file holds them, but don't draw")
+            });
     }
     if zm {
         // The table declares them for every shape.
         ds.drop_zm(&mut report, decoded);
     }
     if patches {
-        report.messages.push("3D multipatches are drawn as their footprints, with their lowest and highest Z in z_min and z_max, and the difference in height".into());
+        report.messages.push("3D multipatches are drawn as their footprints, with their lowest and highest Z in z_min and z_max, and the difference in height");
     }
     if no_footprint > 0 {
         report.messages.push(format!(
@@ -465,15 +506,15 @@ fn read_table(name: &str, t: &[u8], x: &[u8], wkid: Option<u32>) -> Result<Optio
             format!("{unmerged} multipatches whose faces couldn't be merged are drawn as the outline of their points")
         });
     }
+    if bad_geometries > 0 {
+        let what = if bad_geometries == 1 {
+            "1 feature had an unreadable or non-finite geometry and is kept without geometry".to_string()
+        } else {
+            format!("{bad_geometries} features had unreadable or non-finite geometries and are kept without geometry")
+        };
+        report.messages.push(crate::loss::Note::loss(crate::loss::LossCode::DroppedGeometry, what));
+    }
     Ok(Some((ds, report)))
-}
-
-/// Projects a geometry to longitude/latitude; `None` when a point can't be.
-fn to_lonlat_geometry(g: Geometry, t: &Transformer) -> Option<Geometry> {
-    let mut ok = true;
-    let out = g.map_coords(&|c| t.to_lonlat(c).unwrap_or(Coord::new(f64::NAN, f64::NAN)));
-    out.for_each_coord(|c: Coord| ok &= c.is_finite());
-    ok.then_some(out)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -959,6 +1000,12 @@ fn row_offsets(x: &[u8]) -> Result<Vec<(u64, usize)>> {
             }
         }
     }
+    // Check for duplicate offsets in place without allocating an auxiliary hash set.
+    out.sort_unstable_by_key(|&(_, offset)| offset);
+    if out.windows(2).any(|w| matches!(w, [(_, a), (_, b)] if a == b)) {
+        return Err(bad("duplicate row offset"));
+    }
+    out.sort_unstable_by_key(|&(row, _)| row);
     Ok(out)
 }
 
@@ -1000,7 +1047,11 @@ fn decode_geometry(b: &[u8], def: &GeomDef, budget: &mut usize) -> std::result::
             if vx == 0 || vy == 0 {
                 return Ok(Decoded::Empty);
             }
-            Ok(Decoded::Geometry(Geometry::Point(Coord::new(x((vx - 1) as f64), y((vy - 1) as f64))), 0))
+            let (px, py) = (x((vx - 1) as f64), y((vy - 1) as f64));
+            if !px.is_finite() || !py.is_finite() {
+                return Err(());
+            }
+            Ok(Decoded::Geometry(Geometry::Point(Coord::new(px, py)), 0))
         }
         // Multipoints.
         8 | 18 | 20 | 28 | 53 => {
@@ -1107,7 +1158,11 @@ fn deltas(c: &mut Cur, n: usize, def: &GeomDef) -> std::result::Result<Vec<Coord
     for _ in 0..n {
         dx = dx.checked_add(c.varint().ok_or(())?).ok_or(())?;
         dy = dy.checked_add(c.varint().ok_or(())?).ok_or(())?;
-        pts.push(Coord::new(dx as f64 / def.xy_scale + def.x0, dy as f64 / def.xy_scale + def.y0));
+        let (x, y) = (dx as f64 / def.xy_scale + def.x0, dy as f64 / def.xy_scale + def.y0);
+        if !x.is_finite() || !y.is_finite() {
+            return Err(());
+        }
+        pts.push(Coord::new(x, y));
     }
     Ok(pts)
 }
@@ -1142,48 +1197,72 @@ pub(crate) fn signed_area(ring: &[Coord]) -> f64 {
 }
 
 /// A multipatch's faces, each its outer ring and then its holes: triangles from strips, fans and
-/// triangle lists, and rings. At most [`MAX_FACES`]; the flag says some were left out.
+/// triangle lists, and rings. At most [`MAX_FACES`] rings in total; the flag says some were left
+/// out.
 fn faces(parts: &[Vec<P3>], kinds: &[u64]) -> (Vec<Vec<Vec<P3>>>, bool) {
+    faces_limited(parts, kinds, MAX_FACES)
+}
+
+fn faces_limited(parts: &[Vec<P3>], kinds: &[u64], limit: usize) -> (Vec<Vec<Vec<P3>>>, bool) {
     let mut faces: Vec<Vec<Vec<P3>>> = Vec::new();
+    let mut rings = 0usize;
     let mut truncated = false;
     for (part, &kind) in parts.iter().zip(kinds) {
-        // Faces past the cap are left out, within a part too (one strip can hold millions).
-        let room = MAX_FACES.saturating_sub(faces.len());
+        // Faces and inner rings past the cap are left out, within a part too (one strip can hold millions).
+        let room = limit.saturating_sub(rings);
         let has = match kind {
             0 | 1 => part.len().saturating_sub(2),
             6 => part.len() / 3,
-            3 => 0,
             _ => 1,
         };
         if has > room {
             truncated = true;
         }
         if room == 0 {
-            break;
+            if truncated {
+                break;
+            }
+            continue;
         }
         match kind {
             // Triangle strip, fan, triangles.
-            0 => faces.extend(part.windows(3).take(room).map(|w| vec![w.to_vec()])),
+            0 => {
+                let take = part.len().saturating_sub(2).min(room);
+                faces.extend(part.windows(3).take(take).map(|w| vec![w.to_vec()]));
+                rings += take;
+            }
             1 => {
                 if let Some((first, rest)) = part.split_first() {
+                    let take = rest.len().saturating_sub(1).min(room);
                     faces.extend(
                         rest.windows(2)
                             .filter_map(|w| match w {
                                 [a, b] => Some(vec![vec![*first, *a, *b]]),
                                 _ => None,
                             })
-                            .take(room),
+                            .take(take),
                     );
+                    rings += take;
                 }
             }
-            6 => faces.extend(part.as_chunks::<3>().0.iter().take(room).map(|w| vec![w.to_vec()])),
+            6 => {
+                let take = (part.len() / 3).min(room);
+                faces.extend(part.as_chunks::<3>().0.iter().take(take).map(|w| vec![w.to_vec()]));
+                rings += take;
+            }
             // An inner ring is a hole in the face before.
-            3 => match faces.last_mut() {
-                Some(face) => face.push(part.clone()),
-                None => faces.push(vec![part.clone()]),
-            },
+            3 => {
+                match faces.last_mut() {
+                    Some(face) => face.push(part.clone()),
+                    None => faces.push(vec![part.clone()]),
+                }
+                rings += 1;
+            }
             // Outer, first and plain rings.
-            _ => faces.push(vec![part.clone()]),
+            _ => {
+                faces.push(vec![part.clone()]);
+                rings += 1;
+            }
         }
     }
     (faces, truncated)

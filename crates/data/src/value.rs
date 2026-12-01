@@ -1,5 +1,7 @@
 //! Attribute values and field definitions.
 
+use std::borrow::Cow;
+
 use crate::date::{Date, DateTime};
 use serde::{Deserialize, Serialize};
 
@@ -199,6 +201,22 @@ impl Value {
             other => other.to_string(),
         }
     }
+    /// [`to_file_text`](Value::to_file_text), a text value's own text borrowed rather than
+    /// copied.
+    pub(crate) fn file_text(&self) -> Cow<'_, str> {
+        match self {
+            Value::Text(t) => Cow::Borrowed(t),
+            other => Cow::Owned(other.to_file_text()),
+        }
+    }
+    /// The value as it is shown ([`Display`](std::fmt::Display)), a text value's own text
+    /// borrowed rather than copied.
+    pub(crate) fn shown_text(&self) -> Cow<'_, str> {
+        match self {
+            Value::Text(t) => Cow::Borrowed(t),
+            other => Cow::Owned(other.to_string()),
+        }
+    }
     /// How a date or date-time compares: microseconds since 1970, a date at its midnight and a
     /// time without a zone as if it were UTC. `None` for other values.
     pub fn temporal_key(&self) -> Option<i64> {
@@ -282,9 +300,105 @@ impl Value {
         }
     }
 
+    /// Whether a file's text is `<Null>` (any case, spaces around it allowed), which files exported
+    /// from other programs hold for a missing value.
+    pub fn is_null_marker(text: &str) -> bool {
+        text.trim().eq_ignore_ascii_case("<null>")
+    }
+
+    /// A value read from a file's text, as [`parse_source`](Value::parse_source) but for a text
+    /// field, which keeps the text as the file has it: spaces around it are kept, and all-space
+    /// text is text. Empty text and [`<Null>`](Value::is_null_marker) are null, in any field; a
+    /// reader counts the `<Null>`s it reads ([`crate::source::null_text_note`]). Text typed into the
+    /// table goes through [`parse`](Value::parse), which trims.
+    pub fn parse_file(text: &str, ty: FieldType) -> Value {
+        match ty {
+            _ if text.is_empty() || Self::is_null_marker(text) => Value::Null,
+            FieldType::Text => Value::Text(text.to_string()),
+            _ => Self::parse_source(text, ty),
+        }
+    }
+
+    /// Whether this value, put in a decimal (Double) field, comes out rounded: a whole number past
+    /// 2^53, written as digits (with or without `.0`) and held only exactly, or a number written as
+    /// text with more significant digits than a decimal holds ([`double_holds`](crate::io::double_holds)):
+    /// `9007199254740993.0` and `12345678901234567000.0` are; `0.1`, `1e3` and
+    /// `1.2345678901234567e19`, which says only its 17 digits, aren't.
+    pub fn rounds_as_double(&self) -> bool {
+        match self {
+            // i128 holds both exactly.
+            Value::Int(i) => (*i as f64) as i128 != i128::from(*i),
+            Value::Text(t) => {
+                let t = t.trim();
+                if !t.parse::<f64>().is_ok_and(f64::is_finite) {
+                    return false;
+                }
+                // A whole number written with a decimal point (`12345678901234567000.0`) is held
+                // only exactly, as one written without it is.
+                match t.split_once('.') {
+                    Some((whole, zeros)) if whole.bytes().any(|b| b.is_ascii_digit()) && zeros.bytes().all(|b| b == b'0') => {
+                        !crate::io::double_holds(whole)
+                    }
+                    _ => !crate::io::double_holds(t),
+                }
+            }
+            _ => false,
+        }
+    }
+
+    /// Whether a number written as text has a fraction, read from its digits (not from the
+    /// decimal it parses to, which can round one away): `2.5`, `2.0000000000000001` and
+    /// `2.0000000000000000001e0` have; `2`, `2.000` and `1e3` haven't. Text that isn't a number
+    /// written out in digits (`inf`, `x`) has none.
+    pub fn text_has_fraction(text: &str) -> bool {
+        let t = text.trim().trim_start_matches(['-', '+']);
+        let (mantissa, exp) = match t.split_once(['e', 'E']) {
+            Some((m, e)) => (m, e.parse::<i64>().ok()),
+            None => (t, Some(0)),
+        };
+        let Some(exp) = exp else { return false };
+        let (whole, frac) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+        if !whole.bytes().chain(frac.bytes()).all(|b| b.is_ascii_digit()) || whole.len() + frac.len() == 0 {
+            return false;
+        }
+        // The digits past the point once the exponent moves it: a fraction when any isn't 0.
+        let digits = format!("{whole}{frac}");
+        let past = i64::try_from(frac.len()).unwrap_or(i64::MAX).saturating_sub(exp);
+        let kept = i64::try_from(digits.len()).unwrap_or(0).saturating_sub(past.max(0));
+        match usize::try_from(kept) {
+            Ok(kept) => digits.get(kept..).is_some_and(|f| f.bytes().any(|b| b != b'0')),
+            // The point moves past every digit: all of them are fraction.
+            Err(_) => digits.bytes().any(|b| b != b'0'),
+        }
+    }
+
+    /// The yes/no value this value is, as a yes/no field holds it: a yes/no as it is, a whole
+    /// number yes unless it is 0, text one of the [`yes_no`](Value::yes_no) words; anything else
+    /// (`0.5`, `maybe`, a date, null) is neither.
+    pub fn as_yes_no(&self) -> Option<bool> {
+        match self {
+            Value::Bool(b) => Some(*b),
+            Value::Int(i) => Some(*i != 0),
+            Value::Float(f) if f.is_finite() && f.fract() == 0.0 => Some(*f != 0.0),
+            Value::Text(t) => Value::yes_no(t),
+            _ => None,
+        }
+    }
+
+    /// The yes/no value text says, ignoring case and spaces around it: `true`, `t`, `yes`, `y` and
+    /// `1` are true; `false`, `f`, `no`, `n` and `0` are false; other text is neither.
+    pub fn yes_no(text: &str) -> Option<bool> {
+        match text.trim().to_ascii_lowercase().as_str() {
+            "true" | "t" | "yes" | "y" | "1" => Some(true),
+            "false" | "f" | "no" | "n" | "0" => Some(false),
+            _ => None,
+        }
+    }
+
     /// Parses user text into a value of `ty` (empty → Null). Text a number field can't hold,
     /// including a non-finite Double (`NaN`, `inf`), is Null. Dates are ISO 8601: `YYYY-MM-DD`
     /// for a date; that, a time and an optional zone for a date-time. Text that isn't one is Null.
+    /// A yes/no field takes the words of [`yes_no`](Value::yes_no); other text is Null, not false.
     pub fn parse(text: &str, ty: FieldType) -> Value {
         let t = text.trim();
         if t.is_empty() || t.eq_ignore_ascii_case("<null>") {
@@ -297,7 +411,7 @@ impl Value {
                 .or_else(|| t.parse::<f64>().ok().filter(|f| f.is_finite()).map(|f| f as i64))
                 .map_or(Value::Null, Value::Int),
             FieldType::Double => t.parse::<f64>().ok().filter(|f| f.is_finite()).map_or(Value::Null, Value::Float),
-            FieldType::Boolean => Value::Bool(matches!(t.to_ascii_lowercase().as_str(), "true" | "yes" | "1" | "y")),
+            FieldType::Boolean => Value::yes_no(t).map_or(Value::Null, Value::Bool),
             FieldType::Text => Value::Text(t.to_string()),
             // Image fields are read-only: text typed into one isn't a picture.
             FieldType::Image => Value::Null,
@@ -337,8 +451,27 @@ impl PartialOrd for Value {
         if let Some((a, b)) = self.temporal_keys(other) {
             return Some(a.cmp(&b));
         }
+        // Whole numbers order exactly: through f64, neighbours above 2^53 would tie. A whole
+        // number against any other number is exact too, so equal values stay transitive and a
+        // sort by this order stays total.
+        if let (Value::Int(a), Value::Int(b)) = (self, other) {
+            return Some(a.cmp(b));
+        }
         match (self.as_f64(), other.as_f64()) {
-            (Some(a), Some(b)) if !matches!(self, Value::Text(_)) || !matches!(other, Value::Text(_)) => a.partial_cmp(&b),
+            (Some(a), Some(b)) if !matches!(self, Value::Text(_)) || !matches!(other, Value::Text(_)) => match (self, other) {
+                // Whole-number text against a whole number reads as the integer it spells.
+                (Value::Int(i), Value::Text(t)) => match t.trim().parse::<i64>() {
+                    Ok(j) => Some(i.cmp(&j)),
+                    Err(_) => int_cmp_f64(*i, b),
+                },
+                (Value::Text(t), Value::Int(i)) => match t.trim().parse::<i64>() {
+                    Ok(j) => Some(j.cmp(i)),
+                    Err(_) => int_cmp_f64(*i, a).map(Ordering::reverse),
+                },
+                (Value::Int(i), _) => int_cmp_f64(*i, b),
+                (_, Value::Int(i)) => int_cmp_f64(*i, a).map(Ordering::reverse),
+                _ => a.partial_cmp(&b),
+            },
             _ => match (self, other) {
                 (Value::Null, Value::Null) => Some(Ordering::Equal),
                 (Value::Null, _) => Some(Ordering::Less),
@@ -347,6 +480,28 @@ impl PartialOrd for Value {
             },
         }
     }
+}
+
+/// `i` against `f` exactly, without rounding `i` to the nearest f64: unknown for NaN.
+fn int_cmp_f64(i: i64, f: f64) -> Option<std::cmp::Ordering> {
+    use std::cmp::Ordering;
+    if f.is_nan() {
+        return None;
+    }
+    // 2^63 is exactly representable; every whole f64 below it in magnitude fits in an i64.
+    const TWO_63: f64 = 9_223_372_036_854_775_808.0;
+    if f >= TWO_63 {
+        return Some(Ordering::Less);
+    }
+    if f < -TWO_63 {
+        return Some(Ordering::Greater);
+    }
+    let whole = f.trunc();
+    let w = whole as i64;
+    Some(match i.cmp(&w) {
+        Ordering::Equal => 0.0_f64.partial_cmp(&(f - whole)).unwrap_or(Ordering::Equal),
+        o => o,
+    })
 }
 
 /// A Unique Values class's value, given as its text, read as a number exactly as written: any
@@ -598,6 +753,29 @@ pub fn sort_class_values(values: &mut Vec<String>) {
 mod tests {
     use super::*;
 
+    /// Whole numbers order exactly against whole numbers and against decimals, so values equal to
+    /// one another stay equal to the same things: a sort by this order never sees a contradiction.
+    #[test]
+    fn whole_numbers_order_exactly_and_transitively() {
+        use std::cmp::Ordering;
+        let two_53 = 1_i64 << 53;
+        let (a, f, b) = (Value::Int(two_53), Value::Float(9_007_199_254_740_992.0), Value::Int(two_53 + 1));
+        assert_eq!(a.partial_cmp(&f), Some(Ordering::Equal));
+        assert_eq!(b.partial_cmp(&f), Some(Ordering::Greater));
+        assert_eq!(f.partial_cmp(&b), Some(Ordering::Less));
+        assert_eq!(a.partial_cmp(&b), Some(Ordering::Less));
+        assert_eq!(Value::Int(2).partial_cmp(&Value::Float(2.5)), Some(Ordering::Less));
+        assert_eq!(Value::Int(-2).partial_cmp(&Value::Float(-2.5)), Some(Ordering::Greater));
+        assert_eq!(Value::Int(i64::MAX).partial_cmp(&Value::Float(9.3e18)), Some(Ordering::Less));
+        // The same integer written as text compares as that integer, both ways round.
+        let text = Value::Text(" 9007199254740993".into());
+        assert_eq!(b.partial_cmp(&text), Some(Ordering::Equal));
+        assert_eq!(text.partial_cmp(&a), Some(Ordering::Greater));
+        let mut v = vec![b.clone(), f.clone(), a.clone(), Value::Float(1.5), Value::Int(1)];
+        v.sort_by(|x, y| x.partial_cmp(y).unwrap_or(Ordering::Equal));
+        assert_eq!(v, [Value::Int(1), Value::Float(1.5), f, a, b]);
+    }
+
     #[test]
     fn dates_compare_with_dates_and_date_text() {
         let d = Value::parse("2026-03-05", FieldType::Date);
@@ -635,6 +813,20 @@ mod tests {
         assert!(serde_json::from_str::<Value>(r#"{"Date":"2026-02-30"}"#).is_err());
     }
 
+    /// File text keeps its spaces in a text field (#2059); empty and `<Null>` are null in any
+    /// field, numbers read past spaces, and text typed into the table is still trimmed.
+    #[test]
+    fn file_text_is_kept_as_it_is_and_typed_text_is_trimmed() {
+        for (text, kept) in
+            [(" 2535", Value::Text(" 2535".into())), ("   ", Value::Text("   ".into())), ("", Value::Null), (" <null> ", Value::Null)]
+        {
+            assert_eq!(Value::parse_file(text, FieldType::Text), kept, "{text:?}");
+        }
+        assert_eq!(Value::parse_file(" 2535 ", FieldType::Integer), Value::Int(2535));
+        assert_eq!(Value::parse_file("<Null>", FieldType::Double), Value::Null);
+        assert_eq!(Value::parse(" 2535", FieldType::Text), Value::Text("2535".into()), "typed text is trimmed");
+    }
+
     /// Interactive Double text rejects non-finite numbers, while source parsing preserves them
     /// for the counted output notice. Exact integer text stays integer; source decimals stay real.
     #[test]
@@ -644,6 +836,44 @@ mod tests {
             assert_eq!(Value::parse(text, FieldType::Integer), Value::Null, "{text}");
             assert!(matches!(Value::parse_source(text, FieldType::Integer), Value::Float(f) if !f.is_finite()));
             assert!(matches!(Value::parse_source(text, FieldType::Double), Value::Float(f) if !f.is_finite()));
+        }
+        for (text, said) in [(" Yes ", Some(true)), ("T", Some(true)), ("1", Some(true)), ("n", Some(false)), ("FALSE", Some(false))] {
+            assert_eq!(Value::yes_no(text), said, "{text}");
+            assert_eq!(Value::parse(text, FieldType::Boolean), Value::Bool(said.unwrap_or_default()), "{text}");
+        }
+        for (text, rounded) in [
+            ("9007199254740993.0", true),
+            ("12345678901234567000.0", true),
+            ("12345678901234567890", true),
+            ("9007199254740992.0", false),
+            ("0.1", false),
+            ("1e3", false),
+            ("1.2345678901234567e19", false),
+        ] {
+            assert_eq!(Value::Text(text.into()).rounds_as_double(), rounded, "{text}");
+        }
+        assert!(Value::Int((1 << 53) + 1).rounds_as_double() && !Value::Int(1 << 53).rounds_as_double());
+        for (text, fraction) in [
+            ("2.5", true),
+            ("-2.7", true),
+            ("2.0000000000000001", true),
+            ("2.0000000000000000001e0", true),
+            ("25e-1", true),
+            ("5e-1", true),
+            (".5", true),
+            ("2", false),
+            ("2.000", false),
+            ("1e3", false),
+            ("1.5e1", false),
+            ("2.50e1", false),
+            ("inf", false),
+            ("x", false),
+        ] {
+            assert_eq!(Value::text_has_fraction(text), fraction, "{text}");
+        }
+        for text in ["maybe", "2", "on", "yess"] {
+            assert_eq!(Value::yes_no(text), None, "{text}");
+            assert_eq!(Value::parse(text, FieldType::Boolean), Value::Null, "{text} is neither, not no");
         }
         assert_eq!(Value::parse("2.5", FieldType::Double), Value::Float(2.5));
         assert_eq!(Value::parse("2.5", FieldType::Integer), Value::Int(2));

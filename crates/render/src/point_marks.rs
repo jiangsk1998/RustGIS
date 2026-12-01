@@ -64,6 +64,56 @@ fn marks(sym: &Symbol, strokes: &[LineStroke]) -> Vec<Mark> {
         .collect()
 }
 
+/// The line a mark is outlined with, `width` wide: a hash mark's ends are flat.
+fn pen(width: f32, hash: bool) -> Stroke {
+    let line_cap = if hash { LineCap::Butt } else { LineCap::Round };
+    Stroke { width, line_join: LineJoin::Round, line_cap, ..Stroke::default() }
+}
+
+/// How far the ink of a point of symbol `sym` reaches above and below it (points), unturned, by
+/// the paths [`draw`] draws: `strokes`' marks, else its marker. `None` when no mark has ink.
+pub(crate) fn ink_reach(sym: &Symbol, strokes: &[LineStroke]) -> Option<(f32, f32)> {
+    marks(sym, strokes)
+        .iter()
+        .filter_map(|m| {
+            let (sin, cos) = m.angle.to_radians().sin_cos();
+            let (ox, oy) = m.offset;
+            let t = Transform::from_rotate(m.angle).post_translate(ox * cos - oy * sin, ox * sin + oy * cos);
+            let hash = matches!(m.shape, LineMark::Hash);
+            let picture = match m.shape {
+                LineMark::Marker(rustgis_map::Marker::Picture(p)) => crate::picture_marker_height(p),
+                _ => None,
+            };
+            let path = match (m.shape, picture) {
+                // An image as tall as its width makes it, whatever its fill.
+                (_, Some(aspect)) => {
+                    let w = m.size.max(1.0);
+                    tiny_skia::Rect::from_xywh(-w / 2.0, -w * aspect / 2.0, w, w * aspect).map(PathBuilder::from_rect)
+                }
+                (LineMark::Marker(shape), None) => marker_path(0.0, 0.0, m.size.max(1.0) / 2.0, shape),
+                (LineMark::Hash, None) => {
+                    let mut pb = PathBuilder::new();
+                    pb.move_to(0.0, -m.size / 2.0);
+                    pb.line_to(0.0, m.size / 2.0);
+                    pb.finish()
+                }
+            };
+            let path = path?;
+            let filled = picture.is_some() || (!hash && m.fill.a() > 0);
+            // The outline's own ink, as it is stroked: a hash's flat ends stop at its length. One
+            // of no width is drawn as a hairline.
+            let outline =
+                m.outline.filter(|(c, _)| picture.is_none() && c.a() > 0).and_then(|(_, w)| path.stroke(&pen(w.max(0.01), hash), 1.0));
+            [filled.then_some(path), outline]
+                .into_iter()
+                .flatten()
+                .filter_map(|p| p.transform(t)?.compute_tight_bounds())
+                .map(|b| (-b.top(), b.bottom()))
+                .reduce(|a, b| (a.0.max(b.0), a.1.max(b.1)))
+        })
+        .reduce(|a, b| (a.0.max(b.0), a.1.max(b.1)))
+}
+
 /// Draws a point of symbol `sym` at (`x`, `y`) device pixels: `strokes`' marks, else its marker,
 /// turned `turn` degrees clockwise about the point; with `halo`, a selection halo round each.
 pub(crate) fn draw(pm: &mut Canvas, x: f32, y: f32, sym: &Symbol, strokes: &[LineStroke], turn: f32, halo: Option<Rgba>, ppp: f32) {
@@ -83,6 +133,13 @@ pub(crate) fn draw(pm: &mut Canvas, x: f32, y: f32, sym: &Symbol, strokes: &[Lin
         let (dx, dy) = (ox * cos - oy * sin, ox * sin + oy * cos);
         let t = Transform::from_rotate(angle).post_translate(x + dx, y + dy);
         let size = m.size * ppp;
+        // An image: its halo in the first pass, the image in the second; one that doesn't decode
+        // as a circle, below.
+        if let LineMark::Marker(rustgis_map::Marker::Picture(p)) = m.shape
+            && crate::picture_marker(pm, p, size.max(ppp), t, 1.0, if ink { None } else { halo }, ink, ppp)
+        {
+            continue;
+        }
         let hash = matches!(m.shape, LineMark::Hash);
         let path = match m.shape {
             LineMark::Marker(shape) => marker_path(0.0, 0.0, size.max(ppp) / 2.0, shape),
@@ -106,16 +163,14 @@ pub(crate) fn draw(pm: &mut Canvas, x: f32, y: f32, sym: &Symbol, strokes: &[Lin
             pm.fill_path(&path, &paint(m.fill, 1.0), FillRule::Winding, t, None);
         }
         if let Some((c, w)) = m.outline {
-            let cap = if hash { LineCap::Butt } else { LineCap::Round };
-            let st = Stroke { width: (w * ppp).max(0.5), line_join: LineJoin::Round, line_cap: cap, ..Stroke::default() };
-            pm.stroke_path(&path, &paint(c, 1.0), &st, t, None);
+            pm.stroke_path(&path, &paint(c, 1.0), &pen((w * ppp).max(0.5), hash), t, None);
         }
     }
 }
 
 /// How far from its centre, in its sizes, a shape reaches at an angle: a square's and a triangle's
 /// corners lie past the 0.6 that holds them upright.
-fn turned_reach(shape: rustgis_map::Marker) -> f32 {
+pub(crate) fn turned_reach(shape: rustgis_map::Marker) -> f32 {
     match shape {
         rustgis_map::Marker::Square => 0.9 * std::f32::consts::FRAC_1_SQRT_2,
         rustgis_map::Marker::Triangle => 0.625,
@@ -203,6 +258,27 @@ mod tests {
         crate::canvas::with_canvas(&mut pm, |c| draw(c, 50.0, 50.0, &sym, &chr, 0.0, None, 1.0));
         assert!(pm.pixels().iter().any(|p| p.alpha() > 200));
         assert!(reach(&sym, &strokes) >= 23.0 && plain(&[], 0.0) && !plain(&strokes, 0.0) && !plain(&[], 1.0));
+    }
+
+    /// An image turns with the point: its 40 × 20 turned a quarter clockwise stands 20 × 40, its
+    /// left (red) half on top; a selection rings it.
+    #[test]
+    fn a_picture_marker_turns_with_its_point_and_is_ringed_when_selected() {
+        let picture = rustgis_map::Picture::new(&crate::tests::picture_png());
+        let sym = Symbol { marker: Marker::Picture(picture), size: 40.0, ..Symbol::default_for(GeometryType::Point, 0) };
+        let rgb = |pm: &Pixmap, x: u32, y: u32| pm.pixel(x, y).filter(|p| p.alpha() > 200).map(|p| (p.red(), p.green(), p.blue()));
+        let red = |c: Option<(u8, u8, u8)>| c.is_some_and(|(r, g, b)| r > 200 && g < 60 && b < 60);
+        let blue = |c: Option<(u8, u8, u8)>| c.is_some_and(|(r, g, b)| b > 200 && r < 60 && g < 60);
+        let mut pm = Pixmap::new(100, 100).unwrap();
+        crate::canvas::with_canvas(&mut pm, |c| draw(c, 50.0, 50.0, &sym, &[], 90.0, None, 1.0));
+        assert!(red(rgb(&pm, 50, 40)) && blue(rgb(&pm, 50, 60)), "turned: red on top");
+        assert!(red(rgb(&pm, 50, 32)) && rgb(&pm, 64, 50).is_none() && rgb(&pm, 36, 50).is_none(), "20 wide, 40 tall");
+        let cyan = Rgba::rgb(0, 255, 255);
+        let mut pm = Pixmap::new(100, 100).unwrap();
+        crate::canvas::with_canvas(&mut pm, |c| draw(c, 50.0, 50.0, &sym, &[], 90.0, Some(cyan), 1.0));
+        let halo = |c: Option<(u8, u8, u8)>| c.is_some_and(|(r, g, b)| r < 60 && g > 200 && b > 200);
+        assert!(halo(rgb(&pm, 50, 29)) && halo(rgb(&pm, 60, 40)) && red(rgb(&pm, 50, 40)), "ringed, under the image");
+        assert!(reach(&sym, &[]) >= 40.0 * 0.5 * 1.25f32.sqrt());
     }
 
     #[test]

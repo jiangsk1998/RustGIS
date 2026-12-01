@@ -169,13 +169,20 @@ impl LicenseState {
         let slot: Slot<Result<(u16, Vec<u8>), String>> = Slot::default();
         let out = slot.clone();
         let ctx = ctx.clone();
-        std::thread::spawn(move || {
+        let started = std::thread::Builder::new().name("rustgis-license".into()).spawn(move || {
             let r = post_json(&url, &body);
             if let Ok(mut s) = out.lock() {
                 *s = Some(r);
             }
             ctx.request_repaint();
         });
+        // A thread the system refuses costs the check, not the window: the reply slot says so,
+        // as a failed request would.
+        if let Err(e) = started
+            && let Ok(mut s) = slot.lock()
+        {
+            *s = Some(Err(format!("couldn't start the check: {e}")));
+        }
         self.pending = Some(Pending { what, quiet, slot });
     }
 

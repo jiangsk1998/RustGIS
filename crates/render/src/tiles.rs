@@ -21,15 +21,18 @@ use crate::{PlacedIcon, PlacedLabel, View};
 const MOSAIC: f64 = 2048.0;
 
 /// What drawing the tile layers found.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(crate) struct TileOutput {
     pub labels: Vec<(PlacedLabel, f64)>,
     pub attribution: Vec<String>,
     pub pending: bool,
     pub errors: Vec<String>,
+    /// Layers whose server has none of their tiles in view: said with the errors, but drawing
+    /// again gives no more, so a frame with one is kept as any other (see `frame_cache`).
+    pub absent: Vec<String>,
     /// Raster layers read in place drawn from less than the view needs (a coarser level, tiles
-    /// they couldn't read), by id: shown, with the error among `errors`; an export refuses them.
-    pub partial: Vec<u32>,
+    /// they couldn't read), by id, each with its error (also in `errors`): shown; an export refuses them.
+    pub partial: Vec<(u32, String)>,
     /// Raster layers read in place whose tiles are still on their way, by id.
     pub pending_in_place: Vec<u32>,
 }
@@ -45,6 +48,7 @@ impl TileOutput {
         }
         self.pending |= o.pending;
         self.errors.extend(o.errors);
+        self.absent.extend(o.absent);
     }
 }
 
@@ -54,7 +58,24 @@ pub(crate) fn tile_label(l: rustgis_tiles::Label) -> Option<(PlacedLabel, f64)> 
     // Styles often label in two scripts ("Syria\nسوريا"): only the lines the font can
     // draw are kept, so a name never shows as boxes, and a label left with neither text
     // nor an icon is left out.
-    let lines: Vec<&str> = l.text.lines().map(str::trim).filter(|s| !s.is_empty() && crate::text::covers(s, l.bold)).collect();
+    let lines: Vec<&str> = l
+        .text
+        .lines()
+        .map(str::trim)
+        .filter(|s| {
+            if s.is_empty() {
+                return false;
+            }
+            let covered = crate::text::covers(s, l.bold);
+            if !covered {
+                crate::approximations::missing_label_line();
+                crate::approximations::missing_glyphs(
+                    s.chars().filter(|c| !c.is_whitespace() && !crate::text::covers(&c.to_string(), l.bold)),
+                );
+            }
+            covered
+        })
+        .collect();
     if lines.is_empty() && l.icon.is_none() {
         return None;
     }
@@ -152,6 +173,7 @@ pub fn spec(t: &TileLayer) -> Spec {
         layers: t.layers.clone(),
         style_layers: t.style_layers.clone(),
         hidden_layers: t.hidden_layers.clone(),
+        nearest: t.resampling == rustgis_map::raster::Resampling::Nearest,
     }
 }
 
@@ -165,6 +187,19 @@ pub fn source_layers(t: &TileLayer) -> Option<Vec<String>> {
         _ => return None,
     };
     rustgis_tiles::source::source_layers(kind, &t.url)
+}
+
+/// Whether a tile layer draws pictures (`Some(true)`) rather than vector shapes (`Some(false)`):
+/// raster tiles and a cloud-optimised GeoTIFF do, vector tiles and a style don't, and an archive
+/// is known once its header is read (`None` until then; its error when it can't be).
+pub fn draws_pictures(t: &TileLayer) -> Result<Option<bool>, String> {
+    let archive = |kind| rustgis_tiles::source::archive_holds_vectors(kind, &t.url).map(|v| v.map(|vectors| !vectors));
+    match t.kind {
+        TileKind::Raster | TileKind::Cog => Ok(Some(true)),
+        TileKind::Vector | TileKind::Style => Ok(Some(false)),
+        TileKind::PmTiles => archive(Kind::PmTiles),
+        TileKind::MbTiles => archive(Kind::MbTiles),
+    }
 }
 
 /// Where a MapLibre style layer's root properties place the map; `Ok(None)` while the style is
@@ -266,6 +301,8 @@ fn mesh_tiles(v: &rustgis_tiles::shapes::VectorTiles, centre: [f64; 2]) -> (Vec<
 pub(crate) struct Gpu<'a> {
     pub cmds: &'a mut Vec<DrawCmd>,
     pub dirty: &'a mut bool,
+    /// The pictures flushed so far, as the CPU fallback counts them ([`crate::Runs`]).
+    pub runs: &'a mut crate::Runs,
     /// Vector tile styles may be drawn as meshes ([`DrawCmd::TileMeshes`]).
     pub meshes: bool,
     /// Raster tile layers are left for the GPU map to place for each frame ([`DrawCmd::LiveTiles`]).
@@ -317,7 +354,9 @@ fn live_inner(spec: &Spec, opacity: f32, view: &View) -> Option<Live> {
     let coarse = Frame { m_per_px: frame.m_per_px * 8.0, ..frame };
     let _ = rustgis_tiles::place_raster(spec, opacity, &coarse, &fetch, &fetch);
     let origin = [view.camera.center.x, view.camera.center.y];
-    Some(Live { quads: p.tiles.iter().map(|q| quad(q, origin)).collect(), pending: p.pending, error: p.error })
+    let said: Vec<String> = p.error.into_iter().chain(p.absent).collect();
+    let error = (!said.is_empty()).then(|| said.join("; "));
+    Some(Live { quads: p.tiles.iter().map(|q| quad(q, origin)).collect(), pending: p.pending, error })
 }
 
 /// Draws the map's visible tile layers at `which` (indices, top first), bottom first. With
@@ -363,7 +402,7 @@ pub(crate) fn draw(
                     *g.dirty = true;
                 }
                 let attribution = if t.attribution.trim().is_empty() { Vec::new() } else { vec![t.attribution.clone()] };
-                collect(rustgis_tiles::Drawn { labels: Vec::new(), attribution, pending, error }, t, &mut out);
+                collect(rustgis_tiles::Drawn { labels: Vec::new(), attribution, pending, error, absent: None }, t, &mut out);
                 continue;
             }
             // A vector tile style as meshes, made once a tile and level and drawn at any zoom
@@ -375,14 +414,19 @@ pub(crate) fn draw(
                 && t.opacity >= 0.999
                 && let Some(v) =
                     rustgis_tiles::shapes::vector_tiles(&spec(t), &frame, &fetch, Some(&reach), labels.then_some((pm.width(), pm.height())))
-                && crate::flush_acc(pm, g.cmds, g.dirty).is_some()
+                && crate::flush_acc(pm, g.cmds, g.dirty, g.runs).is_some()
             {
                 let (tiles, waiting) = mesh_tiles(&v, origin);
                 if !tiles.is_empty() {
                     g.cmds.push(DrawCmd::TileMeshes { tiles });
                 }
-                let d =
-                    rustgis_tiles::Drawn { labels: v.labels, attribution: v.attribution, pending: v.pending || waiting, error: v.error };
+                let d = rustgis_tiles::Drawn {
+                    labels: v.labels,
+                    attribution: v.attribution,
+                    pending: v.pending || waiting,
+                    error: v.error,
+                    absent: None,
+                };
                 collect(d, t, &mut out);
                 continue;
             }
@@ -395,7 +439,7 @@ pub(crate) fn draw(
                 && north_up
                 && t.blend == Blend::Normal
                 && let Some(p) = rustgis_tiles::place_raster(&s, t.opacity, &frame, &fetch, &reach)
-                && crate::flush_acc(pm, g.cmds, g.dirty).is_some()
+                && crate::flush_acc(pm, g.cmds, g.dirty, g.runs).is_some()
             {
                 let archive_revision = if matches!(s.kind, Kind::PmTiles | Kind::MbTiles) {
                     rustgis_tiles::cache::archive_revision([s.url.as_str()])
@@ -403,7 +447,13 @@ pub(crate) fn draw(
                     0
                 };
                 g.cmds.push(DrawCmd::LiveTiles { name: t.name.clone(), spec: s, opacity: t.opacity, archive_revision });
-                let d = rustgis_tiles::Drawn { labels: Vec::new(), attribution: p.attribution, pending: p.pending, error: p.error };
+                let d = rustgis_tiles::Drawn {
+                    labels: Vec::new(),
+                    attribution: p.attribution,
+                    pending: p.pending,
+                    error: p.error,
+                    absent: p.absent,
+                };
                 collect(d, t, &mut out);
                 continue;
             }
@@ -414,12 +464,18 @@ pub(crate) fn draw(
             {
                 // What the accumulator holds goes first, under the tiles; with no room for a new
                 // accumulator the layer is drawn into this one instead.
-                let flushed = p.tiles.is_empty() || crate::flush_acc(pm, g.cmds, g.dirty).is_some();
+                let flushed = p.tiles.is_empty() || crate::flush_acc(pm, g.cmds, g.dirty, g.runs).is_some();
                 if flushed {
                     if !p.tiles.is_empty() {
                         g.cmds.push(DrawCmd::Tiles { origin, tiles: p.tiles.iter().map(|q| quad(q, origin)).collect() });
                     }
-                    let d = rustgis_tiles::Drawn { labels: p.labels, attribution: p.attribution, pending: p.pending, error: p.error };
+                    let d = rustgis_tiles::Drawn {
+                        labels: p.labels,
+                        attribution: p.attribution,
+                        pending: p.pending,
+                        error: p.error,
+                        absent: p.absent,
+                    };
                     collect(d, t, &mut out);
                     continue;
                 }
@@ -458,7 +514,7 @@ pub(crate) fn draw(
             run.clear();
             if let Some((pending, error)) = crate::single_image::draw(pm, &req, t, view, flat) {
                 let attribution = if t.attribution.trim().is_empty() { Vec::new() } else { vec![t.attribution.clone()] };
-                collect(rustgis_tiles::Drawn { labels: Vec::new(), attribution, pending, error }, t, &mut out);
+                collect(rustgis_tiles::Drawn { labels: Vec::new(), attribution, pending, error, absent: None }, t, &mut out);
                 continue;
             }
         }
@@ -471,9 +527,9 @@ pub(crate) fn draw(
         };
         mosaic(pm, &run, view, place, &mut out);
         run.clear();
-        let (pending, error) = crate::native_tiles::draw(pm, &n, t, view, flat);
+        let crate::native_tiles::Found { pending, error, absent } = crate::native_tiles::draw(pm, &n, t, view, flat);
         let attribution = if t.attribution.trim().is_empty() { Vec::new() } else { vec![t.attribution.clone()] };
-        collect(rustgis_tiles::Drawn { labels: Vec::new(), attribution, pending, error }, t, &mut out);
+        collect(rustgis_tiles::Drawn { labels: Vec::new(), attribution, pending, error, absent }, t, &mut out);
     }
     mosaic(pm, &run, view, place, &mut out);
     out
@@ -492,7 +548,12 @@ fn collect(d: rustgis_tiles::Drawn, t: &TileLayer, out: &mut TileOutput) {
     if let Some(e) = d.error {
         out.errors.push(format!("{name}: {e}"));
     }
+    if let Some(e) = d.absent {
+        // One for each of a style's sources: a tilted view's bands may agree on some of them.
+        out.absent.extend(e.split("; ").map(|e| format!("{name}: {e}")));
+    }
     // The layer's opacity fades its text and icons as it fades the rest of what it draws (#1358).
+    let _layer = crate::approximations::NamedLayer::new(name);
     out.labels.extend(d.labels.into_iter().filter_map(tile_label).map(|(l, p)| (fade(l, t.opacity), p)));
 }
 
@@ -609,6 +670,7 @@ fn quad(p: &rustgis_tiles::Placement, origin: [f64; 2]) -> TileQuad {
             ((p.at.max_y - c.min_y) / h) as f32,
         ],
         opacity: p.opacity,
+        nearest: p.nearest,
     }
 }
 
@@ -726,6 +788,46 @@ fn warp(pm: &mut Pixmap, mosaic: &Pixmap, frame: &Frame, to_lonlat: &dyn Fn(f64,
             }
         }
         above = below;
+    }
+}
+
+#[cfg(test)]
+mod missing_label_tests {
+    /// Collection is shared by CPU, GPU and warped tiles, so scope the actual omission there.
+    #[test]
+    fn tile_label_omissions_name_the_tile_layer_and_restore_the_parent() {
+        let _ = crate::approximations::take();
+        crate::approximations::layer(Some("Parent"));
+        let layer = rustgis_map::TileLayer::new("Place tiles", rustgis_map::TileKind::Vector, "https://tiles.test/{z}/{x}/{y}.pbf");
+        let label = rustgis_tiles::Label {
+            text: "\u{10ffff}".into(),
+            x: 0.0,
+            y: 0.0,
+            size: 12.0,
+            color: [0, 0, 0, 255],
+            halo: None,
+            bold: false,
+            italic: false,
+            letter_spacing: 0.0,
+            max_width: 0.0,
+            justify: 0.0,
+            priority: 0.0,
+            anchor: [0.0, 0.0],
+            offset: [0.0, 0.0],
+            angle: None,
+            icon: None,
+            collide: Default::default(),
+        };
+        let drawn = rustgis_tiles::Drawn { labels: vec![label], ..Default::default() };
+        let mut output = super::TileOutput::default();
+        super::collect(drawn, &layer, &mut output);
+        assert!(output.labels.is_empty());
+        crate::approximations::missing_glyphs(['\u{10fffe}']);
+        crate::approximations::layer(None);
+        let notices = crate::approximations::take();
+        assert!(notices.iter().any(|n| n.starts_with("Place tiles:") && n.contains("U+10FFFF")), "{notices:?}");
+        assert!(notices.iter().any(|n| n.starts_with("Parent:") && n.contains("U+10FFFE")), "{notices:?}");
+        assert_eq!(notices.len(), 2, "{notices:?}");
     }
 }
 
@@ -870,6 +972,8 @@ pub(crate) mod tests {
 
     /// What `one.test` was asked for (a test of its own: tests run at once).
     static ASKED_ONE: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+    /// `one.test/down/` fails every request while this is set: a service down for a while.
+    static ONE_DOWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     /// Held by the tests reading `ASKED_ONE`, one at a time.
     static ONE_TEST: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
@@ -882,6 +986,17 @@ pub(crate) mod tests {
     /// short of its frame's tiles), answered at once after.
     static HOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     static HELD: std::sync::Mutex<Vec<rustgis_tiles::cache::Done>> = std::sync::Mutex::new(Vec::new());
+
+    /// Per-address controlled fetches, shared by render regressions without replacing the fetcher.
+    static WAITING: std::sync::Mutex<std::collections::BTreeMap<String, std::sync::mpsc::Sender<rustgis_tiles::cache::Done>>> =
+        std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+    pub(crate) fn hold_fetch(url: &str) -> std::sync::mpsc::Receiver<rustgis_tiles::cache::Done> {
+        serve();
+        let (tx, rx) = std::sync::mpsc::channel();
+        WAITING.lock().unwrap().insert(url.to_string(), tx);
+        rx
+    }
 
     pub(crate) static PRIVATE_SPRITE_REQUESTS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
@@ -897,7 +1012,26 @@ pub(crate) mod tests {
                 pm.fill(tiny_skia::Color::from_rgba8(r, g, b, 255));
                 pm.encode_png().unwrap()
             };
-            if url.starts_with("https://tiles.test/red/") || url.starts_with("https://tiles.test/split/11/") {
+            if let Some(tx) = WAITING.lock().unwrap().remove(&url) {
+                let _ = tx.send(done);
+                return;
+            }
+            // Under `gone/`, a retired service: no tile at all. Under `edge/`, one with the
+            // tiles of even columns only, as at its coverage's edge.
+            let column = ["https://tiles.test/edge/", "https://wmts.test/edge/"]
+                .iter()
+                .find_map(|p| url.strip_prefix(p))
+                .and_then(|p| p.split('/').nth(1)?.parse::<u32>().ok());
+            let gone = ["https://tiles.test/gone/", "https://wmts.test/gone/"].iter().any(|p| url.starts_with(p));
+            // Under `deep/`, one with no tile above zoom 8.
+            let deep = url.strip_prefix("https://tiles.test/deep/").and_then(|p| p.split('/').next()?.parse::<u32>().ok());
+            if gone || deep.is_some_and(|z| z < 8) || column.is_some_and(|x| x % 2 == 1) {
+                done(Err("http status: 404".into()));
+            } else if url.starts_with("https://tiles.test/red/")
+                || url.starts_with("https://tiles.test/split/11/")
+                || column.is_some()
+                || deep.is_some()
+            {
                 done(Ok(color(220, 20, 20)));
             } else if url.starts_with("https://tiles.test/split/13/") {
                 done(Ok(color(20, 20, 220)));
@@ -917,15 +1051,58 @@ pub(crate) mod tests {
                 done(Ok(color(20, 200, 20)));
             } else if url.starts_with("https://one.test/") {
                 ASKED_ONE.lock().unwrap().push(url.clone());
-                // Under `tiles-only/`, a service drawing no picture larger than a tile.
-                if url.starts_with("https://one.test/tiles-only/") && !url.contains("&WIDTH=256&HEIGHT=256") {
-                    done(Err("400 Bad Request".into()));
+                // Under `tiles-only/`, a service drawing no picture larger than a tile; under
+                // `no-dpi/`, one refusing a resolution it doesn't know.
+                if (url.starts_with("https://one.test/tiles-only/") && !url.contains("&WIDTH=256&HEIGHT=256"))
+                    || (url.starts_with("https://one.test/no-dpi/") && url.contains("DPI="))
+                    || (url.starts_with("https://one.test/down/") && ONE_DOWN.load(std::sync::atomic::Ordering::Relaxed))
+                    || (url.starts_with("https://one.test/max1024/")
+                        && url.split("&WIDTH=").nth(1).and_then(|w| w.split('&').next()?.parse::<u32>().ok()).is_some_and(|w| w > 1024))
+                    || (url.starts_with("https://one.test/max2048/")
+                        && url.split("&WIDTH=").nth(1).and_then(|w| w.split('&').next()?.parse::<u32>().ok()).is_some_and(|w| w > 2048))
+                {
+                    done(Err("http status: 400".into()));
+                } else if url.starts_with("https://one.test/busy-big/")
+                    && url.split("&WIDTH=").nth(1).and_then(|w| w.split('&').next()?.parse::<u32>().ok()).is_some_and(|w| w > 1024)
+                {
+                    // A passing failure of every picture over 1024 pixels.
+                    done(Err("http status: 503".into()));
+                } else if url.starts_with("https://one.test/xml-dpi/") && url.contains("DPI=") {
+                    // A WMS exception, sent as a document, for a parameter it doesn't know.
+                    done(Ok(
+                        b"<?xml version=\"1.0\"?><ServiceExceptionReport><ServiceException>DPI</ServiceException></ServiceExceptionReport>"
+                            .to_vec(),
+                    ));
+                } else if url.starts_with("https://one.test/empty-big/")
+                    && url.split("&WIDTH=").nth(1).and_then(|w| w.split('&').next()?.parse::<u32>().ok()).is_some_and(|w| w > 1024)
+                {
+                    // An empty answer for every picture over 1024 pixels.
+                    done(Ok(Vec::new()));
+                } else if url.starts_with("https://one.test/empty2048/")
+                    && url.split("&WIDTH=").nth(1).and_then(|w| w.split('&').next()?.parse::<u32>().ok()).is_some_and(|w| w > 2048)
+                {
+                    // An empty answer for every picture over 2048 pixels.
+                    done(Ok(Vec::new()));
+                } else if url.starts_with("https://one.test/empty-all/") {
+                    // Nothing here: an empty answer to every request.
+                    done(Ok(Vec::new()));
+                } else if url.starts_with("https://one.test/empty-dpi/") && url.contains("DPI=") {
+                    // An empty answer to the picture with its resolution.
+                    done(Ok(Vec::new()));
+                } else if url.starts_with("https://one.test/busy-dpi/") && url.contains("DPI=") {
+                    // A passing failure of the picture with its resolution.
+                    done(Err("http status: 503".into()));
                 } else {
                     done(Ok(color(20, 200, 20)));
                 }
             } else if url == "https://tiles.test/style.json" {
                 let style = r##"{"version": 8, "sources": {}, "layers": [{"id": "bg", "type": "background", "paint": {"background-color": "#2050e0"}}]}"##;
                 done(Ok(style.as_bytes().to_vec()));
+            } else if let Some(there) = url.strip_prefix("https://tiles.test/gone-style/") {
+                let source = |kind: &str| serde_json::json!({"type": "raster", "tiles": [format!("https://tiles.test/{kind}/{{z}}/{{x}}/{{y}}.png")]});
+                let style = serde_json::json!({"version": 8, "sources": {"there": source(there), "retired": source("gone")},
+                    "layers": [{"id": "a", "type": "raster", "source": "there"}, {"id": "b", "type": "raster", "source": "retired"}]});
+                done(Ok(serde_json::to_vec(&style).unwrap()));
             } else if url == "https://tiles.test/missing-source-style.json" {
                 let style = serde_json::json!({"version": 8,
                 "sources": {
@@ -988,12 +1165,13 @@ pub(crate) mod tests {
             let mut m = Map::new("Map");
             m.graticule = false;
             m.tiles.push(TileLayer::new(name, TileKind::Raster, url));
-            let at = |m: &mut Map, res: f64| {
-                let center = m.to_map(bern).unwrap();
+            let at_ppp = |m: &mut Map, res: f64, ppp: f64, dx: f64| {
+                let c = m.to_map(bern).unwrap();
+                let center = Coord::new(c.x + dx, c.y);
                 let view = View {
                     width: 200.0,
                     height: 100.0,
-                    pixels_per_point: 1.0,
+                    pixels_per_point: ppp,
                     camera: Camera { center, res, bearing: 0.0, pitch: 0.0 },
                     sky: false,
                 };
@@ -1003,6 +1181,7 @@ pub(crate) mod tests {
                 let p = pm.pixel(100, 50).unwrap();
                 ([p.red(), p.green(), p.blue(), p.alpha()], std::mem::take(&mut *ASKED.lock().unwrap()))
             };
+            let at = |m: &mut Map, res: f64| at_ppp(m, res, 1.0, 0.0);
             // On Web Mercator: in LV95, warped.
             let (p, asked) = at(&mut m, 8.0);
             assert_eq!(p, [20, 200, 20, 255], "{name} on Web Mercator");
@@ -1028,6 +1207,14 @@ pub(crate) mod tests {
             } else {
                 // The 5 m matrix's.
                 assert!(!asked.is_empty() && asked.iter().all(|u| u.starts_with("https://wmts.test/lv95/m2/")), "{asked:?}");
+                // At 10 m a point on a 2x display, the 5 m matrix's too (#2390); on a 3x one no
+                // finer (the 2.5 m matrix), as sharp tiles go to twice a point's detail at most.
+                // Each somewhere new, so its tiles are asked for.
+                for (ppp, dx) in [(2.0, 20_000.0), (3.0, 40_000.0)] {
+                    let (p, asked) = at_ppp(&mut m, 10.0, ppp, dx);
+                    assert_eq!(p, [20, 200, 20, 255]);
+                    assert!(!asked.is_empty() && asked.iter().all(|u| u.starts_with("https://wmts.test/lv95/m2/")), "{ppp}: {asked:?}");
+                }
             }
         }
     }
@@ -1058,6 +1245,17 @@ pub(crate) mod tests {
             ([px(5, 5), px(200, 100), px(394, 194)], std::mem::take(&mut *ASKED_ONE.lock().unwrap()))
         };
         let green = [20, 200, 20, 255];
+        // The resolution a picture says it is for (#2390): 96 a logical pixel's worth of its own
+        // pixels, which are up to a quarter of a level finer than asked for.
+        // An address with the resolution it says taken out again.
+        let without_dpi = |u: &str| -> String {
+            u.split('&').filter(|p| !p.starts_with("DPI=") && !p.starts_with("FORMAT_OPTIONS=dpi:")).collect::<Vec<_>>().join("&")
+        };
+        let dpi = |u: &str| -> Option<f64> {
+            let d: f64 = u.split("&DPI=").nth(1)?.split('&').next()?.parse().ok()?;
+            let ogc: f64 = u.split("FORMAT_OPTIONS=dpi:").nth(1)?.split('&').next()?.parse().ok()?;
+            ((d * 25.4 / 0.28 / 96.0 - ogc).abs() <= 1.0).then_some(d)
+        };
         // In Web Mercator.
         let mut m = Map::new("Map");
         m.graticule = false;
@@ -1065,21 +1263,343 @@ pub(crate) mod tests {
         m.tiles.push(TileLayer::new("WMS", TileKind::Raster, url));
         let (_, tiled) = at(&mut m, 30.0, 0.0);
         assert!(tiled.len() > 1 && tiled.iter().all(|u| u.contains("&WIDTH=256&HEIGHT=256&")), "{tiled:?}");
+        // Tiles for the display's own pixels (#2390): 30 m a point is 15 a pixel at 2 a point,
+        // zoom 13 (4.9 km tiles) rather than 12.
+        let bbox_width = |u: &str| -> Option<f64> {
+            let b: Vec<f64> = u.split("BBOX=").nth(1)?.split('&').next()?.split(',').filter_map(|v| v.parse().ok()).collect();
+            Some(b.get(2)? - b.first()?)
+        };
+        let z13 = 2.0 * rustgis_tiles::template::HALF_WORLD / 8192.0;
+        assert!(tiled.iter().all(|u| bbox_width(u).is_some_and(|w| (w - z13).abs() < 1.0)), "{tiled:?}");
         m.tiles[0].single_image = true;
         let (p, asked) = at(&mut m, 30.0, 0.0);
         assert_eq!(p, [green; 3], "the whole view drawn");
-        // One picture, past the view (200 × 100 logical pixels: 512 × 256 with the margin).
+        // One picture, past the view, for the display's own pixels (200 × 100 logical pixels at
+        // 2 a point: 768 × 512 with the margin), at their resolution (#2390).
         assert_eq!(asked.len(), 1, "{asked:?}");
-        assert!(asked[0].contains("&CRS=EPSG:3857&BBOX=") && asked[0].contains("&WIDTH=512&HEIGHT=256&"), "{}", asked[0]);
+        assert!(asked[0].contains("&CRS=EPSG:3857&BBOX=") && asked[0].contains("&WIDTH=768&HEIGHT=512&"), "{}", asked[0]);
+        assert!(dpi(&asked[0]).is_some_and(|d| (192.0..229.0).contains(&d)), "{}", asked[0]);
         // A small pan: the same picture, from the cache.
         let (p, asked) = at(&mut m, 30.0, 300.0);
         assert_eq!((p, asked.len()), ([green; 3], 0));
+        // A view whose picture would pass the most a service draws (1500 points at 2 a point:
+        // 5632 pixels with the margin) is asked coarser, and says the resolution it came out at,
+        // not the screen's.
+        {
+            let center = m.to_map(bern).unwrap();
+            let view = View {
+                width: 1500.0,
+                height: 100.0,
+                pixels_per_point: 2.0,
+                camera: Camera { center, res: 30.0, bearing: 0.0, pitch: 0.0 },
+                sky: false,
+            };
+            ASKED_ONE.lock().unwrap().clear();
+            crate::render_png(&mut m, &view).unwrap();
+            let asked = std::mem::take(&mut *ASKED_ONE.lock().unwrap());
+            let said: Vec<f64> = asked.iter().filter_map(|u| dpi(u)).collect();
+            assert!(said.len() == 1 && (135.0..162.0).contains(&said[0]), "{asked:?}");
+        }
+        // At one pixel a point the picture is asked for as before: its logical size, and no
+        // resolution, though its pixel is rounded a little finer than asked.
+        {
+            let center = m.to_map(bern).unwrap();
+            let view = View {
+                width: 200.0,
+                height: 100.0,
+                pixels_per_point: 1.0,
+                camera: Camera { center, res: 31.0, bearing: 0.0, pitch: 0.0 },
+                sky: false,
+            };
+            ASKED_ONE.lock().unwrap().clear();
+            crate::render_png(&mut m, &view).unwrap();
+            let asked = std::mem::take(&mut *ASKED_ONE.lock().unwrap());
+            assert!(asked.len() == 1 && asked[0].contains("&WIDTH=512&HEIGHT=256&") && !asked[0].contains("DPI"), "{asked:?}");
+        }
+        // A service refusing a picture too large: asked again smaller, and not taken to refuse
+        // the resolution (the size was refused).
+        {
+            let mut m = Map::new("Map");
+            m.graticule = false;
+            let mut t = TileLayer::new("WMS", TileKind::Raster, url.replace("one.test/merc/", "one.test/max2048/"));
+            t.single_image = true;
+            m.tiles.push(t);
+            let center = m.to_map(bern).unwrap();
+            let view = View {
+                width: 1500.0,
+                height: 100.0,
+                pixels_per_point: 2.0,
+                camera: Camera { center, res: 30.0, bearing: 0.0, pitch: 0.0 },
+                sky: false,
+            };
+            ASKED_ONE.lock().unwrap().clear();
+            crate::render_png(&mut m, &view).unwrap();
+            let asked = std::mem::take(&mut *ASKED_ONE.lock().unwrap());
+            let width = |u: &String| u.split("&WIDTH=").nth(1).and_then(|w| w.split('&').next()?.parse::<u32>().ok());
+            // With its resolution, without, then at most 2048 pixels a side.
+            assert_eq!(asked.len(), 3, "{asked:?}");
+            assert!(dpi(&asked[0]).is_some() && asked[1] == without_dpi(&asked[0]), "{asked:?}");
+            assert!(width(&asked[2]).is_some_and(|w| (1..=2048).contains(&w)), "{asked:?}");
+            // Its resolution wasn't what was refused: a view whose picture fits still says it.
+            let narrow = View { width: 200.0, ..view };
+            ASKED_ONE.lock().unwrap().clear();
+            crate::render_png(&mut m, &narrow).unwrap();
+            let asked = std::mem::take(&mut *ASKED_ONE.lock().unwrap());
+            assert!(asked.len() == 1 && dpi(&asked[0]).is_some(), "{asked:?}");
+        }
+        // A view whose HiDPI picture is over 2048 pixels but whose standard one isn't (700 points
+        // at 2 a point): asked at most 2048 pixels a side, still sharper than a standard screen's
+        // and saying its resolution, not at a standard screen's detail.
+        {
+            let mut m = Map::new("Map");
+            m.graticule = false;
+            // An address of its own: the layer before is kept to 2048 pixels for a while.
+            let mut t = TileLayer::new("WMS", TileKind::Raster, url.replace("one.test/merc/", "one.test/max2048/b/"));
+            t.single_image = true;
+            m.tiles.push(t);
+            let center = m.to_map(bern).unwrap();
+            let view = View {
+                width: 700.0,
+                height: 100.0,
+                pixels_per_point: 2.0,
+                camera: Camera { center, res: 30.0, bearing: 0.0, pitch: 0.0 },
+                sky: false,
+            };
+            ASKED_ONE.lock().unwrap().clear();
+            crate::render_png(&mut m, &view).unwrap();
+            let asked = std::mem::take(&mut *ASKED_ONE.lock().unwrap());
+            let width = |u: &String| u.split("&WIDTH=").nth(1).and_then(|w| w.split('&').next()?.parse::<u32>().ok());
+            assert!(asked.len() == 3 && width(&asked[0]) > Some(2048), "{asked:?}");
+            assert!(width(&asked[2]).is_some_and(|w| w > 1280 && w <= 2048) && dpi(&asked[2]).is_some(), "{asked:?}");
+        }
+        // A service down for a while fails the picture with its resolution and without: once it
+        // is back, the next picture says its resolution again (it wasn't what was refused).
+        {
+            let mut m = Map::new("Map");
+            m.graticule = false;
+            let mut t = TileLayer::new("WMS", TileKind::Raster, url.replace("one.test/merc/", "one.test/down/"));
+            t.single_image = true;
+            m.tiles.push(t);
+            ONE_DOWN.store(true, std::sync::atomic::Ordering::Relaxed);
+            let (_, asked) = at(&mut m, 30.0, 0.0);
+            ONE_DOWN.store(false, std::sync::atomic::Ordering::Relaxed);
+            // Its picture with the resolution and without, then its tiles.
+            assert!(asked.len() > 2 && dpi(&asked[0]).is_some() && asked[1] == without_dpi(&asked[0]), "{asked:?}");
+            let (p, asked) = at(&mut m, 30.0, 50_000.0);
+            assert!(p == [green; 3] && asked.len() == 1 && dpi(&asked[0]).is_some(), "{asked:?}");
+        }
+        // A service drawing no picture over 1024 pixels a side: the sharp picture fails with its
+        // resolution and without, and the picture at a standard screen's detail draws, as on main.
+        {
+            let mut m = Map::new("Map");
+            m.graticule = false;
+            let mut t = TileLayer::new("WMS", TileKind::Raster, url.replace("one.test/merc/", "one.test/max1024/"));
+            t.single_image = true;
+            m.tiles.push(t);
+            let center = m.to_map(bern).unwrap();
+            let view = View {
+                width: 400.0,
+                height: 100.0,
+                pixels_per_point: 2.0,
+                camera: Camera { center, res: 30.0, bearing: 0.0, pitch: 0.0 },
+                sky: false,
+            };
+            ASKED_ONE.lock().unwrap().clear();
+            let png = crate::render_png(&mut m, &view).unwrap();
+            let asked = std::mem::take(&mut *ASKED_ONE.lock().unwrap());
+            let pm = tiny_skia::Pixmap::decode_png(&png).unwrap();
+            let p = pm.pixel(400, 100).map(|p| [p.red(), p.green(), p.blue(), p.alpha()]).unwrap();
+            assert!(p == green && asked.len() == 3, "{p:?} {asked:?}");
+            assert!(dpi(&asked[0]).is_some() && asked[1] == without_dpi(&asked[0]), "{asked:?}");
+            assert!(asked[2].contains("&WIDTH=768&") && !asked[2].contains("DPI="), "{asked:?}");
+            // And for a while: a panned view asks for the standard screen's picture at once.
+            let view = View { camera: Camera { center: Coord::new(center.x + 50_000.0, center.y), ..view.camera }, ..view };
+            ASKED_ONE.lock().unwrap().clear();
+            crate::render_png(&mut m, &view).unwrap();
+            let asked = std::mem::take(&mut *ASKED_ONE.lock().unwrap());
+            assert!(asked.len() == 1 && asked[0].contains("&WIDTH=768&"), "{asked:?}");
+            // A narrower view's HiDPI picture (768 pixels) is smaller than the one refused: asked
+            // sharp again, with its resolution, and drawn.
+            let view = View { width: 200.0, camera: Camera { center: Coord::new(center.x + 100_000.0, center.y), ..view.camera }, ..view };
+            ASKED_ONE.lock().unwrap().clear();
+            crate::render_png(&mut m, &view).unwrap();
+            let asked = std::mem::take(&mut *ASKED_ONE.lock().unwrap());
+            assert!(asked.len() == 1 && asked[0].contains("&WIDTH=768&") && dpi(&asked[0]).is_some(), "{asked:?}");
+            // A tall view's HiDPI picture (512 × 1536), narrower than the refused one (1536 × 512)
+            // though as long: asked sharp again.
+            let view = View {
+                width: 100.0,
+                height: 400.0,
+                camera: Camera { center: Coord::new(center.x + 150_000.0, center.y), ..view.camera },
+                ..view
+            };
+            ASKED_ONE.lock().unwrap().clear();
+            crate::render_png(&mut m, &view).unwrap();
+            let asked = std::mem::take(&mut *ASKED_ONE.lock().unwrap());
+            assert!(asked.len() == 1 && asked[0].contains("&WIDTH=512&HEIGHT=1536&") && dpi(&asked[0]).is_some(), "{asked:?}");
+        }
+        // A passing failure (a 503) of the HiDPI picture with its resolution and without: the
+        // standard screen's picture draws for that frame, but nothing is kept, so the next view's
+        // HiDPI picture is asked again.
+        {
+            let mut m = Map::new("Map");
+            m.graticule = false;
+            let mut t = TileLayer::new("WMS", TileKind::Raster, url.replace("one.test/merc/", "one.test/busy-big/"));
+            t.single_image = true;
+            m.tiles.push(t);
+            let center = m.to_map(bern).unwrap();
+            let view = View {
+                width: 400.0,
+                height: 100.0,
+                pixels_per_point: 2.0,
+                camera: Camera { center, res: 30.0, bearing: 0.0, pitch: 0.0 },
+                sky: false,
+            };
+            ASKED_ONE.lock().unwrap().clear();
+            let png = crate::render_png(&mut m, &view).unwrap();
+            let asked = std::mem::take(&mut *ASKED_ONE.lock().unwrap());
+            let pm = tiny_skia::Pixmap::decode_png(&png).unwrap();
+            let p = pm.pixel(400, 100).map(|p| [p.red(), p.green(), p.blue(), p.alpha()]).unwrap();
+            assert!(p == green && asked.len() == 3, "{p:?} {asked:?}");
+            assert!(asked[1] == without_dpi(&asked[0]) && asked[2].contains("&WIDTH=768&"), "{asked:?}");
+            let view = View { camera: Camera { center: Coord::new(center.x + 50_000.0, center.y), ..view.camera }, ..view };
+            ASKED_ONE.lock().unwrap().clear();
+            crate::render_png(&mut m, &view).unwrap();
+            let asked = std::mem::take(&mut *ASKED_ONE.lock().unwrap());
+            assert!(asked.first().is_some_and(|u| dpi(u).is_some() && u.contains("&WIDTH=1536&")), "{asked:?}");
+        }
+        // A WMS exception sent as a document for the resolution: a refusal, so the picture without
+        // it draws and the layer is asked without it for a while.
+        {
+            let mut m = Map::new("Map");
+            m.graticule = false;
+            let mut t = TileLayer::new("WMS", TileKind::Raster, url.replace("one.test/merc/", "one.test/xml-dpi/"));
+            t.single_image = true;
+            m.tiles.push(t);
+            let (p, asked) = at(&mut m, 30.0, 0.0);
+            assert!(p == [green; 3] && asked.len() == 2 && asked[1] == without_dpi(&asked[0]), "{asked:?}");
+            let (p, asked) = at(&mut m, 30.0, 50_000.0);
+            assert!(p == [green; 3] && asked.len() == 1 && !asked[0].contains("DPI="), "{asked:?}");
+        }
+        // Empty answers to the HiDPI picture with its resolution and without: the standard
+        // screen's picture draws.
+        {
+            let mut m = Map::new("Map");
+            m.graticule = false;
+            let mut t = TileLayer::new("WMS", TileKind::Raster, url.replace("one.test/merc/", "one.test/empty-big/"));
+            t.single_image = true;
+            m.tiles.push(t);
+            let center = m.to_map(bern).unwrap();
+            let view = View {
+                width: 400.0,
+                height: 100.0,
+                pixels_per_point: 2.0,
+                camera: Camera { center, res: 30.0, bearing: 0.0, pitch: 0.0 },
+                sky: false,
+            };
+            ASKED_ONE.lock().unwrap().clear();
+            let png = crate::render_png(&mut m, &view).unwrap();
+            let asked = std::mem::take(&mut *ASKED_ONE.lock().unwrap());
+            let pm = tiny_skia::Pixmap::decode_png(&png).unwrap();
+            let p = pm.pixel(400, 100).map(|p| [p.red(), p.green(), p.blue(), p.alpha()]).unwrap();
+            assert!(p == green && asked.len() == 3 && asked[2].contains("&WIDTH=768&"), "{p:?} {asked:?}");
+        }
+        // Empty answers over 2048 pixels: the picture of at most 2048 pixels is asked this frame
+        // and draws, and nothing is kept (the next view asks its full size first again).
+        {
+            let mut m = Map::new("Map");
+            m.graticule = false;
+            let mut t = TileLayer::new("WMS", TileKind::Raster, url.replace("one.test/merc/", "one.test/empty2048/"));
+            t.single_image = true;
+            m.tiles.push(t);
+            let center = m.to_map(bern).unwrap();
+            let view = View {
+                width: 1500.0,
+                height: 100.0,
+                pixels_per_point: 2.0,
+                camera: Camera { center, res: 30.0, bearing: 0.0, pitch: 0.0 },
+                sky: false,
+            };
+            let width = |u: &String| u.split("&WIDTH=").nth(1).and_then(|w| w.split('&').next()?.parse::<u32>().ok());
+            ASKED_ONE.lock().unwrap().clear();
+            let png = crate::render_png(&mut m, &view).unwrap();
+            let asked = std::mem::take(&mut *ASKED_ONE.lock().unwrap());
+            let pm = tiny_skia::Pixmap::decode_png(&png).unwrap();
+            let p = pm.pixel(1500, 100).map(|p| [p.red(), p.green(), p.blue(), p.alpha()]).unwrap();
+            assert!(p == green && asked.len() == 3, "{p:?} {asked:?}");
+            assert!(width(&asked[2]).is_some_and(|w| (1..=2048).contains(&w)), "{asked:?}");
+            let view = View { camera: Camera { center: Coord::new(center.x + 200_000.0, center.y), ..view.camera }, ..view };
+            ASKED_ONE.lock().unwrap().clear();
+            crate::render_png(&mut m, &view).unwrap();
+            let asked = std::mem::take(&mut *ASKED_ONE.lock().unwrap());
+            assert!(asked.first().and_then(width).is_some_and(|w| w > 2048), "{asked:?}");
+        }
+        // An empty answer to a standard screen's picture is "nothing here", as before: one
+        // request, no tiles asked.
+        {
+            let mut m = Map::new("Map");
+            m.graticule = false;
+            let mut t = TileLayer::new("WMS", TileKind::Raster, url.replace("one.test/merc/", "one.test/empty-all/"));
+            t.single_image = true;
+            m.tiles.push(t);
+            let center = m.to_map(bern).unwrap();
+            let view = View {
+                width: 200.0,
+                height: 100.0,
+                pixels_per_point: 1.0,
+                camera: Camera { center, res: 30.0, bearing: 0.0, pitch: 0.0 },
+                sky: false,
+            };
+            ASKED_ONE.lock().unwrap().clear();
+            crate::render_png(&mut m, &view).unwrap();
+            let asked = std::mem::take(&mut *ASKED_ONE.lock().unwrap());
+            assert_eq!(asked.len(), 1, "{asked:?}");
+        }
+        // An empty answer to the picture with its resolution: asked again without it, and drawn.
+        {
+            let mut m = Map::new("Map");
+            m.graticule = false;
+            let mut t = TileLayer::new("WMS", TileKind::Raster, url.replace("one.test/merc/", "one.test/empty-dpi/"));
+            t.single_image = true;
+            m.tiles.push(t);
+            let (p, asked) = at(&mut m, 30.0, 0.0);
+            assert!(p == [green; 3] && asked.len() == 2 && asked[1] == without_dpi(&asked[0]), "{asked:?}");
+        }
+        // A passing failure (a 503) of the picture with its resolution, the one without drawing:
+        // the resolution wasn't refused, so the next picture says it again.
+        {
+            let mut m = Map::new("Map");
+            m.graticule = false;
+            let mut t = TileLayer::new("WMS", TileKind::Raster, url.replace("one.test/merc/", "one.test/busy-dpi/"));
+            t.single_image = true;
+            m.tiles.push(t);
+            let (p, asked) = at(&mut m, 30.0, 0.0);
+            assert!(p == [green; 3] && asked.len() == 2 && asked[1] == without_dpi(&asked[0]), "{asked:?}");
+            let (_, asked) = at(&mut m, 30.0, 50_000.0);
+            assert!(asked.first().is_some_and(|u| dpi(u).is_some()), "{asked:?}");
+        }
+        // A service refusing the resolution: asked again without it, and drawn so.
+        {
+            let mut m = Map::new("Map");
+            m.graticule = false;
+            let mut t = TileLayer::new("WMS", TileKind::Raster, url.replace("one.test/merc/", "one.test/no-dpi/"));
+            t.single_image = true;
+            m.tiles.push(t);
+            let (p, asked) = at(&mut m, 30.0, 0.0);
+            assert_eq!(p, [green; 3], "{asked:?}");
+            assert!(asked.len() == 2 && asked[0].contains("DPI=") && !asked[1].contains("DPI="), "{asked:?}");
+            assert!(asked[1].contains("&WIDTH=768&HEIGHT=512&"), "at the same size: {asked:?}");
+            // And so for a while after: not asked with it again.
+            let (p, asked) = at(&mut m, 30.0, 5000.0);
+            assert!(p == [green; 3] && asked.iter().all(|u| !u.contains("DPI=")), "{asked:?}");
+        }
         // Closer in than its finest zoom (10: 153 m a pixel), its picture there stretched, as its
         // finest tiles are: fewer pixels for the same view.
         m.tiles[0].max_zoom = 10;
         let (p, asked) = at(&mut m, 30.0, 0.0);
         assert_eq!((p, asked.len()), ([green; 3], 1));
         assert!(asked[0].contains("&WIDTH=256&HEIGHT=256&"), "{}", asked[0]);
+        assert!(!asked[0].contains("DPI"), "a stretched picture is asked at its own resolution: {}", asked[0]);
         // Zoomed out past its coarsest zoom: nothing asked, nothing drawn.
         m.tiles[0].max_zoom = 19;
         m.tiles[0].min_zoom = 15;
@@ -1101,7 +1621,7 @@ pub(crate) mod tests {
         }
         assert_eq!(p, [green; 3], "drawn in tiles");
         assert!(took < std::time::Duration::from_secs(10), "waited {took:?} for another's fetch");
-        assert!(asked.iter().any(|u| u.contains("&WIDTH=512&HEIGHT=256&")), "its picture asked first: {asked:?}");
+        assert!(asked.iter().any(|u| u.contains("&WIDTH=768&HEIGHT=512&")), "its picture asked first: {asked:?}");
         // In a system of its own, on a map in it.
         let lv95 = System { epsg: 2056, name: "EPSG:2056".into(), lat_first: false };
         let wms = Warp { epsg: 2056, grid: Grid::Map { lat_first: false }, area: Some([5.9, 45.8, 10.5, 47.8]), systems: vec![lv95] }.address(
@@ -1116,7 +1636,8 @@ pub(crate) mod tests {
         let (p, asked) = at(&mut m, 5.0, 0.0);
         assert_eq!(p, [green; 3]);
         assert_eq!(asked.len(), 1, "{asked:?}");
-        assert!(asked[0].contains("&CRS=EPSG:2056&BBOX=2") && asked[0].ends_with("&WIDTH=512&HEIGHT=256"), "{}", asked[0]);
+        assert!(asked[0].contains("&CRS=EPSG:2056&BBOX=2") && asked[0].contains("&WIDTH=768&HEIGHT=512&DPI="), "{}", asked[0]);
+        assert!(dpi(&asked[0]).is_some_and(|d| (192.0..229.0).contains(&d)), "{}", asked[0]);
     }
 
     /// Turning the map round asks a single picture layer for a picture or two, not one every few
@@ -1252,6 +1773,160 @@ pub(crate) mod tests {
         }
         assert_eq!(full.tile_errors, [format!("Broken style: {note}")]);
         assert!(!live.quads.is_empty(), "the valid raster layer still draws");
+    }
+
+    /// A tile layer whose server has none of the tiles in view (a retired service) says so, in the
+    /// drawing and in an export of it; one missing only some, as at its coverage's edge, doesn't.
+    #[test]
+    fn a_tile_layer_without_a_tile_in_view_says_so() {
+        serve();
+        // Centred where columns 33 and 34 of zoom 6 meet (67 and 68 of zoom 7): an odd and an
+        // even column in view at either.
+        let camera = Camera { center: lonlat_to_merc(Coord::new(11.25, 50.0)), res: 2000.0, bearing: 0.0, pitch: 0.0 };
+        let view = View { width: 200.0, height: 100.0, pixels_per_point: 1.0, camera, sky: false };
+        let mut map = Map::new("Map");
+        map.basemap = rustgis_map::Basemap::Blank;
+        map.tiles.push(TileLayer::new("Retired", TileKind::Raster, "https://tiles.test/gone/{z}/{x}/{y}.png"));
+        let r = crate::render_complete(&mut map, &view).unwrap();
+        let [error] = &r.tile_errors[..] else { panic!("{:?}", r.tile_errors) };
+        assert!(error.starts_with("Retired: none of the tiles in view are on the server (HTTP 404): "), "{error}");
+        let (png, said) = crate::shadows_said(|| crate::render_png(&mut map, &view));
+        assert!(png.is_ok());
+        assert_eq!(said.notices, [format!("a layer couldn't be drawn in full, so parts of it may be empty or coarse: {error}")]);
+        // Under the key the map view says it under: between them, they say it once.
+        let keys: Vec<String> = crate::tile_error_notices(&map, error).into_iter().map(|(key, _)| key).collect();
+        assert_eq!(said.keys, keys);
+        let (placed, _) = crate::shadows_said(|| crate::render_placed(&mut map, &view));
+        assert_eq!(
+            placed.unwrap().gaps,
+            [format!("a layer couldn't be drawn in full, so parts of it may be empty or coarse: {error}")],
+            "said once"
+        );
+
+        map.tiles = vec![TileLayer::new("Edge", TileKind::Raster, "https://tiles.test/edge/{z}/{x}/{y}.png")];
+        let r = crate::render_complete(&mut map, &view).unwrap();
+        assert!(r.tile_errors.is_empty(), "{:?}", r.tile_errors);
+        let (_, said) = crate::shadows_said(|| crate::render_png(&mut map, &view));
+        assert!(said.notices.is_empty(), "{:?}", said.notices);
+        // Some of it drew: red where an even column's tile is, clear where an odd one's isn't.
+        let reds = (0..200).filter(|x| r.pixmap.pixel(*x, 50).is_some_and(|p| p.red() > 200 && p.green() < 60)).count();
+        assert!(reds > 0 && reds < 200, "{reds}");
+    }
+
+    /// A WMTS layer drawn in the map's own system says when its server has none of its tiles in
+    /// view; one missing only some doesn't.
+    #[test]
+    fn a_wmts_layer_in_its_own_system_without_a_tile_in_view_says_so() {
+        use rustgis_data::ogc::warp::{Grid, Matrix, Warp};
+        serve();
+        let matrix =
+            Matrix { id: "m0".into(), left: 2_420_000.0, top: 1_350_000.0, cell: 5.0, tile_w: 256, tile_h: 256, cols: 5000, rows: 5000 };
+        let says = |kind: &str| {
+            let url = Warp { epsg: 2056, grid: Grid::Tiles(vec![matrix.clone()]), area: None, systems: Vec::new() }
+                .address(&format!("https://wmts.test/{kind}/{{nm}}/{{ncol}}/{{nrow}}.png"));
+            let mut map = Map::new("Map");
+            map.basemap = rustgis_map::Basemap::Blank;
+            map.graticule = false;
+            map.tiles.push(TileLayer::new("WMTS", TileKind::Raster, url));
+            map.set_projection(Projection::Custom("EPSG:2056".into()));
+            let center = map.to_map(Coord::new(7.4474, 46.948)).unwrap();
+            let view = View {
+                width: 800.0,
+                height: 100.0,
+                pixels_per_point: 1.0,
+                camera: Camera { center, res: 5.0, bearing: 0.0, pitch: 0.0 },
+                sky: false,
+            };
+            let r = crate::render_complete(&mut map, &view).unwrap();
+            let reds = (0..800).filter(|x| r.pixmap.pixel(*x, 50).is_some_and(|p| p.red() > 200 && p.green() < 60)).count();
+            (r.tile_errors, reds)
+        };
+        let (said, reds) = says("gone");
+        assert!(matches!(&said[..], [e] if e.starts_with("WMTS: none of the tiles in view are on the server (HTTP 404)")), "{said:?}");
+        assert_eq!(reds, 0);
+        let (said, reds) = says("edge");
+        assert!(said.is_empty(), "{said:?}");
+        assert!(reds > 0 && reds < 800, "some of its tiles are there: {reds}");
+    }
+
+    /// A tilted view, drawn in bands, says that a layer has no tile in view only when no band has
+    /// one: a far band past a layer's coverage, drawn at a lower zoom, says nothing of the view.
+    #[test]
+    fn a_tilted_view_says_a_layer_has_no_tile_only_of_all_its_bands() {
+        use crate::{Backend, RenderOutput};
+        serve();
+        let camera = Camera { center: lonlat_to_merc(Coord::new(11.25, 50.0)), res: 300.0, bearing: 0.0, pitch: 65.0 };
+        let view = View { width: 300.0, height: 300.0, pixels_per_point: 1.0, camera, sky: false };
+        assert!(camera.tilt_bands(view.width, view.height).len() > 1, "drawn in bands");
+        let says = |kind: &str| {
+            let mut map = Map::new("Map");
+            map.basemap = rustgis_map::Basemap::Blank;
+            map.graticule = false;
+            map.tiles.push(TileLayer::new("Layer", TileKind::Raster, format!("https://tiles.test/{kind}/{{z}}/{{x}}/{{y}}.png")));
+            let drawn = crate::render_complete(&mut map, &view).unwrap();
+            let reds = drawn.pixmap.pixels().iter().filter(|p| p.red() > 200 && p.green() < 60).count();
+            let cpu = drawn.tile_errors;
+            // Asked of the GPU, a tilted map with a tile layer is drawn on the CPU too.
+            let Some(RenderOutput::Cpu(asked)) = crate::render_backend(&mut map, &view, Backend::Gpu) else { panic!("a CPU frame") };
+            (cpu, asked.tile_errors, reds)
+        };
+        let none = |e: &Vec<String>| matches!(&e[..], [e] if e.starts_with("Layer: none of the tiles in view"));
+        let (cpu, gpu, reds) = says("gone");
+        assert!(none(&cpu) && none(&gpu) && reds == 0, "{cpu:?} {gpu:?} {reds}");
+        let (cpu, gpu, reds) = says("deep");
+        assert!(cpu.is_empty() && gpu.is_empty() && reds > 0, "{cpu:?} {gpu:?} {reds}");
+    }
+
+    /// A style of several sources names the one without a tile in view: the others drew theirs.
+    #[test]
+    fn a_style_names_its_source_without_a_tile_in_view() {
+        serve();
+        let camera = Camera { center: lonlat_to_merc(Coord::new(11.25, 50.0)), res: 2000.0, bearing: 0.0, pitch: 0.0 };
+        let view = View { width: 200.0, height: 100.0, pixels_per_point: 1.0, camera, sky: false };
+        let mut map = Map::new("Map");
+        map.basemap = rustgis_map::Basemap::Blank;
+        map.tiles.push(TileLayer::new("Style", TileKind::Style, "https://tiles.test/gone-style/red"));
+        let r = crate::render_complete(&mut map, &view).unwrap();
+        let said = "Style: its source \"retired\": none of the tiles in view are on the server (HTTP 404)";
+        assert!(matches!(&r.tile_errors[..], [e] if e.starts_with(said)), "{:?}", r.tile_errors);
+        assert!(r.pixmap.pixel(100, 50).is_some_and(|p| p.red() > 200 && p.green() < 60), "the other source drew");
+        let live = place_said(&map.tiles[0], &view);
+        assert_eq!(live.as_deref(), r.tile_errors[0].strip_prefix("Style: "), "placed for the GPU, the same");
+        // Both of them: each said by itself.
+        map.tiles = vec![TileLayer::new("Style", TileKind::Style, "https://tiles.test/gone-style/gone")];
+        let said = crate::render_complete(&mut map, &view).unwrap().tile_errors;
+        let of = |id: &str| said.iter().filter(|e| e.starts_with(&format!("Style: its source \"{id}\": none of the tiles"))).count();
+        assert_eq!((said.len(), of("there"), of("retired")), (2, 1, 1), "{said:?}");
+    }
+
+    /// What a raster tile layer placed for the GPU says.
+    fn place_said(t: &TileLayer, view: &View) -> Option<String> {
+        // It fetches past the view: asked again once those are here.
+        super::live(&super::spec(t), 1.0, view)?;
+        rustgis_tiles::cache::wait(std::time::Duration::from_secs(60));
+        super::live(&super::spec(t), 1.0, view).and_then(|l| l.error)
+    }
+
+    /// What a PNG export of `tiles` (name, address) says.
+    fn export_says(tiles: &[(&str, &str)]) -> Vec<String> {
+        serve();
+        let camera = Camera { center: lonlat_to_merc(Coord::new(11.25, 50.0)), res: 2000.0, bearing: 0.0, pitch: 0.0 };
+        let view = View { width: 200.0, height: 100.0, pixels_per_point: 1.0, camera, sky: false };
+        let mut map = Map::new("Map");
+        map.basemap = rustgis_map::Basemap::Blank;
+        map.tiles = tiles.iter().map(|(name, url)| TileLayer::new(*name, TileKind::Raster, *url)).collect();
+        crate::shadows_said(|| crate::render_png(&mut map, &view)).1.notices
+    }
+
+    /// Two layers of one name that fail differently are both said.
+    #[test]
+    fn same_named_layers_failing_differently_are_both_said() {
+        let said = export_says(&[
+            ("Twin", "https://tiles.test/gone/{z}/{x}/{y}.png"),
+            ("Twin", "https://tiles.test/unknown-twin/{z}/{x}/{y}.png"),
+        ]);
+        assert!(said.iter().any(|n| n.contains("Twin: none of the tiles in view")), "{said:?}");
+        assert!(said.iter().any(|n| n.contains("tiles left out: 404")), "{said:?}");
     }
 
     /// A view across the antimeridian on the globe draws the tiles on both sides of it: the
@@ -1483,9 +2158,12 @@ pub(crate) mod tests {
                 scale: 500_000.0,
                 shape: FrameShape::Rectangle,
                 grid: None,
+                sections: Vec::new(),
                 extent_of: None,
                 extent_color: INDICATOR_COLOR,
                 extent_width: INDICATOR_WIDTH,
+                border_color: rustgis_map::layout::FRAME_BORDER_COLOR,
+                border_width: rustgis_map::layout::FRAME_BORDER_WIDTH,
                 bearing: 0.0,
                 pitch: 0.0,
             },
@@ -1495,7 +2173,7 @@ pub(crate) mod tests {
         HOLD.store(true, Ordering::SeqCst);
         let short = {
             let _wait = rustgis_data::progress::install(Some(std::sync::Arc::new(Cancelled)));
-            crate::layout::render_pending(&page, &mut maps, 72.0, &info).map(|(_, pending)| pending)
+            crate::layout::render_pending(&page, &mut maps, 72.0, &info).map(|(_, pending)| pending.frames)
         };
         // Answered now, and those asked for later at once: the next drawing waits for them.
         HOLD.store(false, Ordering::SeqCst);
@@ -1507,7 +2185,7 @@ pub(crate) mod tests {
             done(Ok(tiny_skia::Pixmap::new(256, 256).unwrap().encode_png().unwrap()));
         }
         assert_eq!(short, Ok(true), "drawn before its tiles landed");
-        let whole = crate::layout::render_pending(&page, &mut maps, 72.0, &info).map(|(_, pending)| pending);
+        let whole = crate::layout::render_pending(&page, &mut maps, 72.0, &info).map(|(_, pending)| pending.frames);
         assert_eq!(whole, Ok(false), "drawn once they have");
     }
 }

@@ -64,8 +64,15 @@ pub(super) fn declared(spec: &CommandSpec, params: &Value) -> Effects {
     if spec.id == "layout.publication" && params.get("coverage").is_some_and(|v| !v.is_null()) {
         effects = effects.with(Effect::Files);
     }
+    // Changing the favourite or saved publication-layout arrangements mutates app-wide preferences.
+    if spec.id == "layout.arrangement" && ["save", "remove", "favourite"].iter().any(|k| params.get(*k).is_some_and(|v| !v.is_null())) {
+        effects = effects.with(Effect::Reserved);
+    }
     if spec.id == "map.addTiles" {
         effects = effects.union(crate::cmd::tiles::add_reach(params));
+    }
+    if spec.id == "map.setTiles" && crate::cmd::tiles::sets_legend(params) {
+        effects = effects.with(Effect::Network);
     }
     if spec.id == "layer.addDataBytes" && crate::cmd::raster::bytes_is_jpeg2000(params) {
         effects = effects.with(Effect::Files);
@@ -94,6 +101,11 @@ pub(super) fn declared(spec: &CommandSpec, params: &Value) -> Effects {
 /// Adds only source reach of the actual current execution targets, without opening them.
 pub(super) fn command(s: &crate::cmd::InputContext<'_>, spec: &CommandSpec, params: &Value, layer: Option<&rustgis_map::Layer>) -> Effects {
     let mut effects = declared(spec, params);
+    // A result too large to hold, made a block at a time, is written to the results folder (#2865).
+    #[cfg(not(target_arch = "wasm32"))]
+    if crate::cmd::in_blocks::writes_file(s, spec.id, params) {
+        effects = effects.with(Effect::Files);
+    }
     effects = effects.union(match spec.id {
         "map.zoomToTiles" => crate::cmd::tiles::metadata_reach(s, params),
         "map.search" => crate::cmd::search::metadata_reach(s, params),
@@ -116,6 +128,7 @@ pub(super) fn command(s: &crate::cmd::InputContext<'_>, spec: &CommandSpec, para
             | "share.exportMap"
             | "animation.export"
             | "map.exportOrbit"
+            | "map.exportBlock"
             | "project.thumbnail"
             | "map.thumbnail"
     ) && let Some(select) = spec.inputs

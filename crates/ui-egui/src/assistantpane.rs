@@ -1,17 +1,15 @@
 //! The AI Assistant pane: a chat with a model of the user's choosing, which acts on the map by
-//! running commands (see the `rustgis-assistant` crate). Requests go out off the frame: on a
-//! thread on the desktop, through `Services::http` (the browser's fetch) on the web.
+//! running commands (see the `rustgis-assistant` crate). This is its desktop layout; the
+//! conversation and what can be done with it are in [`crate::assistant`].
 
 use egui::{Align, Layout, RichText, Ui, vec2};
-use rustgis_assistant::provider::Turn;
-use rustgis_assistant::{Agent, Config, Entry, HttpRequest, HttpResponse, PRESETS, Step, chatgpt, history, provider};
+use rustgis_assistant::{Config, Entry, PRESETS, chatgpt, provider};
 
+#[cfg(not(target_arch = "wasm32"))]
+use crate::assistant::pref;
+use crate::assistant::{self, Approval, FIELDS, key_loading, save_pref, send};
 use crate::theme::{Tokens, regular, semibold};
-use crate::{RustGisApp, Slot, icons};
-
-type Reply = Slot<Result<HttpResponse, rustgis_assistant::Error>>;
-/// A streamed reply's pieces, as they arrive.
-type Chunks = std::sync::Arc<std::sync::Mutex<Vec<u8>>>;
+use crate::{RustGisApp, icons};
 
 /// Example requests offered in an empty conversation.
 const SUGGESTIONS: &[&str] = &[
@@ -22,740 +20,92 @@ const SUGGESTIONS: &[&str] = &[
     "Switch to a dark basemap",
 ];
 
-#[derive(Default)]
-pub struct AssistantState {
-    pub(crate) agent: Option<Agent>,
-    pub input: String,
-    /// The input box's height, set by dragging the grip above it (0 until dragged: two lines).
-    input_height: f32,
-    /// A message to send on the next frame (`ui.pane.assistant {"ask": …}`).
-    pub queued: Option<String>,
-    /// The request out: its generation and where its response lands.
-    inflight: Option<(u64, Reply)>,
-    /// The pieces of the request out's reply, as they stream in (desktop).
-    chunks: Option<(u64, Chunks)>,
-    /// The settings form is open.
-    pub settings: bool,
-    /// Startup layout waits for the initial key read unless the user chooses it first.
-    #[cfg(not(target_arch = "wasm32"))]
-    settings_pending: Option<String>,
-    show_key: bool,
-    /// Keys are remembered only when the user says so.
-    remember_key: bool,
-    /// Desktop keychain operations and session keys, separate from preference storage.
-    #[cfg(not(target_arch = "wasm32"))]
-    keys: crate::assistantkeys::Keys,
-    /// Legacy migration is scheduled once after the platform preferences are available.
-    #[cfg(not(target_arch = "wasm32"))]
-    keys_migrated: bool,
-    /// The AI provider section of the settings is folded away (kept in the preferences).
-    provider_closed: bool,
-    models: Vec<String>,
-    catalog: Vec<provider::Model>,
-    /// The catalog is fetched once per provider/account selection.
-    catalog_pending: bool,
-    models_slot: Option<Reply>,
-    models_error: Option<rustgis_assistant::Error>,
-    /// Earlier messages, for Up/Down in the composer.
-    history: Vec<String>,
-    history_pos: Option<usize>,
-    /// "Allow for this conversation" in the approval card.
-    always: bool,
-    loaded: bool,
-    /// Settings changed and not yet saved: they are saved once no settings field is being typed in.
-    unsaved: bool,
-    /// A ChatGPT sign-in under way in the browser (desktop only).
-    #[cfg(not(target_arch = "wasm32"))]
-    login: Option<chatgpt::Login>,
-    /// The ChatGPT account signed in, for the settings.
-    account: Option<chatgpt::Account>,
-    login_error: Option<rustgis_assistant::Error>,
-    /// A sign-out's revocation at OpenAI, under way (desktop only).
-    #[cfg(not(target_arch = "wasm32"))]
-    signout: Option<Slot<Result<(), rustgis_assistant::Error>>>,
-    /// The ChatGPT sign-in, being read on a worker: its tokens are in the system keychain, which
-    /// may block or ask (desktop only).
-    #[cfg(not(target_arch = "wasm32"))]
-    sign_in_read: Option<SignInRead>,
-    /// A refused saved-account store is reported once through this app session's notices.
-    #[cfg(not(target_arch = "wasm32"))]
-    sign_in_store_error_said: bool,
-    /// The first sign-in's confirmation that the ChatGPT plan is in use, until dismissed.
-    welcome: bool,
-    /// A failed request to send again: its generation and when.
-    retry: Option<(u64, web_time::Instant)>,
-    /// The user lets the assistant hand tasks to local agents (Claude Code, Codex).
-    local_agents: bool,
-    /// Agent threads on this computer: their processes, windows and requests (desktop).
-    #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) threads: crate::agentthreads::Threads,
-    /// The user lets agents' requests through without asking (off unless chosen).
-    #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) agents_auto: bool,
-    /// The saved ChatGPT registrations, read once (the file is locked across processes) and
-    /// again after a sign-in, sign-out or selection.
-    #[cfg(not(target_arch = "wasm32"))]
-    accounts: Option<Vec<chatgpt::Credentials>>,
-    /// The last sign-in added a second registration for an account already saved.
-    #[cfg(not(target_arch = "wasm32"))]
-    duplicate: bool,
-    /// The plugins' revision when the agent's skills were read: plugins carry skills, so they're
-    /// read again when plugins change.
-    skills_rev: u64,
-    /// The settings' Skills list, read when shown (desktop).
-    #[cfg(not(target_arch = "wasm32"))]
-    skills_list: Option<(Vec<rustgis_assistant::skills::Listed>, Vec<String>)>,
-    /// What the last change to the skills did: whether it worked, and what to say.
-    #[cfg(not(target_arch = "wasm32"))]
-    skills_message: Option<(bool, String)>,
-    /// A skill file or folder the system's dialog is choosing, off the frame: its answer, once
-    /// there is one.
-    #[cfg(not(target_arch = "wasm32"))]
-    skills_pick: Option<crate::Slot<Option<String>>>,
-    /// The agents on this computer, looked for when the settings open (a search of `PATH`, not
-    /// every frame) and again when the switch changes.
-    #[cfg(not(target_arch = "wasm32"))]
-    agents_found: Option<rustgis_assistant::acp::Installed>,
-    /// A GeoLibre tool the assistant runs: the run, the call it answers, and where its files
-    /// land. It runs on a thread of its own (a tool may take minutes), so the window stays
-    /// responsive.
-    #[cfg(not(target_arch = "wasm32"))]
-    external: Option<(rustgis_assistant::tools::ExternalStart, provider::ToolCall, crate::Slot<rustgis_engine::cmd::gp::ExternalOutput>)>,
-    /// The conversations saved across restarts, newest first (see [`rustgis_assistant::history`]).
-    chats: rustgis_assistant::history::Chats,
-    /// The conversation on screen: its id in `chats`, or one not saved yet.
-    chat_id: Option<String>,
-    /// How many turns of the conversation on screen were saved: more means a save is due.
-    saved_turns: usize,
-    /// The history window is open.
-    history_open: bool,
-    /// Where its button was when the window last opened: the list goes under it.
-    history_anchor: Option<egui::Rect>,
-    /// Why the last save of the conversations failed, for the history window.
-    history_error: Option<String>,
-    /// The user lets actions that need approval run without asking (off unless chosen).
-    auto_approve: bool,
-}
-
-/// The conversations saved, and the one on screen last.
-const CHATS_PREF: &str = "assistant_chats";
-const CHAT_CURRENT_PREF: &str = "assistant_chat_current";
-/// Whether actions needing approval run without asking.
-const AUTO_APPROVE_PREF: &str = "assistant_auto_approve";
-
-/// The settings fields typed into (saved when none has focus).
-const FIELDS: [&str; 3] = ["assistant_model", "assistant_url", "assistant_key"];
-
-/// Whether a provider settings field still owns the keyboard focus.
-fn typing(ctx: &egui::Context) -> bool {
-    ctx.memory(|m| FIELDS.iter().any(|f| m.has_focus(egui::Id::unique(f))))
-}
-
-/// Reads a nonempty preference, including legacy keys awaiting migration.
-fn pref(app: &RustGisApp, key: &str) -> Option<String> {
-    app.services.load_pref.as_ref().and_then(|l| l(key)).filter(|v| !v.is_empty())
-}
-
-/// Saves a preference through the platform hook.
-fn save_pref(app: &RustGisApp, key: &str, value: &str) {
-    if let Some(s) = &app.services.save_pref {
-        s(key, value);
-    }
-}
-
-/// A provider's settings: its defaults and the environment, then what the user saved.
-fn load_config(app: &mut RustGisApp, provider: &str, ctx: &egui::Context) -> Config {
-    let mut c = Config::from_env(provider);
-    if let Some(m) = pref(app, &format!("assistant_model_{provider}")) {
-        c.model = m;
-    }
-    if let Some(u) = pref(app, &provider::url_pref(provider)).filter(|_| !c.login()) {
-        c.base_url = u;
-    }
-    if !c.login() {
-        let legacy = pref(app, &format!("assistant_key_{provider}"));
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            c.key = app.assistant.keys.load(provider, &c.key, legacy, app.assistant.remember_key, app.services.secrets.clone(), ctx);
-        }
-        #[cfg(target_arch = "wasm32")]
-        {
-            let _ = ctx;
-            if let Some(key) = legacy {
-                c.key = key;
+/// Draws the Assistant pane, loading its provider on first use.
+pub fn show(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens) {
+    assistant::open(app, ui.ctx());
+    let ctx = ui.ctx().clone();
+    let busy = app.assistant.busy();
+    // The model and settings, at the top.
+    egui::Frame::NONE.inner_margin(egui::Margin::symmetric(10, 6)).show(ui, |ui| {
+        ui.horizontal(|ui| {
+            let (label, model) = app
+                .assistant
+                .config()
+                .map(|c| (provider::preset(&c.provider).map_or("", |p| p.label), c.model.clone()))
+                .unwrap_or_default();
+            let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), egui::Sense::hover());
+            icons::paint(ui.painter(), r, "assistant", t.text_dim, t.accent);
+            let model_label = egui::Label::new(RichText::new(format!("{} · {}", tl!(label), model)).small().color(t.text_dim))
+                .truncate()
+                .sense(egui::Sense::click());
+            // Room for the two buttons; a long model name is cut short.
+            let w = (ui.available_width() - 2.0 * (26.0 + ui.spacing().item_spacing.x)).max(0.0);
+            if ui
+                .allocate_ui(vec2(w, 16.0), |ui| ui.add(model_label))
+                .inner
+                .on_hover_text(tl!("The model answering; click to change it"))
+                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                .clicked()
+            {
+                assistant::toggle_settings(app);
             }
-        }
-    }
-    c
-}
-
-/// Initializes the selected provider once, without blocking on its keychain.
-fn ensure_loaded(app: &mut RustGisApp, ctx: &egui::Context) {
-    if app.assistant.loaded {
-        return;
-    }
-    app.assistant.loaded = true;
-    app.assistant.remember_key = provider::remembers_keys(pref(app, provider::REMEMBER_KEY_PREF).as_deref());
-    let provider = pref(app, provider::PROVIDER_PREF)
-        .or_else(|| std::env::var("RUSTGIS_ASSISTANT_PROVIDER").ok())
-        .filter(|p| provider::preset(p).is_some())
-        // The first provider with a key in the environment (a ChatGPT sign-in is chosen, not assumed).
-        .or_else(|| PRESETS.iter().find(|p| !p.login && !Config::from_env(p.id).key.is_empty()).map(|p| p.id.to_string()))
-        .unwrap_or_else(|| "anthropic".into());
-    let mut cfg = load_config(app, &provider, ctx);
-    #[cfg(not(target_arch = "wasm32"))]
-    migrate_keys(app, ctx);
-    if let Ok(m) = std::env::var("RUSTGIS_ASSISTANT_MODEL")
-        && !m.trim().is_empty()
-        && pref(app, &format!("assistant_model_{provider}")).is_none()
-    {
-        cfg.model = m.trim().to_string();
-    }
-    #[cfg(not(target_arch = "wasm32"))]
-    if cfg.login() {
-        read_sign_in(app, None, ctx);
-    }
-    #[cfg(not(target_arch = "wasm32"))]
-    let loading = reading(app, &provider);
-    #[cfg(target_arch = "wasm32")]
-    let loading = false;
-    if !loading {
-        init_settings(app, &cfg);
-    }
-    #[cfg(not(target_arch = "wasm32"))]
-    if loading {
-        app.assistant.settings_pending = Some(provider);
-    }
-    let mut agent = Agent::new(cfg, &app.session);
-    app.assistant.local_agents = pref(app, "assistant_local_agents").as_deref() == Some("on");
-    app.assistant.auto_approve = pref(app, AUTO_APPROVE_PREF).as_deref() == Some("on");
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        app.assistant.agents_auto = pref(app, "assistant_agents_auto").as_deref() == Some("on");
-    }
-    // The skills switched on (the plugins' too), and the local agents the user allows (desktop).
-    agent.set_skills(rustgis_assistant::skills::installed());
-    #[cfg(not(target_arch = "wasm32"))]
-    agent.set_agents_auto(app.assistant.agents_auto);
-    app.assistant.skills_rev = rustgis_engine::plugins::revision();
-    #[cfg(not(target_arch = "wasm32"))]
-    if app.assistant.local_agents {
-        agent.set_harnesses(rustgis_assistant::acp::installed().0.into_iter().map(|(spec, _)| spec).collect());
-    }
-    app.assistant.agent = Some(agent);
-    // The conversations saved before, and the one last on screen (a new, empty one included).
-    app.assistant.chats = match pref(app, CHATS_PREF) {
-        Some(json) => match history::Chats::parse(&json) {
-            Some(chats) => chats,
-            None => {
-                // Unreadable history isn't dropped without a word; the next save replaces it.
-                let why = tl!("Saved chat history couldn't be read, so the assistant started without it.").to_string();
-                app.session.notify(why.clone(), true);
-                app.assistant.history_error = Some(why);
-                history::Chats::default()
-            }
-        },
-        None => history::Chats::default(),
-    };
-    let current = pref(app, CHAT_CURRENT_PREF);
-    let saved = current.as_deref().and_then(|id| app.assistant.chats.get(id).cloned()).or_else(|| {
-        // The first opening resumes the most recent conversation; a new one the user started stays empty.
-        if current.is_none() { app.assistant.chats.chats.first().cloned() } else { None }
-    });
-    match saved {
-        Some(chat) => {
-            app.assistant.saved_turns = chat.turns.len();
-            app.assistant.chat_id = Some(chat.id.clone());
-            if let Some(agent) = app.assistant.agent.as_mut() {
-                agent.restore(chat.turns, chat.always, chat.last_context);
-            }
-        }
-        None => {
-            let id = current.unwrap_or_else(|| new_chat_id(app));
-            app.assistant.chat_id = Some(id);
-            app.assistant.saved_turns = 0;
-        }
-    }
-}
-
-/// An unconfigured provider opens its fields; a configured one restores the saved fold state.
-fn init_settings(app: &mut RustGisApp, cfg: &Config) {
-    let missing = cfg.missing().is_some();
-    app.assistant.settings = missing;
-    app.assistant.provider_closed = !missing && pref(app, "assistant_provider_closed").as_deref() == Some("on");
-}
-
-/// An explicit settings choice takes precedence over startup's pending key read.
-fn toggle_settings(app: &mut RustGisApp) {
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        app.assistant.settings_pending = None;
-    }
-    app.assistant.settings = !app.assistant.settings;
-}
-
-/// Schedules all remembered legacy providers once, without opening the Assistant or making requests.
-#[cfg(not(target_arch = "wasm32"))]
-fn migrate_keys(app: &mut RustGisApp, ctx: &egui::Context) {
-    if app.assistant.keys_migrated {
-        return;
-    }
-    app.assistant.keys_migrated = true;
-    if !provider::remembers_keys(pref(app, provider::REMEMBER_KEY_PREF).as_deref()) {
-        return;
-    }
-    for p in PRESETS.iter().filter(|p| !p.login) {
-        if let Some(legacy) = pref(app, &format!("assistant_key_{}", p.id)) {
-            app.assistant.keys.load(p.id, "", Some(legacy), true, app.services.secrets.clone(), ctx);
-        }
-    }
-}
-
-/// Reads the skills again when they changed (`force`) or the plugins did.
-fn sync_skills(app: &mut RustGisApp, force: bool) {
-    let rev = rustgis_engine::plugins::revision();
-    if !force && rev == app.assistant.skills_rev {
-        return;
-    }
-    app.assistant.skills_rev = rev;
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        app.assistant.skills_list = None;
-    }
-    if let Some(a) = app.assistant.agent.as_mut() {
-        a.set_skills(rustgis_assistant::skills::installed());
-    }
-}
-
-/// A saved account and the reason its store or tokens could not be read.
-#[cfg(not(target_arch = "wasm32"))]
-type SignInResult = (Option<chatgpt::Credentials>, Option<rustgis_assistant::Error>);
-/// A read under way: the account checked (`None`: whichever is selected) and its result slot.
-#[cfg(not(target_arch = "wasm32"))]
-type SignInRead = (Option<chatgpt::Binding>, Slot<SignInResult>);
-
-/// Starts reading the selected ChatGPT sign-in on a worker; [`poll_sign_in`] applies it. With
-/// `checking`, it only says whether that sign-in is still there (after a failed request).
-#[cfg(not(target_arch = "wasm32"))]
-fn read_sign_in(app: &mut RustGisApp, checking: Option<chatgpt::Binding>, ctx: &egui::Context) {
-    let slot: Slot<SignInResult> = Slot::default();
-    let (out, ctx) = (slot.clone(), ctx.clone());
-    std::thread::spawn(move || {
-        let c = chatgpt::load_any_report();
-        if let Ok(mut s) = out.lock() {
-            *s = Some(c);
-        }
-        ctx.request_repaint();
-    });
-    app.assistant.sign_in_read = Some((checking, slot));
-}
-
-/// Keeps account-store refusal visible without emitting the same failure on every poll.
-#[cfg(not(target_arch = "wasm32"))]
-fn sign_in_store_error(app: &mut RustGisApp, error: rustgis_assistant::Error) {
-    if !app.assistant.sign_in_store_error_said {
-        app.assistant.sign_in_store_error_said = true;
-        app.session.warn(crate::i18n::fmt("Could not read saved ChatGPT sign-ins: {reason}", &[("reason", &error.to_string())]));
-    }
-    app.assistant.login_error = Some(error.auth_context());
-}
-
-/// Reads the account list while preserving the same refusal notice as the background read.
-#[cfg(not(target_arch = "wasm32"))]
-fn saved_accounts(app: &mut RustGisApp) -> Vec<chatgpt::Credentials> {
-    match chatgpt::accounts() {
-        Ok(accounts) => accounts,
-        Err(error) => {
-            sign_in_store_error(app, error);
-            Vec::new()
-        }
-    }
-}
-
-/// Applies a finished sign-in read, if the sign-in provider is still the one chosen (account
-/// actions drop a read begun before them). A check after a failed request never takes another
-/// account; when its sign-in is gone (expired, revoked, signed out elsewhere) the key is cleared
-/// and the settings open to sign in again. A read taking the selected account goes through
-/// [`apply_config`], which stops work bound to another account, and loads the new catalog.
-#[cfg(not(target_arch = "wasm32"))]
-fn poll_sign_in(app: &mut RustGisApp, ctx: &egui::Context) {
-    let Some((checking, slot)) = app.assistant.sign_in_read.as_ref() else { return };
-    let Some(read) = slot.lock().ok().and_then(|mut s| s.take()) else { return };
-    let checking = checking.clone();
-    app.assistant.sign_in_read = None;
-    let Some(cfg) = app.assistant.agent.as_ref().map(|a| a.config.clone()).filter(Config::login) else { return };
-    let (read, warning) = read;
-    if let Some(warning) = warning {
-        sign_in_store_error(app, warning);
-    }
-    let usable = read.filter(|c| c.signed_in() && c.plan_allowed());
-    if let Some(binding) = checking {
-        // Still signed in, or another account selected and signed in (requests for this one
-        // then fail with "the account changed", and the user chooses): nothing to clear.
-        let signed_in_somewhere = usable.is_some();
-        if signed_in_somewhere || cfg.binding() != binding || cfg.key.is_empty() {
-            return;
-        }
-        // The same as signing out here: no key, account or catalog, and a model list still on
-        // its way is dropped.
-        let mut next = cfg;
-        forget_sign_in(app, &mut next);
-        apply_config(app, next);
-        app.assistant.settings = true;
-        return;
-    }
-    let mut next = cfg.clone();
-    match &usable {
-        Some(c) => next.sign_in(c),
-        None => next.key.clear(),
-    }
-    if next == cfg {
-        return;
-    }
-    apply_config(app, next.clone());
-    app.assistant.account = usable.map(|c| c.account());
-    app.assistant.models.clear();
-    app.assistant.catalog.clear();
-    app.assistant.models_error = None;
-    app.assistant.models_slot = None;
-    if !next.key.is_empty() {
-        list_models(app, &next, ctx);
-    }
-}
-
-/// Whether the provider's key or sign-in is still being read (off the frame).
-#[cfg(not(target_arch = "wasm32"))]
-fn reading(app: &RustGisApp, provider: &str) -> bool {
-    app.assistant.keys.loading(provider) || (provider::preset(provider).is_some_and(|p| p.login) && app.assistant.sign_in_read.is_some())
-}
-
-/// Persists ordinary settings; desktop secrets are queued for the keychain worker.
-fn save_config(app: &mut RustGisApp, c: &Config, ctx: &egui::Context) {
-    save_pref(app, provider::PROVIDER_PREF, &c.provider);
-    save_pref(app, &format!("assistant_model_{}", c.provider), c.model.trim());
-    save_pref(app, &provider::url_pref(&c.provider), c.base_url.trim());
-    // A key from the environment stays there; a sign-in's tokens live in their own file.
-    let from_env = Config::from_env(&c.provider).key;
-    if c.login() {
-        return;
-    }
-    let pref_key = format!("assistant_key_{}", c.provider);
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        if !app.assistant.keys.changed(&c.provider) {
-            return;
-        }
-        let key = crate::assistantkeys::remembered(&c.key, app.assistant.remember_key, &from_env);
-        let legacy = pref(app, &pref_key);
-        // Forgetting plaintext is immediate, even if the OS refuses to delete its copy.
-        if key.is_none() {
-            save_pref(app, &pref_key, "");
-        }
-        app.assistant.keys.save(&c.provider, key, legacy, app.services.secrets.clone(), ctx);
-    }
-    #[cfg(target_arch = "wasm32")]
-    {
-        let _ = ctx;
-        let keep = app.assistant.remember_key && c.key.trim() != from_env;
-        save_pref(app, &pref_key, if keep { c.key.trim() } else { "" });
-    }
-}
-
-/// Applies background replies without overwriting a later edit or another provider.
-#[cfg(not(target_arch = "wasm32"))]
-fn poll_keys(app: &mut RustGisApp, ctx: &egui::Context) {
-    migrate_keys(app, ctx);
-    let previous = app
-        .assistant
-        .agent
-        .as_ref()
-        .and_then(|a| app.assistant.keys.key(&a.config.provider).map(|key| (a.config.provider.clone(), key.to_string())));
-    for (provider, migrated) in app.assistant.keys.poll() {
-        let name = format!("assistant_key_{provider}");
-        if pref(app, &name).as_deref() == Some(migrated.expose()) {
-            save_pref(app, &name, "");
-        }
-    }
-    if let Some(agent) = app.assistant.agent.as_mut()
-        && !agent.config.login()
-        && previous.as_ref().is_some_and(|(provider, key)| *provider == agent.config.provider && *key == agent.config.key)
-        && let Some(key) = app.assistant.keys.key(&agent.config.provider)
-    {
-        agent.config.key = key.to_string();
-    }
-    if let Some(provider) = app.assistant.settings_pending.as_deref()
-        && !reading(app, provider)
-    {
-        let cfg = app.assistant.agent.as_ref().filter(|a| a.config.provider == provider).map(|a| a.config.clone());
-        app.assistant.settings_pending = None;
-        if let Some(cfg) = cfg {
-            init_settings(app, &cfg);
-        }
-    }
-}
-
-/// Sends a request off the frame. A signed-in account's requests renew its tokens as needed.
-fn dispatch(app: &mut RustGisApp, req: HttpRequest, login: Option<chatgpt::Binding>, chunks: Option<Chunks>, ctx: &egui::Context) -> Reply {
-    let slot: Reply = Slot::default();
-    let fail = |slot: &Reply, e: String| {
-        if let Ok(mut s) = slot.lock() {
-            *s = Some(Err(e.into()));
-        }
-    };
-    if login.is_some() && !chatgpt::api_url(&req.url) {
-        fail(&slot, tl!("A ChatGPT sign-in can only be used with the OpenAI API.").into());
-        return slot;
-    }
-    if !provider::allowed_url(&req.url) {
-        fail(
-            &slot,
-            crate::i18n::fmt(
-                "{url}: only HTTPS addresses, or plain HTTP on this computer or network, are allowed",
-                &[("url", &rustgis_engine::sources::address_in_message(&req.url))],
-            ),
-        );
-        return slot;
-    }
-    if let Some(http) = &app.services.http
-        && login.is_none()
-    {
-        http(req, slot.clone());
-        return slot;
-    }
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        let (out, ctx) = (slot.clone(), ctx.clone());
-        std::thread::spawn(move || {
-            let repaint = ctx.clone();
-            let mut on_chunk = |piece: &[u8]| {
-                if let Some(Ok(mut buf)) = chunks.as_ref().map(|c| c.lock()) {
-                    buf.extend_from_slice(piece);
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                if crate::widgets::icon_button(ui, "settings", tl!("Assistant settings")).clicked() {
+                    assistant::toggle_settings(app);
                 }
-                repaint.request_repaint();
-            };
-            let r = match (&login, chunks.is_some()) {
-                (Some(account), true) => chatgpt::send_streaming(&req, account, &mut on_chunk),
-                (Some(account), false) => chatgpt::send(&req, account),
-                (None, true) => rustgis_assistant::http::send_streaming(&req, &mut on_chunk),
-                (None, false) => rustgis_assistant::http::send(&req),
-            };
-            if let Ok(mut s) = out.lock() {
-                *s = Some(r);
-            }
-            ctx.request_repaint();
+                let history = crate::widgets::icon_button(ui, "history", tl!("Chat history"));
+                if history.clicked() {
+                    app.assistant.history_open = !app.assistant.history_open;
+                    app.assistant.history_anchor = Some(history.rect);
+                }
+                let has_chat = !app.assistant.messages().is_empty();
+                if has_chat && crate::widgets::icon_button(ui, "delete", tl!("New conversation")).clicked() {
+                    assistant::new_conversation(app);
+                }
+                if has_chat
+                    && !app.assistant.busy()
+                    && ui
+                        .small_button(tl!("Compact"))
+                        .on_hover_text(tl!("Summarise the conversation so far, so a long chat stays within the model's context"))
+                        .clicked()
+                {
+                    assistant::compact(app, &ctx);
+                }
+            });
         });
-    }
-    #[cfg(target_arch = "wasm32")]
-    {
-        let _ = (req, ctx, login, chunks);
-        fail(&slot, "this build can't reach AI providers".into());
-    }
-    slot
-}
-
-/// Asks the provider for its models.
-fn list_models(app: &mut RustGisApp, cfg: &Config, ctx: &egui::Context) {
-    if key_loading(app) {
-        app.assistant.catalog_pending = true;
-        return;
-    }
-    app.assistant.catalog_pending = false;
-    let req = provider::models_request(cfg);
-    app.assistant.models_slot = Some(dispatch(app, req, cfg.login().then(|| cfg.binding()), None, ctx));
-}
-
-/// Replaces provider settings and stops work bound to a different provider or sign-in.
-fn apply_config(app: &mut RustGisApp, cfg: Config) {
-    if let Some(agent) = app.assistant.agent.as_mut() {
-        if agent.config.provider != cfg.provider
-            || (agent.config.login() && (agent.config.binding() != cfg.binding() || agent.config.key != cfg.key))
-        {
-            agent.stop();
-            app.assistant.inflight = None;
-            app.assistant.retry = None;
-            app.assistant.chunks = None;
-        }
-        agent.config = cfg;
-    }
-}
-
-/// A ChatGPT account signed in: the assistant uses its plan from now on.
-#[cfg(not(target_arch = "wasm32"))]
-fn signed_in(app: &mut RustGisApp, c: &chatgpt::Credentials, ctx: &egui::Context) {
-    app.assistant.sign_in_read = None;
-    app.assistant.account = Some(c.account());
-    app.assistant.login_error = None;
-    let saved = saved_accounts(app);
-    // "Use another account" with an account already saved registers HuaGIS for it again.
-    app.assistant.duplicate = saved.iter().any(|a| a.subject == c.subject && a.client_id != c.client_id);
-    app.assistant.accounts = Some(saved);
-    // The first sign-in says that the plan is now used (once).
-    app.assistant.welcome = c.plan_allowed() && pref(app, "assistant_chatgpt_welcomed").as_deref() != Some("on");
-    let Some(mut cfg) = app.assistant.agent.as_ref().map(|a| a.config.clone()) else { return };
-    if !cfg.login() {
-        return;
-    }
-    cfg.sign_in(c);
-    app.assistant.models.clear();
-    app.assistant.catalog.clear();
-    app.assistant.models_error = None;
-    if c.plan_allowed() {
-        list_models(app, &cfg, ctx);
-    } else {
-        app.assistant.models_slot = None;
-        app.assistant.catalog_pending = false;
-        app.assistant.login_error = Some(rustgis_assistant::Error::new(rustgis_assistant::Recovery::Consent, ""));
-    }
-    apply_config(app, cfg);
-    app.assistant.unsaved = true;
-}
-
-/// After a failed request: when the sign-in on this computer no longer has tokens (they expired
-/// or were revoked), the settings say so and offer to sign in again (read off the frame).
-fn sync_sign_in(app: &mut RustGisApp, ctx: &egui::Context) {
+    });
+    // The composer first, so tall settings scroll above it instead of running under it.
+    composer_panel(app, ui, t, busy, &ctx);
+    // Closed settings look for the agents again when they next open.
     #[cfg(not(target_arch = "wasm32"))]
-    if let Some(binding) = app.assistant.agent.as_ref().filter(|a| a.config.login() && !a.config.key.is_empty()).map(|a| a.config.binding())
-    {
-        read_sign_in(app, Some(binding), ctx);
+    if !app.assistant.settings {
+        app.assistant.agents_found = None;
     }
-    #[cfg(target_arch = "wasm32")]
-    let _ = (app, ctx);
-}
-
-fn take(slot: &Reply) -> Option<Result<HttpResponse, rustgis_assistant::Error>> {
-    slot.lock().ok().and_then(|mut s| s.take())
-}
-
-/// Ends the agent threads on this computer (with every process they started), and the relay if
-/// they started it: nothing keeps acting on the map after the conversation.
-fn end_threads(app: &mut RustGisApp) {
-    #[cfg(not(target_arch = "wasm32"))]
-    crate::agentthreads::end_all(app);
-    #[cfg(target_arch = "wasm32")]
-    let _ = app;
-}
-
-/// Now, in Unix milliseconds (a saved conversation's time).
-fn now_ms() -> i64 {
-    web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
-}
-
-/// A new conversation's id: the time, then a suffix when two start in the same millisecond.
-fn new_chat_id(app: &RustGisApp) -> String {
-    let now = now_ms();
-    let mut id = now.to_string();
-    let mut n = 1;
-    while app.assistant.chats.get(&id).is_some() {
-        n += 1;
-        id = format!("{now}-{n}");
+    if app.assistant.settings {
+        egui::ScrollArea::vertical()
+            .id_salt("assistant_settings_scroll")
+            .auto_shrink([false, true])
+            .min_scrolled_height(0.0)
+            .max_height((ui.available_height() - 8.0).max(0.0))
+            .show(ui, |ui| {
+                egui::Frame::NONE.inner_margin(egui::Margin::symmetric(12, 4)).show(ui, |ui| settings(app, ui, t));
+            });
+        ui.separator();
     }
-    id
-}
-
-/// Saves the conversations; a failure is said in the history window and as a notice, not dropped.
-fn persist_chats(app: &mut RustGisApp) {
-    let json = match app.assistant.chats.to_json() {
-        Ok(json) => json,
-        Err(e) => {
-            app.session.notify(crate::i18n::fmt("Chat history couldn't be saved: {error}", &[("error", &e)]), true);
-            app.assistant.history_error = Some(e);
-            return;
-        }
-    };
-    save_pref(app, CHATS_PREF, &json);
-    app.assistant.history_error = None;
-}
-
-/// Saves the conversation on screen when its turns changed, at a point a restart can resume from:
-/// a reply still streaming, or a call whose result hasn't come, waits for the next safe point.
-fn save_chat(app: &mut RustGisApp) {
-    let Some(agent) = app.assistant.agent.as_ref() else { return };
-    let turns = agent.turns();
-    if turns.len() == app.assistant.saved_turns {
-        return;
-    }
-    if agent.busy() && !matches!(turns.last(), Some(Turn::User(_) | Turn::Results(_))) {
-        return;
-    }
-    let (turns, always, last_context) = agent.snapshot();
-    let len = turns.len();
-    let id = match app.assistant.chat_id.clone() {
-        Some(id) => id,
-        None => {
-            let id = new_chat_id(app);
-            app.assistant.chat_id = Some(id.clone());
-            id
-        }
-    };
-    let title = history::title(&turns).unwrap_or_else(|| tl!("New conversation").to_string());
-    app.assistant.chats.upsert(history::SavedChat { id: id.clone(), title, updated: now_ms(), turns, always, last_context });
-    app.assistant.saved_turns = len;
-    persist_chats(app);
-    save_pref(app, CHAT_CURRENT_PREF, &id);
-}
-
-/// Starts a new conversation, the one on screen saved first.
-fn start_new_chat(app: &mut RustGisApp) {
-    save_chat(app);
-    let id = new_chat_id(app);
-    app.assistant.chat_id = Some(id.clone());
-    app.assistant.saved_turns = 0;
-    if let Some(agent) = app.assistant.agent.as_mut() {
-        agent.clear();
-    }
-    app.assistant.inflight = None;
-    app.assistant.chunks = None;
-    app.assistant.retry = None;
-    end_threads(app);
-    save_pref(app, CHAT_CURRENT_PREF, &id);
-}
-
-/// Puts a saved conversation back on screen, the one on screen saved first.
-fn open_chat(app: &mut RustGisApp, id: &str) {
-    if app.assistant.agent.as_ref().is_none_or(Agent::busy) {
-        return;
-    }
-    let Some(chat) = app.assistant.chats.get(id).cloned() else { return };
-    if app.assistant.chat_id.as_deref() == Some(id) {
-        return;
-    }
-    save_chat(app);
-    app.assistant.chat_id = Some(chat.id.clone());
-    app.assistant.saved_turns = chat.turns.len();
-    if let Some(agent) = app.assistant.agent.as_mut() {
-        agent.restore(chat.turns, chat.always, chat.last_context);
-    }
-    app.assistant.inflight = None;
-    app.assistant.chunks = None;
-    app.assistant.retry = None;
-    end_threads(app);
-    save_pref(app, CHAT_CURRENT_PREF, &chat.id);
-}
-
-/// Deletes a saved conversation; deleting the one on screen starts a new one.
-fn delete_chat(app: &mut RustGisApp, id: &str) {
-    app.assistant.chats.chats.retain(|c| c.id != id);
-    if app.assistant.chat_id.as_deref() == Some(id) {
-        // Emptied first, so its turns aren't saved back under the deleted id.
-        if let Some(agent) = app.assistant.agent.as_mut() {
-            agent.clear();
-        }
-        app.assistant.chat_id = None;
-        app.assistant.saved_turns = 0;
-        app.assistant.inflight = None;
-        app.assistant.chunks = None;
-        app.assistant.retry = None;
-        end_threads(app);
-        let id = new_chat_id(app);
-        app.assistant.chat_id = Some(id.clone());
-        save_pref(app, CHAT_CURRENT_PREF, &id);
-    }
-    persist_chats(app);
+    // The conversation in between.
+    egui::ScrollArea::vertical().auto_shrink([false, false]).stick_to_bottom(true).min_scrolled_height(0.0).show(ui, |ui| {
+        egui::Frame::NONE.inner_margin(egui::Margin::symmetric(12, 8)).show(ui, |ui| {
+            // Text in a row (a list item, a quote, the user's message) wraps too, instead of widening the pane.
+            ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
+            transcript(app, ui, t, &ctx);
+        });
+    });
+    history_window(app, &ctx, t);
 }
 
 /// How long ago a conversation was last used, for the history list.
 fn ago(updated: i64) -> String {
-    let secs = (now_ms() - updated).max(0) / 1000;
+    let secs = (assistant::now_ms() - updated).max(0) / 1000;
     if secs < 60 {
         tl!("just now").to_string()
     } else if secs < 3_600 {
@@ -772,7 +122,7 @@ fn history_window(app: &mut RustGisApp, ctx: &egui::Context, t: &Tokens) {
     if !app.assistant.history_open {
         return;
     }
-    let busy = app.assistant.agent.as_ref().is_some_and(Agent::busy);
+    let busy = app.assistant.busy();
     let current = app.assistant.chat_id.clone();
     let rows: Vec<(String, String, i64)> = app.assistant.chats.chats.iter().map(|c| (c.id.clone(), c.title.clone(), c.updated)).collect();
     let error = app.assistant.history_error.clone();
@@ -813,9 +163,12 @@ fn history_window(app: &mut RustGisApp, ctx: &egui::Context, t: &Tokens) {
         }
         ui.separator();
         ui.label(
-            RichText::new(crate::i18n::fmt("The {n} most recent conversations are kept.", &[("n", &history::MAX_CHATS.to_string())]))
-                .small()
-                .color(t.text_dim),
+            RichText::new(crate::i18n::fmt(
+                "The {n} most recent conversations are kept.",
+                &[("n", &rustgis_assistant::history::MAX_CHATS.to_string())],
+            ))
+            .small()
+            .color(t.text_dim),
         );
         if let Some(e) = &error {
             ui.label(RichText::new(crate::i18n::fmt("Chat history couldn't be saved: {error}", &[("error", e)])).small().color(t.red));
@@ -823,421 +176,10 @@ fn history_window(app: &mut RustGisApp, ctx: &egui::Context, t: &Tokens) {
     });
     app.assistant.history_open = open;
     if let Some(id) = delete {
-        delete_chat(app, &id);
+        assistant::delete_chat(app, &id);
     } else if let Some(id) = pick {
-        open_chat(app, &id);
+        assistant::open_chat(app, &id);
     }
-}
-
-/// Carries out what the agent asked for.
-pub(crate) fn follow(app: &mut RustGisApp, step: Step, ctx: &egui::Context) {
-    app.map.invalidate();
-    if let Step::Retry(after) = step {
-        let generation = app.assistant.agent.as_ref().map_or(0, Agent::generation);
-        app.assistant.retry = Some((generation, web_time::Instant::now() + after));
-        ctx.request_repaint_after(after);
-        return;
-    }
-    if let Step::Send(req) = step {
-        let generation = app.assistant.agent.as_ref().map_or(0, Agent::generation);
-        let login = app.assistant.agent.as_ref().filter(|a| a.config.login()).map(|a| a.config.binding());
-        let chunks = Chunks::default();
-        let slot = dispatch(app, req, login, Some(chunks.clone()), ctx);
-        app.assistant.inflight = Some((generation, slot));
-        app.assistant.chunks = Some((generation, chunks));
-        return;
-    }
-    // The user chose one switch for approvals: the action runs as if they had allowed it.
-    if let Step::Confirm = step
-        && app.assistant.auto_approve
-    {
-        decide_call(app, true, false, ctx);
-    }
-}
-
-/// Answers the action waiting for approval: `allow` runs it, a refusal stops it. A GeoLibre tool
-/// runs off the frame, so the window stays responsive while it works.
-fn decide_call(app: &mut RustGisApp, allow: bool, always: bool, ctx: &egui::Context) {
-    #[cfg(not(target_arch = "wasm32"))]
-    if allow && waits_for_external(app) {
-        if let Some(step) = start_external(app, always, ctx) {
-            follow(app, step, ctx);
-        }
-        return;
-    }
-    if let Some(step) = with_agent(app, |a, s| a.decide(allow, always, s)) {
-        follow(app, step, ctx);
-    }
-}
-
-/// Runs `f` on the agent and the session; errors of the commands it ran show in the transcript,
-/// not as notices too.
-fn with_agent(app: &mut RustGisApp, f: impl FnOnce(&mut Agent, &mut rustgis_engine::Session) -> Step) -> Option<Step> {
-    let mut agent = app.assistant.agent.take()?;
-    let before = app.session.notices.len();
-    let step = f(&mut agent, &mut app.session);
-    let mut i = 0;
-    app.session.notices.retain(|n| {
-        i += 1;
-        i <= before || !n.error
-    });
-    app.assistant.agent = Some(agent);
-    Some(step)
-}
-
-/// Whether the call waiting for approval runs a GeoLibre tool, which runs off the frame.
-#[cfg(not(target_arch = "wasm32"))]
-fn waits_for_external(app: &RustGisApp) -> bool {
-    app.assistant
-        .agent
-        .as_ref()
-        .and_then(|a| a.approval_call(&app.session))
-        .is_some_and(|c| rustgis_assistant::tools::geolibre_run(c).is_some())
-}
-
-/// Starts the GeoLibre tool the waiting call names on a thread of its own, so the window stays
-/// responsive while it runs (a step on a large image takes minutes); [`poll_external`] applies
-/// what it returns. `Some(step)`: the call was answered at once (it couldn't run), and the caller
-/// carries on with what the step says.
-#[cfg(not(target_arch = "wasm32"))]
-fn start_external(app: &mut RustGisApp, always: bool, ctx: &egui::Context) -> Option<Step> {
-    app.assistant.agent.as_ref()?.approval_call(&app.session)?;
-    let tokens = app.assistant.agent.as_ref()?.config.tool_output_token_limit;
-    let agent = app.assistant.agent.as_mut()?;
-    let call = agent.take_call(true, always, &mut app.session)?;
-    let started = match rustgis_assistant::tools::start_geolibre(&mut app.session, &call) {
-        Some(Ok(started)) => started,
-        Some(Err(e)) => {
-            let content = rustgis_assistant::tools::bounded_json(&serde_json::json!({"error": e}), tokens);
-            return Some(agent.record_call(call, content.clone(), content, true, &mut app.session));
-        }
-        // Its parameters changed into something else between the check and the take: run it here.
-        None => return Some(agent.run_call(call, &mut app.session)),
-    };
-    let slot: crate::Slot<rustgis_engine::cmd::gp::ExternalOutput> = crate::Slot::default();
-    let (out, run, name, ctx2) = (slot.clone(), started.run.clone(), started.name.clone(), ctx.clone());
-    let spawned = std::thread::Builder::new().name(name).spawn(move || {
-        let r = rustgis_engine::cmd::gp::external_run_here(&run);
-        // Filled even when poisoned, or the poll would wait for it forever.
-        *out.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(r);
-        ctx2.request_repaint();
-    });
-    match spawned {
-        Ok(_) => {
-            app.assistant.external = Some((started, call, slot));
-            None
-        }
-        Err(e) => {
-            rustgis_engine::cmd::gp::external_abandon(&mut app.session, started.id);
-            let content = rustgis_assistant::tools::bounded_json(&serde_json::json!({"error": e.to_string()}), tokens);
-            Some(agent.record_call(call, content.clone(), content, true, &mut app.session))
-        }
-    }
-}
-
-/// Per-frame: applies a GeoLibre run that finished on its thread.
-#[cfg(not(target_arch = "wasm32"))]
-fn poll_external(app: &mut RustGisApp, ctx: &egui::Context) {
-    let Some((_, _, slot)) = &app.assistant.external else { return };
-    let Some(ran) = slot.lock().ok().and_then(|mut s| s.take()) else {
-        ctx.request_repaint_after(std::time::Duration::from_millis(150));
-        return;
-    };
-    let Some((started, call, _)) = app.assistant.external.take() else { return };
-    // The user stopped the assistant while it ran: its output isn't applied to the project.
-    if !app.assistant.agent.as_ref().is_some_and(|a| a.owns_call()) {
-        rustgis_engine::cmd::gp::external_abandon(&mut app.session, started.id);
-        app.map.invalidate();
-        return;
-    }
-    let Some(agent) = app.assistant.agent.as_mut() else { return };
-    let tokens = agent.config.tool_output_token_limit;
-    let (content, error) = rustgis_assistant::tools::finish_geolibre(&mut app.session, &started, ran, tokens);
-    let shown = content.clone();
-    let step = agent.record_call(call, content, shown, error, &mut app.session);
-    follow(app, step, ctx);
-}
-
-/// Per-frame: responses that arrived, a message queued by a command, and settings to save.
-pub fn poll(app: &mut RustGisApp, ctx: &egui::Context) {
-    #[cfg(not(target_arch = "wasm32"))]
-    poll_external(app, ctx);
-    #[cfg(not(target_arch = "wasm32"))]
-    poll_keys(app, ctx);
-    #[cfg(not(target_arch = "wasm32"))]
-    poll_sign_in(app, ctx);
-    if app.assistant.catalog_pending
-        && let Some(cfg) = app.assistant.agent.as_ref().map(|a| a.config.clone())
-    {
-        list_models(app, &cfg, ctx);
-    }
-    if app.assistant.unsaved && !typing(ctx) {
-        app.assistant.unsaved = false;
-        save_pref(app, provider::REMEMBER_KEY_PREF, provider::remember_key_value(app.assistant.remember_key));
-        if let Some(cfg) = app.assistant.agent.as_ref().map(|a| a.config.clone()) {
-            save_config(app, &cfg, ctx);
-        }
-    }
-    if let Some(text) = app.assistant.queued.take() {
-        ensure_loaded(app, ctx);
-        if app.assistant.agent.as_ref().is_some_and(Agent::busy) {
-            app.session.notify(tl!("The assistant is busy; stop it or wait for it to finish."), true);
-        } else {
-            send(app, text, ctx);
-        }
-    }
-    // The reply's text so far, as it streams in.
-    if let Some((generation, chunks)) = &app.assistant.chunks {
-        let generation = *generation;
-        let piece = chunks.lock().map(|mut c| std::mem::take(&mut *c)).unwrap_or_default();
-        if !piece.is_empty()
-            && let Some(agent) = app.assistant.agent.as_mut()
-        {
-            agent.stream(generation, &piece);
-        }
-    }
-    if let Some((generation, slot)) = &app.assistant.inflight
-        && let Some(r) = take(slot)
-    {
-        let generation = *generation;
-        app.assistant.inflight = None;
-        app.assistant.chunks = None;
-        let failed = r.is_err();
-        if let Some(step) = with_agent(app, |a, s| a.receive_result(generation, r, s)) {
-            follow(app, step, ctx);
-        }
-        if failed {
-            sync_sign_in(app, ctx);
-        }
-    }
-    // Agent threads on this computer: what they did, asked and reported.
-    #[cfg(not(target_arch = "wasm32"))]
-    crate::agentthreads::poll(app, ctx);
-    // What waits for the assistant while it's free: threads' reports, or the next feature of a
-    // batch (the browser has no threads but runs batches the same way).
-    deliver(app, ctx);
-    if let Some((generation, at)) = app.assistant.retry
-        && web_time::Instant::now() >= at
-    {
-        app.assistant.retry = None;
-        if let Some(step) = with_agent(app, |a, _| a.retry(generation)) {
-            follow(app, step, ctx);
-        }
-    }
-    if let Some(slot) = &app.assistant.models_slot
-        && let Some(r) = take(slot)
-    {
-        app.assistant.models_slot = None;
-        let api = app.assistant.agent.as_ref().map_or(rustgis_assistant::Api::OpenAi, |a| a.config.api());
-        let models = r.and_then(|r| {
-            if api == rustgis_assistant::Api::Responses {
-                let catalog = provider::parse_catalog(&r)?;
-                if catalog.is_empty() {
-                    return Err("No models are available for this account.".into());
-                }
-                if let Some(a) = app.assistant.agent.as_mut() {
-                    provider::use_catalog(&mut a.config, &catalog, false);
-                    app.assistant.unsaved = true;
-                }
-                let ids = catalog.iter().map(|m| m.id.clone()).collect();
-                app.assistant.catalog = catalog;
-                Ok(ids)
-            } else {
-                provider::parse_models(api, &r).map_err(Into::into)
-            }
-        });
-        match models {
-            Ok(m) => {
-                // A signed-in account's catalog says which models it may use: the first is
-                // the one to suggest when the chosen one isn't offered.
-                if let Some(a) = app.assistant.agent.as_mut()
-                    && a.config.login()
-                    && let Some(first) = m.first()
-                    && !m.contains(&a.config.model)
-                {
-                    a.config.model = first.clone();
-                    app.assistant.unsaved = true;
-                }
-                app.assistant.models = m;
-                app.assistant.models_error = None;
-            }
-            Err(e) => {
-                app.assistant.models_error = Some(e);
-                sync_sign_in(app, ctx);
-            }
-        }
-    }
-    #[cfg(not(target_arch = "wasm32"))]
-    if let Some(r) = app.assistant.login.as_ref().and_then(chatgpt::Login::poll) {
-        app.assistant.login = None;
-        match r {
-            Ok(c) => signed_in(app, &c, ctx),
-            Err(e) => app.assistant.login_error = Some(e),
-        }
-    }
-    #[cfg(not(target_arch = "wasm32"))]
-    if let Some(r) = app.assistant.signout.as_ref().and_then(|s| s.lock().ok().and_then(|mut s| s.take())) {
-        app.assistant.signout = None;
-        if r.is_err() {
-            app.assistant.login_error = Some(
-                tl!("Signed out on this computer, but OpenAI didn't confirm it. You can disconnect HuaGIS in ChatGPT's settings.").into(),
-            );
-        }
-    }
-    // The conversation is saved once it is at a point a restart can resume from. A batch saves
-    // when it pauses and when it ends, not after every feature: each save serialises all turns.
-    let batch_running = app.assistant.agent.as_ref().is_some_and(Agent::batch_running);
-    let batch_paused = app.assistant.agent.as_ref().is_some_and(Agent::batch_paused);
-    if !batch_running || batch_paused {
-        save_chat(app);
-    }
-}
-
-/// Stops the assistant: the request out, the calls it hasn't run, and a batch's remaining features.
-fn stop_run(app: &mut RustGisApp) {
-    if let Some(a) = app.assistant.agent.as_mut() {
-        a.stop();
-    }
-    app.assistant.inflight = None;
-    app.assistant.retry = None;
-    app.assistant.chunks = None;
-}
-
-/// Gives the assistant what waits for it while it's free: agent threads' reports, or the next
-/// feature of a batch.
-pub(crate) fn deliver(app: &mut RustGisApp, ctx: &egui::Context) {
-    let ready = app.assistant.agent.as_ref().is_some_and(Agent::can_deliver);
-    if !ready {
-        return;
-    }
-    if let Some(step) = with_agent(app, |a, s| a.deliver(s).unwrap_or(Step::Done)) {
-        follow(app, step, ctx);
-    }
-}
-
-/// Starts a user request with the selected provider's current session configuration.
-fn send(app: &mut RustGisApp, text: String, ctx: &egui::Context) {
-    if key_loading(app) {
-        app.assistant.queued = Some(text);
-        return;
-    }
-    let text = text.trim().to_string();
-    if text.is_empty() {
-        return;
-    }
-    app.assistant.history.retain(|h| *h != text);
-    app.assistant.history.push(text.clone());
-    app.assistant.history_pos = None;
-    app.assistant.always = false;
-    let session = &app.session;
-    let Some(step) = app.assistant.agent.as_mut().map(|a| a.ask(&text, session)) else { return };
-    app.assistant.input.clear();
-    follow(app, step, ctx);
-}
-
-/// Only an initial keychain read delays requests; a known legacy key works during migration.
-fn key_loading(app: &RustGisApp) -> bool {
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        app.assistant.agent.as_ref().is_some_and(|a| reading(app, &a.config.provider))
-    }
-    #[cfg(target_arch = "wasm32")]
-    {
-        let _ = app;
-        false
-    }
-}
-
-/// Draws the Assistant pane, loading its provider on first use.
-pub fn show(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens) {
-    ensure_loaded(app, ui.ctx());
-    sync_skills(app, false);
-    let ctx = ui.ctx().clone();
-    if app.assistant.catalog_pending
-        && let Some(cfg) = app.assistant.agent.as_ref().map(|a| a.config.clone())
-    {
-        list_models(app, &cfg, &ctx);
-    }
-    let busy = app.assistant.agent.as_ref().is_some_and(Agent::busy);
-    // The model and settings, at the top.
-    egui::Frame::NONE.inner_margin(egui::Margin::symmetric(10, 6)).show(ui, |ui| {
-        ui.horizontal(|ui| {
-            let (label, model) = app
-                .assistant
-                .agent
-                .as_ref()
-                .map(|a| (provider::preset(&a.config.provider).map_or("", |p| p.label), a.config.model.clone()))
-                .unwrap_or_default();
-            let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), egui::Sense::hover());
-            icons::paint(ui.painter(), r, "assistant", t.text_dim, t.accent);
-            let model_label = egui::Label::new(RichText::new(format!("{} · {}", tl!(label), model)).small().color(t.text_dim))
-                .truncate()
-                .sense(egui::Sense::click());
-            // Room for the buttons; a long model name is cut short.
-            let w = (ui.available_width() - 3.0 * (26.0 + ui.spacing().item_spacing.x)).max(0.0);
-            if ui
-                .allocate_ui(vec2(w, 16.0), |ui| ui.add(model_label))
-                .inner
-                .on_hover_text(tl!("The model answering; click to change it"))
-                .on_hover_cursor(egui::CursorIcon::PointingHand)
-                .clicked()
-            {
-                toggle_settings(app);
-            }
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if crate::widgets::icon_button(ui, "settings", tl!("Assistant settings")).clicked() {
-                    toggle_settings(app);
-                }
-                let history = crate::widgets::icon_button(ui, "history", tl!("Chat history"));
-                if history.clicked() {
-                    app.assistant.history_open = !app.assistant.history_open;
-                    app.assistant.history_anchor = Some(history.rect);
-                }
-                let has_chat = app.assistant.agent.as_ref().is_some_and(|a| !a.transcript.is_empty());
-                if has_chat && crate::widgets::icon_button(ui, "new", tl!("New conversation")).clicked() {
-                    start_new_chat(app);
-                }
-                let idle = app.assistant.agent.as_ref().is_some_and(|a| !a.busy());
-                if has_chat
-                    && idle
-                    && ui
-                        .small_button(tl!("Compact"))
-                        .on_hover_text(tl!("Summarise the conversation so far, so a long chat stays within the model's context"))
-                        .clicked()
-                    && let Some(step) = with_agent(app, |a, _| a.compact())
-                {
-                    follow(app, step, &ctx);
-                }
-            });
-        });
-    });
-    // The composer first, so tall settings scroll above it instead of running under it.
-    composer_panel(app, ui, t, busy, &ctx);
-    // Closed settings look for the agents again when they next open.
-    #[cfg(not(target_arch = "wasm32"))]
-    if !app.assistant.settings {
-        app.assistant.agents_found = None;
-    }
-    if app.assistant.settings {
-        egui::ScrollArea::vertical()
-            .id_salt("assistant_settings_scroll")
-            .auto_shrink([false, true])
-            .min_scrolled_height(0.0)
-            .max_height((ui.available_height() - 8.0).max(0.0))
-            .show(ui, |ui| {
-                egui::Frame::NONE.inner_margin(egui::Margin::symmetric(12, 4)).show(ui, |ui| settings(app, ui, t));
-            });
-        ui.separator();
-    }
-    // The conversation in between.
-    egui::ScrollArea::vertical().auto_shrink([false, false]).stick_to_bottom(true).min_scrolled_height(0.0).show(ui, |ui| {
-        egui::Frame::NONE.inner_margin(egui::Margin::symmetric(12, 8)).show(ui, |ui| {
-            // Text in a row (a list item, a quote, the user's message) wraps too, instead of widening the pane.
-            ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
-            transcript(app, ui, t, &ctx);
-        });
-    });
-    history_window(app, &ctx, t);
 }
 
 fn composer_panel(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens, busy: bool, ctx: &egui::Context) {
@@ -1249,8 +191,8 @@ fn composer_panel(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens, busy: bool, ctx
 /// Edits provider settings and invalidates pending key reads as soon as a key changes.
 fn settings(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens) {
     #[cfg(not(target_arch = "wasm32"))]
-    poll_sign_in(app, ui.ctx());
-    let Some(mut cfg) = app.assistant.agent.as_ref().map(|a| a.config.clone()) else { return };
+    assistant::poll_sign_in(app, ui.ctx());
+    let Some(mut cfg) = app.assistant.config().cloned() else { return };
     let before = (cfg.clone(), app.assistant.remember_key);
     let open = !app.assistant.provider_closed;
     let section = egui::CollapsingHeader::new(RichText::new(tl!("AI provider")).font(semibold(12.5)))
@@ -1258,12 +200,7 @@ fn settings(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens) {
         .open(Some(open))
         .show(ui, |ui| provider_settings(app, ui, t, &mut cfg));
     if section.header_response.clicked() {
-        app.assistant.provider_closed = open;
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            app.assistant.settings_pending = None;
-        }
-        save_pref(app, "assistant_provider_closed", if open { "on" } else { "" });
+        assistant::fold_provider(app, open);
     }
     if !key_loading(app)
         && let Some(why) = cfg.missing()
@@ -1277,32 +214,7 @@ fn settings(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens) {
     // Agents on this computer working on this map through the MCP relay (desktop).
     #[cfg(not(target_arch = "wasm32"))]
     crate::connectui::section(app, ui, t);
-    if cfg.login() {
-        provider::use_catalog(&mut cfg, &app.assistant.catalog, true);
-    }
-    if (cfg.clone(), app.assistant.remember_key) != before {
-        if app.assistant.remember_key != before.1 {
-            save_pref(app, provider::REMEMBER_KEY_PREF, provider::remember_key_value(app.assistant.remember_key));
-        }
-        #[cfg(not(target_arch = "wasm32"))]
-        if !cfg.login() {
-            let key_changed = cfg.provider == before.0.provider && cfg.key != before.0.key;
-            let enabling = app.assistant.remember_key && !before.1;
-            let legacy = pref(app, &format!("assistant_key_{}", cfg.provider));
-            let reading =
-                enabling && !key_changed && app.assistant.keys.enable(&cfg.provider, legacy, app.services.secrets.clone(), ui.ctx());
-            if key_changed || (app.assistant.remember_key != before.1 && !reading) {
-                app.assistant.keys.edit(&cfg.provider, &cfg.key);
-                // Forget immediately on an explicit clear/opt-out, even while the key field has focus.
-                let opted_out = !app.assistant.remember_key && before.1;
-                if opted_out || (key_changed && cfg.key.trim().is_empty()) {
-                    save_config(app, &cfg, ui.ctx());
-                }
-            }
-        }
-        app.assistant.unsaved = true;
-        apply_config(app, cfg);
-    }
+    assistant::apply_settings(app, cfg, before, ui.ctx());
 }
 
 /// The settings' AI provider section: the provider, account, model, address and key, with
@@ -1316,35 +228,29 @@ fn provider_settings(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens, cfg: &mut Co
             .width(180.0)
             .show_ui(ui, |ui| {
                 for p in PRESETS {
-                    // Signing in needs the browser and a server on this computer: the desktop app.
-                    if p.login && cfg!(target_arch = "wasm32") {
+                    // Signing in needs the browser and a server on this computer, and ollama.com
+                    // refuses web pages: the desktop app.
+                    if !provider::usable_choice(p.id, cfg!(target_arch = "wasm32")) {
                         continue;
                     }
                     if ui.selectable_label(cfg.provider == p.id, tl!(p.label)).clicked() && cfg.provider != p.id {
-                        #[cfg(not(target_arch = "wasm32"))]
-                        {
-                            app.assistant.login = None;
-                        }
-                        // Switching providers is also a focus change: save the previous key first.
-                        if app.assistant.unsaved {
-                            save_config(app, cfg, ui.ctx());
-                        }
-                        *cfg = load_config(app, p.id, ui.ctx());
-                        app.assistant.models_slot = None;
-                        app.assistant.models.clear();
-                        app.assistant.catalog.clear();
-                        app.assistant.models_error = None;
-                        app.assistant.login_error = None;
-                        #[cfg(not(target_arch = "wasm32"))]
-                        if cfg.login() {
-                            read_sign_in(app, None, ui.ctx());
-                        }
+                        assistant::choose_provider(app, cfg, p.id, ui.ctx());
                     }
                 }
             })
             .response
             .labelled_by(provider_label.id);
         ui.end_row();
+        if let Some(p) = provider::preset(&cfg.provider) {
+            ui.label("");
+            let description = if p.login || matches!(p.id, "custom" | "ollama") {
+                tl!(p.description).to_owned()
+            } else {
+                crate::i18n::fmt("At the default address: {description}", &[("description", crate::tl_raw!(p.description))])
+            };
+            ui.add(egui::Label::new(RichText::new(description).small().color(t.text_dim)).wrap());
+            ui.end_row();
+        }
         if cfg.login() {
             ui.label(tl!("Account"));
             ui.vertical(|ui| account_row(app, ui, t, cfg));
@@ -1393,7 +299,7 @@ fn provider_settings(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens, cfg: &mut Co
                     .clicked()
                 {
                     let ctx = ui.ctx().clone();
-                    list_models(app, cfg, &ctx);
+                    assistant::list_models(app, cfg, &ctx);
                 }
             });
         });
@@ -1424,6 +330,10 @@ fn provider_settings(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens, cfg: &mut Co
         ui.end_row();
     });
     let preset = provider::preset(&cfg.provider);
+    if cfg.provider == "openrouter" {
+        ui.checkbox(&mut cfg.openrouter_private, tl!("Private routing"))
+            .on_hover_text(tl!("Ask OpenRouter to exclude endpoints that collect request data. Turning this off permits more endpoints, subject to your OpenRouter account settings."));
+    }
     let mut notes = Vec::new();
     if cfg.login() {
         notes.push(sign_in_storage_note(app.assistant.account.as_ref().filter(|_| !cfg.key.is_empty())));
@@ -1462,7 +372,7 @@ fn sign_in_storage_note(account: Option<&chatgpt::Account>) -> String {
             "The sign-in is still kept in the app's settings folder, readable by your user account: the system keychain is unavailable, so it hasn't been moved there yet."
         ),
         Some(chatgpt::Kept::Session) => tl!(
-            "The system keychain is unavailable, so this sign-in won't be remembered: it lasts until HuaGIS closes."
+            "The system keychain is unavailable, so this sign-in won't be remembered: it lasts until RustGIS closes."
         ),
         _ => tl!("The sign-in is kept in the system keychain, never in the app's settings or a project file."),
     }
@@ -1495,10 +405,15 @@ fn key_storage_note(app: &RustGisApp, provider: &str) -> String {
                     SecretError::Unavailable(_) => tl!("The system keychain is unavailable."),
                     _ => tl!("The system keychain could not complete the request."),
                 });
-                if *reading {
+                // With no store here (a phone without one), nothing was ever saved to be read
+                // or deleted.
+                let store = app.services.secrets.is_some();
+                if *reading && !store {
+                    notes.push(tl!("A key entered now will be kept for this session only."));
+                } else if *reading {
                     notes.push(tl!("A saved key could not be read. A key entered now will be kept for this session only."));
-                } else if *deleting {
-                    notes.push(tl!("HuaGIS could not confirm that any previously saved key was deleted from the system keychain."));
+                } else if *deleting && store {
+                    notes.push(tl!("RustGIS could not confirm that any previously saved key was deleted from the system keychain."));
                 } else if !legacy || !plaintext {
                     notes.push(tl!("The key is kept for this session only; it has not been remembered."));
                 }
@@ -1528,10 +443,7 @@ fn account_row(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens, cfg: &mut Config) 
         }
         return;
     }
-    if app.assistant.accounts.is_none() {
-        app.assistant.accounts = Some(saved_accounts(app));
-    }
-    let saved = app.assistant.accounts.clone().unwrap_or_default();
+    let saved = assistant::accounts(app);
     let active = saved.iter().find(|c| c.client_id == cfg.client_id && c.subject == cfg.account);
     let label = active.map(chatgpt::Credentials::label).unwrap_or_else(|| tl!("Choose an account").into());
     let picker = egui::ComboBox::from_id_salt("assistant_account").selected_text(label).width(180.0).truncate().show_ui(ui, |ui| {
@@ -1539,27 +451,7 @@ fn account_row(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens, cfg: &mut Config) 
             let selected = active.as_ref().is_some_and(|c| c.client_id == account.client_id && c.subject == account.subject);
             // Selecting the current row also recovers a window with an outdated sign-in.
             if ui.selectable_label(selected, account.label()).clicked() {
-                app.assistant.accounts = None;
-                app.assistant.duplicate = false;
-                // A read begun before this choice must not undo it.
-                app.assistant.sign_in_read = None;
-                match chatgpt::select(&account.client_id, &account.subject) {
-                    Ok(c) => {
-                        cfg.sign_in(&c);
-                        if !c.plan_allowed() {
-                            cfg.key.clear();
-                        }
-                        app.assistant.account = Some(c.account());
-                        app.assistant.models.clear();
-                        app.assistant.catalog.clear();
-                        app.assistant.models_slot = None;
-                        app.assistant.models_error = None;
-                        if !cfg.key.is_empty() {
-                            list_models(app, cfg, ui.ctx());
-                        }
-                    }
-                    Err(e) => app.assistant.login_error = Some(e.auth_context()),
-                }
+                assistant::choose_account(app, cfg, account, ui.ctx());
             }
         }
     });
@@ -1570,7 +462,7 @@ fn account_row(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens, cfg: &mut Config) 
     }
     let another = ui.small_button(tl!("Use another account")).clicked();
     if another {
-        start_login(app, cfg, true);
+        assistant::start_login(app, cfg, true);
         return;
     }
     let selected = active.map(|c| (c.client_id.clone(), c.subject.clone()));
@@ -1580,38 +472,14 @@ fn account_row(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens, cfg: &mut Config) 
             .on_hover_text(tl!("Signs this account out and forgets it on this computer, with its saved sign-in."))
             .clicked()
     {
-        match chatgpt::remove(&client_id, &subject) {
-            Ok(revocation) => {
-                revoke_later(app, revocation, ui.ctx());
-                forget_sign_in(app, cfg);
-                cfg.client_id.clear();
-                cfg.account.clear();
-                cfg.session.clear();
-            }
-            Err(e) => app.assistant.login_error = Some(e.auth_context()),
-        }
+        assistant::remove_account(app, cfg, &client_id, &subject, ui.ctx());
         return;
     }
     if !cfg.key.is_empty() {
         let who = app.assistant.account.as_ref().map(|a| a.email.clone()).filter(|e| !e.is_empty());
         ui.label(RichText::new(who.unwrap_or_else(|| tl!("signed in").to_string())).small());
-        if ui.small_button(tl!("Sign out")).clicked() {
-            match chatgpt::sign_out_selected(&cfg.binding()) {
-                Ok(out) => {
-                    revoke_later(app, out.revocation, ui.ctx());
-                    forget_sign_in(app, cfg);
-                    if out.unrevoked.is_some() {
-                        app.assistant.login_error = Some(
-                            tl!("Signed out on this computer, but the system keychain couldn't be read, so OpenAI wasn't asked to end the session. You can disconnect HuaGIS in ChatGPT's settings.")
-                                .into(),
-                        );
-                    }
-                }
-                Err(e) => {
-                    app.assistant.login_error = Some(e.auth_context());
-                    return;
-                }
-            }
+        if ui.small_button(tl!("Sign out")).clicked() && !assistant::sign_out(app, cfg, ui.ctx()) {
+            return;
         }
         if app.assistant.duplicate {
             ui.label(
@@ -1623,42 +491,8 @@ fn account_row(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens, cfg: &mut Config) 
         return;
     }
     if ui.button(tl!("Continue with ChatGPT")).clicked() {
-        start_login(app, cfg, false);
+        assistant::start_login(app, cfg, false);
     }
-}
-
-/// Revokes a signed-out session at OpenAI: network I/O, off the frame.
-#[cfg(not(target_arch = "wasm32"))]
-fn revoke_later(app: &mut RustGisApp, revocation: Option<chatgpt::Revocation>, ctx: &egui::Context) {
-    let Some(r) = revocation else { return };
-    let slot: Slot<Result<(), rustgis_assistant::Error>> = Slot::default();
-    let (out, ctx) = (slot.clone(), ctx.clone());
-    std::thread::spawn(move || {
-        let result = chatgpt::revoke(&r);
-        if let Ok(mut s) = out.lock() {
-            *s = Some(result);
-        }
-        ctx.request_repaint();
-    });
-    app.assistant.signout = Some(slot);
-}
-
-/// After signing out or removing the account: no tokens, no catalog, and nothing waiting to be
-/// sent with them (a queued message goes back to the input box, not to the provider).
-#[cfg(not(target_arch = "wasm32"))]
-fn forget_sign_in(app: &mut RustGisApp, cfg: &mut Config) {
-    app.assistant.sign_in_read = None;
-    app.assistant.models_slot = None;
-    app.assistant.catalog_pending = false;
-    if let Some(text) = app.assistant.queued.take() {
-        app.assistant.input = text;
-    }
-    cfg.key.clear();
-    app.assistant.account = None;
-    app.assistant.models.clear();
-    app.assistant.catalog.clear();
-    app.assistant.welcome = false;
-    app.assistant.accounts = None;
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -1670,28 +504,6 @@ fn waiting_for_browser(ui: &mut Ui, t: &Tokens, url: &str) -> (bool, bool) {
         ui.ctx().copy_text(url.to_string());
     }
     (reopen, ui.small_button(tl!("Cancel")).clicked())
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-fn start_login(app: &mut RustGisApp, cfg: &mut Config, another: bool) {
-    app.assistant.sign_in_read = None;
-    if !another && !cfg.client_id.is_empty() {
-        match chatgpt::select(&cfg.client_id, &cfg.account) {
-            Ok(c) => cfg.sign_in(&c),
-            Err(e) => {
-                app.assistant.login_error = Some(e.auth_context());
-                return;
-            }
-        }
-    }
-    match chatgpt::login(another) {
-        Ok(login) => {
-            app.ui.open_url = Some(login.browser_url.clone());
-            app.assistant.login = Some(login);
-            app.assistant.login_error = None;
-        }
-        Err(e) => app.assistant.login_error = Some(e),
-    }
 }
 
 /// Whether the assistant may hand tasks to the agents on this computer (Claude Code, Codex,
@@ -1718,7 +530,7 @@ fn local_agents_setting(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens) {
     } else {
         let names: Vec<&str> = found.iter().map(|(spec, _)| spec.label).collect();
         crate::i18n::fmt(
-            "Found: {names}. An agent works on this map through HuaGIS's tools and with its own (web, scripts, files) in a folder of its own, kept in Documents › HuaGIS › Agent work. It asks you before each action.",
+            "Found: {names}. An agent works on this map through RustGIS's tools and with its own (web, scripts, files) in a folder of its own, kept in Documents › RustGIS › Agent work. It asks you before each action.",
             &[("names", &names.join(", "))],
         )
     };
@@ -1794,33 +606,22 @@ fn skills_setting(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens) {
         for p in &problems {
             ui.label(RichText::new(p).small().color(t.red));
         }
-        // The system's dialog for a skill file or folder runs off the frame (Linux's portal draws
-        // it in another process), so the window keeps answering while it is open; its answer is
-        // read here, once it has one.
-        let mut picked: Option<std::path::PathBuf> = None;
-        let mut waiting = false;
-        if let Some(pick) = app.assistant.skills_pick.take() {
-            let answer = pick.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
-            match answer {
-                Some(answer) => picked = answer.map(std::path::PathBuf::from),
-                None => {
-                    waiting = true;
-                    app.assistant.skills_pick = Some(pick);
-                    ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
-                }
-            }
-        }
         // Wrapped, so the buttons never widen the settings past the pane.
         ui.horizontal_wrapped(|ui| {
-            if ui.add_enabled(!waiting, egui::Button::new(tl!("Add skill…"))).clicked() {
-                app.assistant.skills_pick =
-                    Some(crate::dialogs::pick_open_off_frame(&["md", "zip"], tl!("Skill (SKILL.md or .zip)"), ui.ctx()));
+            let mut picked = None;
+            if ui.button(tl!("Add skill…")).clicked() {
+                picked = crate::filedialog::FileDialog::new()
+                    .set_title(tl!("Add skill…"))
+                    .add_filter(tl!("Skill (SKILL.md or .zip)"), &["md", "zip"])
+                    .pick_file();
             }
-            if ui.add_enabled(!waiting, egui::Button::new(tl!("Add folder…"))).clicked() {
-                app.assistant.skills_pick = Some(crate::dialogs::pick_folder_off_frame(ui.ctx()));
+            if ui.button(tl!("Add folder…")).clicked() {
+                picked = crate::filedialog::FileDialog::new().set_title(tl!("Add folder…")).pick_folder();
             }
-            if waiting {
-                ui.spinner();
+            if let Some(path) = picked {
+                done = Some(
+                    skills::add(&Places::here(), &path).map(|names| crate::i18n::fmt("Added: {names}", &[("names", &names.join(", "))])),
+                );
             }
             if ui.button(tl!("Open folder")).clicked()
                 && let Some(dir) = Places::here().user
@@ -1835,11 +636,6 @@ fn skills_setting(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens) {
                 done = Some(Ok(String::new()));
             }
         });
-        if let Some(path) = picked {
-            done = Some(
-                skills::add(&Places::here(), &path).map(|names| crate::i18n::fmt("Added: {names}", &[("names", &names.join(", "))])),
-            );
-        }
         ui.label(
             RichText::new(tl!(
                 "Your skills are kept in the skills folder of the app's settings folder. Shared skills (~/.agents/skills) are off until you turn them on."
@@ -1853,7 +649,7 @@ fn skills_setting(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens) {
                 Ok(m) => Some((true, m)),
                 Err(e) => Some((false, e)),
             };
-            sync_skills(app, true);
+            assistant::sync_skills(app, true);
         }
         if let Some((ok, m)) = &app.assistant.skills_message {
             ui.label(RichText::new(m).small().color(if *ok { t.text_dim } else { t.red }));
@@ -1889,7 +685,7 @@ fn plan_notice(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens) {
         egui::Frame::group(ui.style()).show(ui, |ui| {
             ui.label(RichText::new(tl!("You're using your ChatGPT plan")).font(semibold(12.5)));
             ui.label(
-                RichText::new(tl!("Eligible requests in HuaGIS use your ChatGPT plan. You can manage usage in ChatGPT settings."))
+                RichText::new(tl!("Eligible requests in RustGIS use your ChatGPT plan. You can manage usage in ChatGPT settings."))
                     .small()
                     .color(t.text_dim),
             );
@@ -1923,77 +719,44 @@ fn composer(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens, busy: bool, ctx: &egu
     // Agent threads on this computer, working or waiting for a follow-up.
     #[cfg(not(target_arch = "wasm32"))]
     crate::agentthreads::list(app, ui, t);
-    // A GeoLibre tool runs off the frame, for minutes: show it, and keep the next action's card
-    // back until it's done (the calls behind it are not ready to run yet).
-    #[cfg(not(target_arch = "wasm32"))]
-    let external = app.assistant.external.as_ref().map(|(started, ..)| started.name.clone());
-    #[cfg(target_arch = "wasm32")]
-    let external: Option<String> = None;
-    if let Some(name) = &external {
-        egui::Frame::NONE
-            .fill(t.accent.gamma_multiply(0.12))
-            .corner_radius(6)
-            .inner_margin(8)
-            .stroke(egui::Stroke::new(1.0, t.accent))
-            .show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    ui.spinner();
-                    ui.label(RichText::new(crate::i18n::fmt("Running {name}…", &[("name", tl_raw!(name.as_str()))])).small());
-                });
-            });
-        ui.add_space(6.0);
-        ctx.request_repaint_after(std::time::Duration::from_millis(250));
-    }
     // An action waiting for approval comes first.
-    let pending = if external.is_some() {
-        None
-    } else {
-        app.assistant
-            .agent
-            .as_ref()
-            .and_then(|a| a.pending(&app.session).map(|(what, why, always)| (what, why, always, a.pending_review().cloned())))
-    };
-    if let Some((what, why, can_always, review)) = pending {
+    if let Some(approval) = assistant::pending(app) {
+        let Approval { what, why, can_always, asked, .. } = &approval;
         egui::Frame::NONE.fill(t.amber.gamma_multiply(0.15)).corner_radius(6).inner_margin(8).stroke(egui::Stroke::new(1.0, t.amber)).show(
             ui,
             |ui| {
                 ui.label(RichText::new(tl!("Allow this action?")).font(semibold(12.5)));
-                egui::ScrollArea::vertical().max_height(280.0).id_salt(("assistant_approval", &what, &why)).show(ui, |ui| {
-                    if let Some(review) = &review {
-                        crate::approvalcard::show(ui, &app.session.registry, review);
-                    } else {
-                        // Legacy requests have no structured review: keep all their context visible.
-                        ui.label(
-                            RichText::new(crate::i18n::fmt("The assistant wants to run this, and {why}:", &[("why", tl_raw!(&why))]))
-                                .small(),
-                        );
-                        ui.add(egui::Label::new(RichText::new(&what).monospace().small()).wrap());
-                    }
+                egui::ScrollArea::vertical().max_height(280.0).id_salt(("assistant_approval", what, why)).show(ui, |ui| {
+                    approval_details(ui, app, &approval);
                 });
                 // Plugin commands, scripts and replacing the project are asked about every time.
-                if can_always {
+                if *can_always {
                     ui.checkbox(&mut app.assistant.always, tl!("Allow such actions for this conversation"));
                 } else {
                     app.assistant.always = false;
                 }
-                ui.horizontal(|ui| {
-                    let allow = crate::widgets::primary_button(ui, tl!("Allow"), true, vec2(70.0, 26.0)).clicked();
-                    let deny = ui.button(tl!("Decline")).clicked();
-                    if allow || deny {
-                        let always = app.assistant.always;
-                        decide_call(app, allow, always, ctx);
-                    }
+                // The buttons are this approval's own: a click begun on another's isn't one on them.
+                ui.push_id(("assistant_approval_buttons", asked), |ui| {
+                    ui.horizontal(|ui| {
+                        let allow = crate::widgets::primary_button(ui, tl!("Allow"), true, vec2(70.0, 26.0)).clicked();
+                        let deny = ui.button(tl!("Decline")).clicked();
+                        if allow || deny {
+                            let always = app.assistant.always;
+                            assistant::decide(app, asked, allow, always, ctx);
+                        }
+                    });
                 });
             },
         );
         ui.add_space(6.0);
     }
-    if app.assistant.agent.as_ref().is_some_and(|a| a.config.login() && !a.config.key.is_empty()) {
+    if app.assistant.config().is_some_and(|c| c.login() && !c.key.is_empty()) {
         plan_line(ui, t);
     }
     let id = egui::Id::unique("assistant_input");
     // Enter sends; Shift+Enter starts a new line.
     let focused = ui.memory(|m| m.has_focus(id));
+    crate::assistantpictures::poll(app, ui, focused);
     let mut submit = false;
     if focused && !busy {
         submit = ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
@@ -2013,6 +776,7 @@ fn composer(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens, busy: bool, ctx: &egu
             }
         }
     }
+    crate::assistantpictures::chips(app, ui, t);
     // A grip above the box: dragging it up makes the box taller, up to half the window.
     let most = (ui.ctx().content_rect().height() * 0.5).max(INPUT_HEIGHT);
     let (grip, drag) = ui.allocate_exact_size(vec2(ui.available_width(), 8.0), egui::Sense::drag());
@@ -2037,58 +801,64 @@ fn composer(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens, busy: bool, ctx: &egu
     });
     ui.horizontal(|ui| {
         // Room for the button; the hint gives way in long languages.
-        let w = (ui.available_width() - 84.0).max(0.0);
+        let w = (ui.available_width() - 116.0).max(0.0);
         ui.allocate_ui(vec2(w, 20.0), |ui| {
             ui.add(egui::Label::new(RichText::new(tl!("Enter to send, Shift+Enter for a new line")).small().color(t.text_dim)).truncate());
         });
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             if busy {
                 if ui.button(tl!("Stop")).clicked() {
-                    stop_run(app);
+                    assistant::stop(app);
                 }
             } else {
-                let can = !app.assistant.input.trim().is_empty();
+                // A message is its text, its pictures or both, once its pictures are read.
+                let pictures = &app.assistant.pictures;
+                let can = (!app.assistant.input.trim().is_empty() || pictures.any()) && !pictures.reading();
                 if crate::widgets::primary_button(ui, tl!("Send"), can, vec2(64.0, 26.0)).clicked() {
                     submit = true;
                 }
-                // A paused batch waits for a reply; Stop still ends it.
-                if app.assistant.agent.as_ref().is_some_and(Agent::batch_running) && ui.button(tl!("Stop")).clicked() {
-                    stop_run(app);
-                }
+                crate::assistantpictures::button(app, ui);
             }
         });
     });
-    // One switch for approvals: with it on, actions run without asking (off unless chosen).
-    let mut just_on = false;
-    if ui
-        .checkbox(&mut app.assistant.auto_approve, tl!("Approve actions automatically"))
-        .on_hover_text(tl!("The assistant runs commands that change files, use the web and plugins, and start or follow up agents on this computer, without asking you."))
-        .changed()
-    {
-        save_pref(app, AUTO_APPROVE_PREF, if app.assistant.auto_approve { "on" } else { "off" });
-        just_on = app.assistant.auto_approve;
-    }
-    if app.assistant.auto_approve {
-        ui.label(RichText::new(tl!("Actions run without asking.")).small().color(t.red));
-    }
-    #[cfg(not(target_arch = "wasm32"))]
-    let external_running = app.assistant.external.is_some();
-    #[cfg(target_arch = "wasm32")]
-    let external_running = false;
-    if just_on && !external_running && app.assistant.agent.as_ref().is_some_and(|a| a.pending(&app.session).is_some()) {
-        decide_call(app, true, false, ctx);
-    }
-    if submit && !busy {
+    // Enter waits for a picture still being read.
+    if submit && !busy && !app.assistant.pictures.reading() {
         let text = app.assistant.input.clone();
         send(app, text, ctx);
         ui.memory_mut(|m| m.request_focus(id));
     }
 }
 
+/// What an approval is about, as the card asking for it shows it: the engine's structured card,
+/// or the action in words with why it is asked about.
+pub fn approval_details(ui: &mut Ui, app: &RustGisApp, approval: &Approval) {
+    if let Some(review) = &approval.review {
+        crate::approvalcard::show(ui, &app.session.registry, review);
+    } else {
+        // Legacy requests have no structured review: keep all their context visible.
+        ui.label(
+            RichText::new(crate::i18n::fmt("The assistant wants to run this, and {why}:", &[("why", tl_raw!(&approval.why))])).small(),
+        );
+        ui.add(egui::Label::new(RichText::new(&approval.what).monospace().small()).wrap());
+    }
+}
+
+/// A reply of the assistant's, its Markdown laid out (headings, lists, quotes, code, tables as text).
+pub fn reply(ui: &mut Ui, text: &str, t: &Tokens) {
+    markdown(ui, text, t);
+}
+
+/// An error of the assistant's: what went wrong, a way out where there is one, and its diagnostics.
+pub fn error(ui: &mut Ui, e: &rustgis_assistant::Error, t: &Tokens) {
+    show_error(ui, e, t);
+}
+
 fn transcript(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens, ctx: &egui::Context) {
-    let Some(agent) = app.assistant.agent.as_ref() else { return };
-    if agent.transcript.is_empty() {
-        ui.label(RichText::new(tl!("Ask a question about your data, or describe what to do with the map. The assistant runs HuaGIS commands for you; every change can be undone.")).color(t.text_dim));
+    if app.assistant.config().is_none() {
+        return;
+    }
+    if app.assistant.messages().is_empty() {
+        ui.label(RichText::new(tl!("Ask a question about your data, or describe what to do with the map. The assistant runs RustGIS commands for you; every change can be undone.")).color(t.text_dim));
         ui.add_space(8.0);
         let mut chosen = None;
         for s in SUGGESTIONS {
@@ -2102,8 +872,10 @@ fn transcript(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens, ctx: &egui::Context
         }
         return;
     }
-    for e in agent.transcript.iter() {
+    for e in app.assistant.messages() {
         match e {
+            // A message of pictures alone: its notes say them.
+            Entry::User(text) if text.is_empty() => {}
             Entry::User(text) => {
                 ui.add_space(6.0);
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
@@ -2138,8 +910,7 @@ fn transcript(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens, ctx: &egui::Context
                 show_error(ui, e, t);
             }
             Entry::Note(n) => {
-                let args: Vec<(&str, &str)> = n.args.iter().map(|(k, v)| (*k, v.as_str())).collect();
-                ui.label(RichText::new(crate::i18n::fmt(n.template, &args)).small().italics().color(t.text_dim));
+                ui.label(RichText::new(crate::i18n::note(n)).small().italics().color(t.text_dim));
             }
             // A picture the model was sent: its thumbnail, and what it is.
             Entry::Image { summary, data } => {
@@ -2153,9 +924,9 @@ fn transcript(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens, ctx: &egui::Context
             }
         }
     }
-    if agent.waiting() {
+    if app.assistant.waiting() {
         // The reply so far, as it streams in.
-        if let Some(text) = agent.preview() {
+        if let Some(text) = app.assistant.preview() {
             markdown(ui, text, t);
             ui.spinner();
             return;
@@ -2298,20 +1069,16 @@ fn inline(ui: &Ui, text: &str, t: &Tokens, size: f32, heading: bool) -> egui::te
     job
 }
 
-/// A peer's project cannot inherit a pending approval, provider reply or queued user action.
-pub(crate) fn peer_replaced(app: &mut RustGisApp) {
-    if let Some(agent) = &mut app.assistant.agent {
-        agent.project_replaced();
-    }
-    app.assistant.inflight = None;
-    app.assistant.chunks = None;
-    app.assistant.queued = None;
-    app.assistant.always = false;
-}
-
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use crate::Slot;
+    use crate::assistant::{
+        AssistantState, Chunks, apply_config, dispatch, ensure_loaded, list_models, poll, save_config, take, toggle_settings,
+    };
+    #[cfg(not(target_arch = "wasm32"))]
+    use crate::assistant::{Reply, SignInResult, poll_keys, poll_sign_in, signed_in};
+    use rustgis_assistant::{Agent, HttpRequest, HttpResponse, Step};
 
     #[cfg(not(target_arch = "wasm32"))]
     type KeyPrefs = std::sync::Arc<std::sync::Mutex<std::collections::BTreeMap<String, String>>>;
@@ -2370,54 +1137,6 @@ pub(crate) mod tests {
         }
     }
 
-    /// Another run of the app over the same preferences.
-    #[cfg(not(target_arch = "wasm32"))]
-    fn app_with(prefs: &KeyPrefs) -> RustGisApp {
-        let mut app = RustGisApp::with_sample();
-        let read = prefs.clone();
-        app.services.load_pref = Some(Box::new(move |key| read.lock().unwrap().get(key).cloned()));
-        let write = prefs.clone();
-        app.services.save_pref = Some(Box::new(move |key, value| {
-            write.lock().unwrap().insert(key.into(), value.into());
-        }));
-        ensure_loaded(&mut app, &egui::Context::default());
-        app
-    }
-
-    /// The conversation on screen comes back after a restart; a new empty one stays empty.
-    #[cfg(not(target_arch = "wasm32"))]
-    #[test]
-    fn assistant_conversations_survive_a_restart() {
-        let (mut app, prefs) = keys_app(None, None);
-        let step = {
-            let session = &app.session;
-            app.assistant.agent.as_mut().map(|a| {
-                a.config.key = "synthetic-key".into();
-                a.config.base_url = "https://example.test/v1".into();
-                a.config.model = "synthetic-model".into();
-                a.ask("Zoom to Tokyo", session)
-            })
-        };
-        assert!(matches!(step, Some(Step::Send(_))));
-        save_chat(&mut app);
-        let id = app.assistant.chat_id.clone().unwrap_or_default();
-        assert!(!id.is_empty());
-        assert!(prefs.lock().unwrap().get(CHATS_PREF).is_some_and(|json| json.contains("Zoom to Tokyo")));
-
-        let restarted = app_with(&prefs);
-        assert_eq!(restarted.assistant.chat_id.as_deref(), Some(id.as_str()));
-        let agent = restarted.assistant.agent.as_ref().expect("the assistant is loaded");
-        assert_eq!(agent.transcript.first(), Some(&Entry::User("Zoom to Tokyo".into())));
-        assert_eq!(agent.turns().len(), 1);
-
-        // A new conversation started before typing stays empty when it is reopened.
-        let mut app = restarted;
-        start_new_chat(&mut app);
-        let again = app_with(&prefs);
-        assert!(again.assistant.agent.as_ref().is_some_and(|a| a.transcript.is_empty()));
-        assert!(again.assistant.chats.get(&id).is_some(), "the earlier conversation is kept");
-    }
-
     /// Only successful migrations clear legacy preferences; failures keep them usable and visible.
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
@@ -2460,6 +1179,26 @@ pub(crate) mod tests {
         legacy.assistant.keys.edit("custom", &cfg.key);
         save_config(&mut legacy, &cfg, &egui::Context::default());
         assert_eq!(prefs.lock().unwrap().get("assistant_key_custom").map(String::as_str), Some(""));
+    }
+
+    /// Remember kept on where there is no store at all: no saved key is said to be unreadable.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn remember_with_no_store_says_no_key_was_lost() {
+        let (mut app, _) = keys_app(None, None);
+        settle_keys(&mut app);
+        let note = key_storage_note(&app, "custom");
+        assert!(note.contains("unavailable") && note.contains("for this session only"), "{note}");
+        assert!(!note.contains("could not be read"), "{note}");
+        // Nor is a key cleared there said to be still in a keychain.
+        let mut cfg = app.assistant.agent.as_ref().unwrap().config.clone();
+        cfg.key.clear();
+        app.assistant.keys.edit("custom", &cfg.key);
+        apply_config(&mut app, cfg.clone());
+        save_config(&mut app, &cfg, &egui::Context::default());
+        settle_keys(&mut app);
+        let note = key_storage_note(&app, "custom");
+        assert!(note.contains("for this session only") && !note.contains("deleted"), "{note}");
     }
 
     /// A failed new-key write leaves the key in the session and never echoes backend payloads.
@@ -2510,6 +1249,35 @@ pub(crate) mod tests {
         }
     }
 
+    /// A command's message that is the Assistant's first use waits for the saved key by itself: it
+    /// doesn't go into the message being written, and goes alone once the key is read.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn a_commands_first_message_waits_for_the_saved_key_apart() {
+        use rustgis_engine::data::secrets::{MemorySecrets, Secret, SecretStore};
+        let store = std::sync::Arc::new(MemorySecrets::new());
+        store.save("assistant/custom", &Secret::new("synthetic-stored")).unwrap();
+        let (mut app, _) = keys_app(None, Some(store));
+        // As at start-up: nothing loaded until the command asks.
+        app.assistant.agent = None;
+        app.assistant.loaded = false;
+        app.assistant.keys = Default::default();
+        app.services.http = Some(Box::new(|_, _| {}));
+        app.assistant.input = "a draft".into();
+        app.run("ui.pane.assistant", serde_json::json!({"ask": "Zoom to Tokyo"})).unwrap();
+        let ctx = egui::Context::default();
+        poll(&mut app, &ctx);
+        assert!(key_loading(&app), "the saved key is being read");
+        assert!(app.assistant.waiting_to_send() && !app.assistant.sending_when_ready());
+        assert_eq!(app.assistant.input, "a draft");
+        settle_keys(&mut app);
+        poll(&mut app, &ctx);
+        assert!(!app.assistant.waiting_to_send());
+        assert_eq!(app.assistant.input, "a draft");
+        let agent = app.assistant.agent.as_ref().unwrap();
+        assert!(matches!(agent.transcript.first(), Some(Entry::User(t)) if t == "Zoom to Tokyo"), "{:?}", agent.transcript);
+    }
+
     /// Requests wait for the saved key instead of sending with a temporary empty/environment value.
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
@@ -2525,7 +1293,8 @@ pub(crate) mod tests {
         send(&mut app, "hello".into(), &ctx);
         assert!(app.assistant.catalog_pending && app.assistant.models_slot.is_none());
         assert!(app.assistant.inflight.is_none());
-        assert_eq!(app.assistant.queued.as_deref(), Some("hello"));
+        assert!(app.assistant.sending_when_ready());
+        assert_eq!(app.assistant.input, "hello", "the box shows the message waiting");
         settle_keys(&mut app);
         assert!(!key_loading(&app));
         assert_eq!(app.assistant.agent.as_ref().unwrap().config.key, "synthetic-stored");
@@ -2791,6 +1560,72 @@ pub(crate) mod tests {
         app
     }
 
+    /// Turned off as its extension with a run under way, through the app's own frame: the run
+    /// stops, the conversation and the message waiting are kept and said, and nothing is sent
+    /// until it is on again.
+    #[test]
+    fn turning_the_extension_off_stops_a_run_keeps_the_conversation_and_sends_nothing() {
+        let mut app = RustGisApp::with_sample();
+        let sent = std::sync::Arc::new(std::sync::Mutex::new(0));
+        let count = sent.clone();
+        app.services.http = Some(Box::new(move |_, _| *count.lock().unwrap() += 1));
+        let mut config = Config::from_env("custom");
+        config.base_url = "https://example.test/v1".into();
+        config.model = "test".into();
+        let mut agent = Agent::new(config, &app.session);
+        let request = agent.ask("Zoom to Tokyo", &app.session);
+        assert!(agent.busy());
+        app.assistant.inflight = Some((agent.generation(), crate::Slot::default()));
+        app.assistant.agent = Some(agent);
+        app.assistant.loaded = true;
+        let ctx = egui::Context::default();
+        let frame = |app: &mut RustGisApp| {
+            let mut output = ctx.run_ui(egui::RawInput::default(), |ui| app.logic(ui.ctx()));
+            output.textures_delta.clear();
+        };
+        frame(&mut app);
+        let said = |app: &RustGisApp| -> Vec<String> {
+            app.session.notices.iter().filter(|n| n.text.contains("AI Assistant")).map(|n| n.text.clone()).collect()
+        };
+        assert_eq!(said(&app), Vec::<String>::new());
+        // A message asked for and not sent yet.
+        app.run("ui.pane.assistant", serde_json::json!({"ask": "Label the cities"})).unwrap();
+
+        app.run("extension.disable", serde_json::json!({"id": "assistant"})).unwrap();
+        // A step that follows the command turning it off (an approved one of its own) isn't sent.
+        crate::assistant::follow(&mut app, request, &ctx);
+        // A model list due waits too.
+        app.assistant.catalog_pending = true;
+        frame(&mut app);
+        frame(&mut app);
+        let agent = app.assistant.agent.as_ref().unwrap();
+        assert!(!agent.busy());
+        let kept = agent.transcript.len();
+        assert!(kept > 0);
+        assert!(app.assistant.inflight.is_none() && app.assistant.asked.is_empty());
+        assert_eq!(app.assistant.input, "Label the cities");
+        assert!(app.ui.right_open.is_empty());
+        let notices = said(&app);
+        assert_eq!(notices.len(), 1, "{notices:?}");
+        assert!(notices[0].contains("running request was stopped") && notices[0].contains("conversation is kept"), "{notices:?}");
+        assert_eq!(*sent.lock().unwrap(), 0);
+        // Pictures picked before, landing now, are counted in one notice rather than attached; a
+        // cancelled pick isn't one.
+        for name in ["map.png", "sketch.png", ""] {
+            app.open_picked(&format!("{}{name}", crate::ASSISTANT_PICK), &[0]).unwrap();
+        }
+        frame(&mut app);
+        let late: Vec<String> = said(&app).into_iter().filter(|n| n.contains("Pictures not attached")).collect();
+        assert_eq!(late.len(), 1, "{late:?}");
+        assert!(late[0].ends_with("not attached: 2."), "{late:?}");
+        assert!(!app.assistant.pictures.any() && !app.assistant.pictures.reading());
+
+        app.run("extension.enable", serde_json::json!({"id": "assistant"})).unwrap();
+        frame(&mut app);
+        assert_eq!(app.assistant.agent.as_ref().unwrap().transcript.len(), kept);
+        assert_eq!(*sent.lock().unwrap(), 1);
+    }
+
     /// Clicking Stop drops the old UI backoff deadline and streamed chunks before another run.
     #[test]
     fn stop_button_clears_retry_deadline_and_chunks() {
@@ -2823,6 +1658,176 @@ pub(crate) mod tests {
         assert!(h.state().assistant.chunks.is_none());
         assert!(h.state().assistant.inflight.is_none());
         assert!(!h.state().assistant.agent.as_ref().unwrap().busy());
+    }
+
+    /// A message sent while the assistant is busy is refused with a notice and leaves the draft,
+    /// the conversation and the provider alone; an idle assistant raises no such notice.
+    #[test]
+    fn send_while_busy_is_refused_with_a_notice() {
+        const BUSY: &str = "The assistant is busy";
+        let ctx = egui::Context::default();
+        let mut app = RustGisApp::with_sample();
+        let mut config = Config::from_env("custom");
+        config.model = "test".into();
+        app.assistant.agent = Some(Agent::new(config.clone(), &app.session));
+        app.assistant.loaded = true;
+        app.session.notices.clear();
+        send(&mut app, "   ".into(), &ctx);
+        assert!(app.session.notices.iter().all(|n| !n.text.contains(BUSY)));
+
+        let mut agent = Agent::new(config, &app.session);
+        assert!(matches!(agent.ask("hello", &app.session), Step::Send(_)));
+        let entries = agent.transcript.len();
+        app.assistant.agent = Some(agent);
+        app.assistant.input = "second thoughts".into();
+        send(&mut app, "second thoughts".into(), &ctx);
+        assert_eq!(app.session.notices.iter().filter(|n| n.text.contains(BUSY)).count(), 1);
+        assert_eq!(app.assistant.input, "second thoughts");
+        assert!(!app.assistant.sending_when_ready());
+        let agent = app.assistant.agent.as_ref().unwrap();
+        assert_eq!(agent.transcript.len(), entries);
+        assert!(app.assistant.history.iter().all(|h| h != "second thoughts"));
+        // A suggestion, or a command's message, refused while busy is put in the box to send again.
+        app.assistant.input.clear();
+        send(&mut app, "a suggestion".into(), &ctx);
+        assert_eq!(app.assistant.input, "a suggestion");
+    }
+
+    /// A sent message clears the draft only when the draft still holds it: text typed while a
+    /// message waited (for the key, say) stays in the box.
+    #[test]
+    fn sending_clears_only_the_draft_it_sent() {
+        let ctx = egui::Context::default();
+        let mut app = RustGisApp::with_sample();
+        let mut config = Config::from_env("custom");
+        config.model = "test".into();
+        app.assistant.loaded = true;
+        // The request goes nowhere: the test is about the draft, not the reply.
+        app.services.http = Some(Box::new(|_, _| {}));
+        for (draft, sent, kept) in [("newer draft", "waited", "newer draft"), ("  waited ", "waited", "")] {
+            app.assistant.agent = Some(Agent::new(config.clone(), &app.session));
+            app.assistant.input = draft.into();
+            send(&mut app, sent.into(), &ctx);
+            assert_eq!(app.assistant.input, kept);
+            let agent = app.assistant.agent.as_ref().unwrap();
+            assert!(matches!(agent.transcript.first(), Some(Entry::User(t)) if t == sent));
+        }
+    }
+
+    /// A message the user sent goes before one a command asked for meanwhile, which is then held
+    /// in the box with a notice, as any message while the assistant is busy.
+    #[test]
+    fn a_message_the_user_sent_goes_before_one_a_command_asked_for() {
+        let mut app = RustGisApp::with_sample();
+        let mut cfg = Config::from_env("custom");
+        cfg.model = "test".into();
+        app.assistant.agent = Some(Agent::new(cfg, &app.session));
+        app.assistant.loaded = true;
+        app.services.http = Some(Box::new(|_, _| {}));
+        app.assistant.input = "mine".into();
+        app.assistant.send_when_ready = true;
+        app.assistant.asked.push("theirs".into());
+        poll(&mut app, &egui::Context::default());
+        let agent = app.assistant.agent.as_ref().unwrap();
+        assert!(matches!(agent.transcript.first(), Some(Entry::User(t)) if t == "mine"), "{:?}", agent.transcript);
+        assert_eq!(app.assistant.input, "theirs");
+    }
+
+    /// What commands ask to send is refused past a limit, whether one message or many, and counting
+    /// what the box holds; what was taken before is kept.
+    #[test]
+    fn messages_asked_for_are_refused_past_a_limit() {
+        let mut app = RustGisApp::with_sample();
+        let ask = |app: &mut RustGisApp, n: usize| app.run("ui.pane.assistant", serde_json::json!({"ask": "a".repeat(n)}));
+        assert!(ask(&mut app, (1 << 20) + 1).is_err());
+        assert!(app.assistant.asked.is_empty());
+        assert!(ask(&mut app, 600 << 10).is_ok());
+        assert!(ask(&mut app, 600 << 10).is_err_and(|e| e.contains("1024 KiB")));
+        assert!(ask(&mut app, 10).is_ok());
+        assert_eq!(app.assistant.asked.len(), 2);
+        app.assistant.input = "b".repeat(500 << 10);
+        assert!(ask(&mut app, 10).is_err());
+        app.assistant.input.clear();
+        app.assistant.asked.clear();
+        for _ in 0..64 {
+            assert!(ask(&mut app, 1).is_ok());
+        }
+        assert!(ask(&mut app, 1).is_err_and(|e| e.contains("64")));
+        assert_eq!(app.assistant.asked.len(), 64);
+    }
+
+    /// A message waits for text a phone's own field sent until the touch interface takes it, and
+    /// only where that is drawn: not behind the backstage, nor in the desktop interface.
+    #[test]
+    fn a_message_waits_for_the_fields_text_only_where_it_is_taken() {
+        use rustgis_engine::platform::Typed;
+        let places = [(true, false, true), (true, true, false), (false, false, false)];
+        // The one being written, and one a command asked for.
+        for (command, (touch, backstage, waits)) in places.map(|p| (false, p)).into_iter().chain(places.map(|p| (true, p))) {
+            let mut app = RustGisApp::with_sample();
+            let mut cfg = Config::from_env("custom");
+            cfg.model = "test".into();
+            app.assistant.agent = Some(Agent::new(cfg, &app.session));
+            app.assistant.loaded = true;
+            app.services.http = Some(Box::new(|_, _| {}));
+            app.chrome = if touch { Some(|_, _| {}) } else { None };
+            app.ui.backstage = backstage;
+            app.typed.push(Typed::Text { id: "assistant:message:0".into(), text: "more".into() });
+            if command {
+                app.assistant.asked.push("Zoom to Tokyo".into());
+            } else {
+                app.assistant.input = "Zoom to Tokyo".into();
+                app.assistant.send_when_ready = true;
+            }
+            poll(&mut app, &egui::Context::default());
+            let at = format!("command {command}, touch {touch}, backstage {backstage}");
+            assert_eq!(app.assistant.waiting_to_send(), waits, "{at}");
+            assert_eq!(app.assistant.agent.as_ref().unwrap().busy(), !waits, "{at}");
+        }
+    }
+
+    /// Signing out sends nothing still waiting: the message stays in the box, and one a command
+    /// asked for goes into it, above what was being written.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn signing_out_leaves_a_waiting_message_in_the_box() {
+        let mut app = RustGisApp::with_sample();
+        let mut cfg = Config::from_env("custom");
+        app.assistant.input = "waited".into();
+        app.assistant.send_when_ready = true;
+        app.assistant.asked.push("asked".into());
+        app.assistant.asked.push("asked next".into());
+        app.assistant.asked.push("asked next".into());
+        assistant::forget_sign_in(&mut app, &mut cfg);
+        assert!(!app.assistant.sending_when_ready() && app.assistant.asked.is_empty());
+        // In the order they were asked for, above what was being written, one asked for twice
+        // kept twice.
+        assert_eq!(app.assistant.input, "asked\nasked next\nasked next\nwaited");
+        // The same with nothing being written.
+        app.assistant.input.clear();
+        app.assistant.asked = vec!["again".into(), "again".into()];
+        app.assistant.hold();
+        assert_eq!(app.assistant.input, "again\nagain");
+    }
+
+    /// A new conversation, or a peer's project replacing this one, sends nothing still waiting
+    /// into it: the message stays in the box. A command's message, asked for before, goes there too.
+    #[test]
+    fn a_message_waiting_is_kept_in_the_box_and_not_sent_into_what_follows() {
+        let mut app = RustGisApp::with_sample();
+        app.assistant.agent = Some(Agent::new(Config::from_env("custom"), &app.session));
+        for replace in [assistant::new_conversation as fn(&mut RustGisApp), assistant::peer_replaced] {
+            app.assistant.input = "from before".into();
+            app.assistant.send_when_ready = true;
+            replace(&mut app);
+            assert!(!app.assistant.sending_when_ready());
+            assert_eq!(app.assistant.input, "from before");
+            app.assistant.input.clear();
+            app.run("ui.pane.assistant", serde_json::json!({"ask": "from a command"})).unwrap();
+            replace(&mut app);
+            assert!(app.assistant.asked.is_empty());
+            assert_eq!(app.assistant.input, "from a command");
+        }
     }
 
     /// Real pending reviews keep their reach visible while exact requests wait under Details.
@@ -2859,6 +1864,7 @@ pub(crate) mod tests {
                 client_id: String::new(),
                 session: String::new(),
                 reasoning: None,
+                openrouter_private: true,
                 tool_output_token_limit: rustgis_assistant::tools::DEFAULT_OUTPUT_TOKENS,
             };
             let mut agent = Agent::new(config, &app.session);
@@ -3219,7 +2225,8 @@ pub(crate) mod tests {
         app.assistant.models_slot = Some(late.clone());
         app.assistant.models = vec!["first-model".into()];
         // A message typed while the check was under way, and a catalog request it deferred.
-        app.assistant.queued = Some("synthetic question".into());
+        app.assistant.input = "synthetic question".into();
+        app.assistant.send_when_ready = true;
         app.assistant.catalog_pending = true;
         finish(&mut app, Some(first.binding()), None);
         assert!(app.assistant.agent.as_ref().unwrap().config.key.is_empty());
@@ -3232,8 +2239,8 @@ pub(crate) mod tests {
         }));
         poll(&mut app, &ctx);
         assert!(app.assistant.models.is_empty() && app.assistant.catalog.is_empty());
-        // Neither goes out after the sign-out; the message is back in the input box.
-        assert!(app.assistant.queued.is_none() && !app.assistant.catalog_pending);
+        // Neither goes out after the sign-out; the message stays in the input box.
+        assert!(!app.assistant.sending_when_ready() && !app.assistant.catalog_pending);
         assert!(app.assistant.inflight.is_none() && app.assistant.models_slot.is_none());
         assert_eq!(app.assistant.input, "synthetic question");
         // Taking the selected account: another one stops work for the first and drops its catalog.
@@ -3341,6 +2348,7 @@ pub(crate) mod tests {
             client_id: String::new(),
             session: String::new(),
             reasoning: None,
+            openrouter_private: true,
             tool_output_token_limit: rustgis_assistant::tools::DEFAULT_OUTPUT_TOKENS,
         };
         app.assistant.agent = Some(Agent::new(cfg.clone(), &app.session));
@@ -3362,6 +2370,7 @@ pub(crate) mod tests {
             client_id: String::new(),
             session: String::new(),
             reasoning: None,
+            openrouter_private: true,
             tool_output_token_limit: rustgis_assistant::tools::DEFAULT_OUTPUT_TOKENS,
         };
         let mut agent = Agent::new(cfg.clone(), &app.session);
@@ -3370,6 +2379,25 @@ pub(crate) mod tests {
         app.assistant.agent = Some(agent);
         app.assistant.inflight = Some((generation, Slot::default()));
         apply_config(&mut app, Config { provider: "openai".into(), ..cfg });
+        let agent = app.assistant.agent.as_ref().unwrap();
+        assert!(!agent.busy());
+        assert_ne!(agent.generation(), generation);
+        assert!(app.assistant.inflight.is_none());
+    }
+
+    #[test]
+    fn openrouter_privacy_change_stops_the_previous_request() {
+        let mut app = RustGisApp::with_sample();
+        let mut cfg = Config::from_env("openrouter");
+        cfg.key = "k".into();
+        cfg.openrouter_private = false;
+        let mut agent = Agent::new(cfg.clone(), &app.session);
+        assert!(matches!(agent.ask("hello", &app.session), Step::Send(_)));
+        let generation = agent.generation();
+        app.assistant.agent = Some(agent);
+        app.assistant.inflight = Some((generation, Slot::default()));
+        cfg.openrouter_private = true;
+        apply_config(&mut app, cfg);
         let agent = app.assistant.agent.as_ref().unwrap();
         assert!(!agent.busy());
         assert_ne!(agent.generation(), generation);

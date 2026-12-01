@@ -7,6 +7,7 @@
 //! thread and the browser sends with its `fetch`.
 
 use crate::Error;
+use crate::attach::Picture;
 use rustgis_engine::data::secrets::{Secret, SecretError, SecretStore};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -27,6 +28,8 @@ pub enum Api {
 /// A provider the settings offer, with its defaults.
 pub struct Preset {
     pub id: &'static str,
+    /// Who operates the service and the privacy considerations for its default account.
+    pub description: &'static str,
     pub label: &'static str,
     pub api: Api,
     pub base_url: &'static str,
@@ -47,6 +50,7 @@ pub struct Preset {
 pub const PRESETS: &[Preset] = &[
     Preset {
         id: "anthropic",
+        description: "Anthropic's own API, from the makers of Claude. API requests aren't used for training; content may be kept for safety checks, with exceptions to the standard 30-day deletion period.",
         label: "Anthropic",
         api: Api::Anthropic,
         base_url: "https://api.anthropic.com",
@@ -59,6 +63,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset {
         id: "openai",
+        description: "OpenAI's own API, from the makers of GPT. API requests aren't used for training by default; abuse monitoring logs may be kept up to 30 days, with legal and safety exceptions.",
         label: "OpenAI",
         api: Api::OpenAi,
         base_url: "https://api.openai.com/v1",
@@ -71,6 +76,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset {
         id: "chatgpt",
+        description: "OpenAI's models, billed to your ChatGPT plan. On a personal plan, ChatGPT's \"Improve the model\" setting decides whether requests are used for training; Business, Enterprise and Edu plans aren't trained on by default.",
         label: "ChatGPT (sign in)",
         api: Api::Responses,
         base_url: crate::chatgpt::API,
@@ -85,6 +91,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset {
         id: "gemini",
+        description: "Google's own API. With a free key, Google may use requests to improve its products and people may read them; a Cloud project with billing turns that off. In the EEA, Switzerland and the UK, paid-service data terms also cover free use.",
         label: "Google Gemini",
         api: Api::Gemini,
         base_url: "https://generativelanguage.googleapis.com/v1beta",
@@ -97,6 +104,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset {
         id: "openrouter",
+        description: "A US gateway to hundreds of models. OpenRouter doesn't keep request content by default. With Private routing on (the default), RustGIS asks it to skip endpoints that may train on requests.",
         label: "OpenRouter",
         api: Api::OpenAi,
         base_url: "https://openrouter.ai/api/v1",
@@ -109,6 +117,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset {
         id: "ollama",
+        description: "Models you run with Ollama on this computer or a server of your own. Requests go to the server at the chosen address; its models and configuration determine any onward use.",
         label: "Ollama (local)",
         api: Api::OpenAi,
         base_url: "http://localhost:11434/v1",
@@ -121,6 +130,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset {
         id: "custom",
+        description: "Any service or local server that speaks OpenAI's API. What happens to requests is up to the service at the chosen address.",
         label: "OpenAI-compatible",
         api: Api::OpenAi,
         base_url: "http://localhost:1234/v1",
@@ -133,6 +143,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset {
         id: "requesty",
+        description: "A UK gateway to hundreds of models, which can move to another service when one fails. It logs requests up to 30 days by default; you can turn that off for each key. Some upstreams train on requests on paid plans too; Requesty may also train on free-plan requests.",
         label: "Requesty",
         api: Api::OpenAi,
         base_url: "https://router.requesty.ai/v1",
@@ -145,6 +156,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset {
         id: "trustedrouter",
+        description: "A US gateway to models from many services, run on servers whose software can be checked independently. The gateway doesn't keep request content; each service behind it follows its own policy and may keep or train on requests.",
         label: "TrustedRouter",
         api: Api::OpenAi,
         base_url: "https://api.trustedrouter.com/v1",
@@ -157,6 +169,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset {
         id: "opper",
+        description: "A Swedish gateway to hundreds of models, built for keeping data in the EU. It doesn't store request content by default, but a model name without a route prefix may run outside the EU.",
         label: "Opper",
         api: Api::OpenAi,
         base_url: "https://api.opper.ai/v3/compat",
@@ -165,6 +178,34 @@ pub const PRESETS: &[Preset] = &[
         url_env: "",
         keyless: false,
         key_url: "https://platform.opper.ai",
+        login: false,
+    },
+    Preset {
+        id: "mistral",
+        description: "Mistral AI's own API, from France. Paid API requests aren't used for training by default; on a free account, turn training off under Privacy in the admin panel. Labs and Preview models may train regardless of that setting.",
+        label: "Mistral",
+        api: Api::OpenAi,
+        base_url: "https://api.mistral.ai/v1",
+        // Small 4 is generally available; Large 4 is a preview with different training terms.
+        model: "mistral-small-2603",
+        key_env: &["MISTRAL_API_KEY"],
+        url_env: "",
+        keyless: false,
+        key_url: "https://console.mistral.ai/api-keys",
+        login: false,
+    },
+    Preset {
+        id: "ollama-cloud",
+        description: "Open models that Ollama runs in its cloud, mainly in the United States and at times in Europe. Ollama says it doesn't store or log prompts and responses and doesn't train on them; it keeps usage metadata.",
+        label: "Ollama Cloud",
+        api: Api::OpenAi,
+        base_url: "https://ollama.com/v1",
+        // In the cloud catalog with tools; direct requests use the catalog's names, without `-cloud`.
+        model: "gpt-oss:120b",
+        key_env: &["OLLAMA_API_KEY"],
+        url_env: "",
+        keyless: false,
+        key_url: "https://ollama.com/settings/keys",
         login: false,
     },
 ];
@@ -192,6 +233,8 @@ pub struct Config {
     /// Whether the catalog offers reasoning for the selected model (`Some(false)` also turns it off
     /// for a Chat Completions model that refused it alongside tools: see [`refuses_reasoning_with_tools`]).
     pub reasoning: Option<bool>,
+    /// OpenRouter routing excludes endpoints that collect request data by default.
+    pub openrouter_private: bool,
     /// Requested tool output token estimate (default 24,000, the hard limit; the environment lowers it).
     pub tool_output_token_limit: usize,
 }
@@ -224,6 +267,7 @@ impl Config {
             client_id: String::new(),
             session: String::new(),
             reasoning: None,
+            openrouter_private: env("RUSTGIS_OPENROUTER_DATA_COLLECTION").as_deref() != Some("allow"),
             tool_output_token_limit: env("RUSTGIS_ASSISTANT_TOOL_OUTPUT_TOKEN_LIMIT")
                 .and_then(|s| s.parse().ok())
                 .filter(|n| *n > 0)
@@ -276,6 +320,9 @@ impl Config {
     }
 }
 
+/// OpenRouter-only routing preference; missing values keep the privacy filter enabled.
+pub const OPENROUTER_PRIVATE_PREF: &str = "assistant_openrouter_private";
+
 /// The desktop preference naming the provider it uses (`prefs.json`).
 pub const PROVIDER_PREF: &str = "assistant_provider";
 
@@ -303,9 +350,23 @@ pub fn saved_provider(prefs: &Map<String, Value>) -> Option<&'static str> {
 }
 
 /// The first key-using provider whose API key `config` finds (the environment's, for
-/// `Config::from_env`). A sign-in is chosen, not assumed.
+/// `Config::from_env`). A sign-in is chosen, not assumed, and so is Ollama Cloud: its
+/// `OLLAMA_API_KEY` is often set where only a local Ollama server runs, and alone it must not send
+/// requests to ollama.com instead.
 pub fn first_keyed(config: impl Fn(&str) -> Config) -> Option<&'static str> {
-    PRESETS.iter().find(|p| !p.login && !config(p.id).key.is_empty()).map(|p| p.id)
+    PRESETS.iter().find(|p| !p.login && p.id != "ollama-cloud" && !config(p.id).key.is_empty()).map(|p| p.id)
+}
+
+/// Whether the web app can use the provider: a sign-in needs a server on this computer, and
+/// ollama.com refuses requests from web pages (its CORS preflight).
+pub fn works_in_browser(p: &Preset) -> bool {
+    !p.login && p.id != "ollama-cloud"
+}
+
+/// Whether a saved or environment choice of provider can be used: one that exists and, in the web
+/// app (`web`), [`works_in_browser`]. A choice that can't falls back to the default.
+pub fn usable_choice(id: &str, web: bool) -> bool {
+    preset(id).is_some_and(|p| !web || works_in_browser(p))
 }
 
 /// The provider a command-line run uses: the explicit choice, then the environment's choice, then
@@ -581,12 +642,67 @@ pub struct ToolResult {
     pub name: String,
     pub content: String,
     pub error: bool,
+    /// Pictures the call gave back (`view_map`), sent after its text. A saved conversation keeps
+    /// the text only: the bytes of a picture aren't saved.
+    #[serde(skip)]
+    pub images: Vec<ToolImage>,
+}
+
+/// A PNG a tool gave back, with its size in pixels.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ToolImage {
+    pub png: Vec<u8>,
+    pub width: u32,
+    pub height: u32,
+}
+
+impl ToolImage {
+    /// What stands in its place once it's no longer sent.
+    pub fn caption(&self) -> String {
+        format!("map image, {} × {}, no longer attached", self.width, self.height)
+    }
+
+    pub(crate) fn base64(&self) -> String {
+        use base64::Engine;
+        base64::engine::general_purpose::STANDARD.encode(&self.png)
+    }
+
+    fn data_url(&self) -> String {
+        format!("data:image/png;base64,{}", self.base64())
+    }
+}
+
+/// The images of `rs`, as one user message's content: a line naming each call, then its image.
+/// Chat Completions and Responses take images only from the user.
+fn images_message(rs: &[ToolResult], text: &str, image: impl Fn(&ToolImage) -> Value) -> Option<Value> {
+    let parts: Vec<Value> = rs
+        .iter()
+        .flat_map(|r| r.images.iter().map(move |i| (r, i)))
+        .flat_map(|(r, i)| [json!({"type": text, "text": format!("Image from {} (call {}):", r.name, r.id)}), image(i)])
+        .collect();
+    (!parts.is_empty()).then(|| json!({"role": "user", "content": parts}))
+}
+
+/// A user turn's content in a provider's parts: each picture after a line naming it, then the
+/// text (left out when empty and there are pictures: providers refuse an empty text part).
+fn user_parts(text: &str, pictures: &[Picture], text_part: impl Fn(&str) -> Value, image_part: impl Fn(&Picture) -> Value) -> Vec<Value> {
+    let mut parts = Vec::new();
+    for (i, p) in pictures.iter().filter(|p| !p.data.is_empty()).enumerate() {
+        let name = crate::compact::escape_user(&p.name);
+        parts.push(text_part(&format!("Picture {} the user attached: {name} ({} × {})", i + 1, p.width, p.height)));
+        parts.push(image_part(p));
+    }
+    if !text.is_empty() || parts.is_empty() {
+        parts.push(text_part(text));
+    }
+    parts
 }
 
 /// One turn of the conversation, in no provider's format.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Turn {
-    User(String),
+    /// The user's message, and the pictures they attached to it ([`crate::attach`]).
+    User(String, Vec<Picture>),
     Assistant {
         text: String,
         calls: Vec<ToolCall>,
@@ -650,6 +766,8 @@ impl Note {
 
 /// Every [`Note`] template HuaGIS writes (the interface's catalogs translate each).
 pub const NOTE_TEMPLATES: &[&str] = &[
+    "The reply contains {count} content parts of type {kind} that aren't displayed.",
+    "OpenRouter found no endpoint matching your data policy. Check Private routing in the Assistant settings or your OpenRouter privacy settings.",
     "The reply reached its length limit.",
     "The provider's content filter stopped the reply.",
     "The reply stopped early ({reason}).",
@@ -662,6 +780,25 @@ pub const NOTE_TEMPLATES: &[&str] = &[
     "The provider returned HTTP {status}; trying again in {seconds} s.",
     "The connection failed; trying again in {seconds} s.",
     "The model sent an empty reply; ask again, or try another model.",
+    "The model doesn't read images: the map's pictures go to it as their captions, and view_map is off for it.",
+    "This model doesn't read images: the pictures go to it as their names only. Pick a model that reads images to show them.",
+    "A message takes at most {most} pictures: {names} left out.",
+    "Attached {name}, sent at {size} (from {from}).",
+    "Attached {name} ({size}).",
+    "{name}: a picture can be at most {limit} MiB",
+    "{name}: a picture must be a PNG, JPEG or WebP file",
+    "{name}: a picture can be at most {limit} pixels a side",
+    "{name}: the picture can't be read ({why})",
+    "{name}: the picture's pixels don't match its size",
+    "{name}: the picture is empty",
+    "{name}: the picture can't be read: its decoder failed",
+    "{name}: the picture wasn't read: the system refused a thread to read it on; attach it again",
+    "{name}: the picture needs more than {limit} MiB to read",
+    "Pictures you attached don't go to a subagent: it gets the task's text only.",
+    "Pictures you attached don't go to {agent}: it gets the task's text only.",
+    "{name}: the picture can't be encoded ({why})",
+    "{name}: the picture is too heavy to send, even drawn small",
+    "Stopped after {steps} steps; say \"continue\" to go on.",
     "Stopped.",
     "The model refused the pictures as too large; shrank them to {side} pixels a side and trying again.",
     "The model can't take pictures; only their descriptions were sent. Choose a model with vision to have it read them.",
@@ -707,6 +844,8 @@ pub struct Reply {
     pub text: String,
     pub calls: Vec<ToolCall>,
     pub native: Value,
+    /// Nonfatal diagnostics about content the interface cannot display.
+    pub notes: Vec<Note>,
     /// Why the reply stopped early (length limit, a refusal), if it did.
     pub cut: Option<Note>,
     /// A failed terminal response accompanying partial text.
@@ -820,12 +959,25 @@ fn stream_ended(api: Api, text: &str, events: &[Value]) -> bool {
 /// Chat Completions chunks: content and reasoning deltas, and calls whose arguments come in
 /// pieces, by index.
 fn openai_assembled(events: &[Value]) -> Value {
-    let (mut content, mut reasoning, mut finish) = (String::new(), String::new(), Value::Null);
+    let (mut content, mut reasoning, mut finish) = (Value::Null, String::new(), Value::Null);
     let mut calls: Vec<(String, String, String)> = Vec::new();
     for e in events {
         for choice in e.get("choices").and_then(Value::as_array).into_iter().flatten() {
             let delta = choice.get("delta").unwrap_or(&Value::Null);
-            content.push_str(delta.get("content").and_then(Value::as_str).unwrap_or(""));
+            if let Some(next) = delta.get("content").filter(|v| !v.is_null() && v.as_str() != Some("")) {
+                match (&mut content, next) {
+                    (Value::String(text), Value::String(more)) => text.push_str(more),
+                    (Value::Array(parts), Value::Array(more)) => parts.extend(more.iter().cloned()),
+                    (Value::Array(parts), Value::String(text)) => parts.push(json!({"type":"text", "text":text})),
+                    (Value::String(text), Value::Array(parts)) => {
+                        let mut all = vec![json!({"type":"text", "text":text})];
+                        all.extend(parts.iter().cloned());
+                        content = json!(all);
+                    }
+                    (Value::Null, Value::String(_) | Value::Array(_)) => content = next.clone(),
+                    _ => {}
+                }
+            }
             reasoning.push_str(delta.get("reasoning_content").and_then(Value::as_str).unwrap_or(""));
             for tc in delta.get("tool_calls").and_then(Value::as_array).into_iter().flatten() {
                 let id = tc.get("id").and_then(Value::as_str).filter(|id| !id.is_empty());
@@ -858,7 +1010,10 @@ fn openai_assembled(events: &[Value]) -> Value {
             }
         }
     }
-    let mut message = json!({"role": "assistant", "content": if content.is_empty() { Value::Null } else { json!(content) }});
+    if content.as_str() == Some("") {
+        content = Value::Null;
+    }
+    let mut message = json!({"role": "assistant", "content": content});
     // Slots no piece named (a stray index) are no call.
     calls.retain(|c| !c.1.is_empty());
     if !calls.is_empty() {
@@ -1014,11 +1169,13 @@ impl StreamPreview {
         self.text.len() > before
     }
 
+    /// Extracts visible text from one event. Native thinking and signatures are assembled by
+    /// the completed-response parser rather than streamed into the answer.
     fn delta(&self, v: &Value) -> String {
         let s = |p: &str| v.pointer(p).and_then(Value::as_str).unwrap_or("").to_string();
         match self.api {
             Api::Responses if v.get("type").and_then(Value::as_str) == Some("response.output_text.delta") => s("/delta"),
-            Api::OpenAi => s("/choices/0/delta/content"),
+            Api::OpenAi => openai_content_text(v.pointer("/choices/0/delta/content")),
             Api::Anthropic if s("/delta/type") == "text_delta" => s("/delta/text"),
             Api::Gemini => v
                 .pointer("/candidates/0/content/parts")
@@ -1063,12 +1220,28 @@ fn header(k: &str, v: &str) -> (String, String) {
 // ---------------------------------------------------------------------------------------------
 // OpenAI Chat Completions
 
+/// Builds streamed Chat Completions with OpenRouter privacy filtering and Mistral call identifiers.
 fn openai_request(cfg: &Config, system: &str, turns: &[Turn], tools: &[ToolDef]) -> HttpRequest {
     let mut messages = vec![json!({"role": "system", "content": system})];
     for t in turns {
         match t {
-            Turn::User(text) => messages.push(json!({"role": "user", "content": text})),
-            Turn::Assistant { native: Some((Api::OpenAi, m)), .. } => messages.push(m.clone()),
+            Turn::User(text, pictures) if pictures.is_empty() => messages.push(json!({"role": "user", "content": text})),
+            Turn::User(text, pictures) => messages.push(json!({"role": "user", "content": user_parts(
+                text,
+                pictures,
+                |t| json!({"type": "text", "text": t}),
+                |p| json!({"type": "image_url", "image_url": {"url": p.data_url()}}),
+            )})),
+            Turn::Assistant { native: Some((Api::OpenAi, m)), .. } => {
+                let mut message = m.clone();
+                // Mistral thinking/signature blocks are not valid assistant content for other
+                // compatible APIs. Keep the original turn; send only its visible text there.
+                if cfg.provider != "mistral" && message.get("content").is_some_and(Value::is_array) {
+                    let text = openai_content_text(message.get("content"));
+                    message["content"] = if text.is_empty() { Value::Null } else { json!(text) };
+                }
+                messages.push(message);
+            }
             Turn::Assistant { text, calls, .. } => {
                 let mut m = json!({"role": "assistant", "content": if text.is_empty() { Value::Null } else { json!(text) }});
                 if !calls.is_empty() {
@@ -1083,6 +1256,7 @@ fn openai_request(cfg: &Config, system: &str, turns: &[Turn], tools: &[ToolDef])
                 for r in rs {
                     messages.push(json!({"role": "tool", "tool_call_id": r.id, "content": r.content}));
                 }
+                messages.extend(images_message(rs, "text", |i| json!({"type": "image_url", "image_url": {"url": i.data_url()}})));
             }
             Turn::Image { text, images } => {
                 let mut content = vec![json!({"type": "text", "text": text})];
@@ -1093,11 +1267,17 @@ fn openai_request(cfg: &Config, system: &str, turns: &[Turn], tools: &[ToolDef])
             }
         }
     }
+    if cfg.provider == "mistral" {
+        mistral_call_ids(&mut messages);
+    }
     let tools: Vec<Value> = tools
         .iter()
         .map(|t| json!({"type": "function", "function": {"name": t.name, "description": t.description, "parameters": t.schema}}))
         .collect();
     let mut body = json!({"model": cfg.model.trim(), "messages": messages, "stream": true});
+    if cfg.provider == "openrouter" && cfg.openrouter_private {
+        body["provider"] = json!({"data_collection": "deny"});
+    }
     // Some servers refuse an empty tool list.
     if !tools.is_empty() {
         body["tools"] = json!(tools);
@@ -1146,10 +1326,104 @@ pub fn refuses_pictures(e: &Error) -> bool {
     picture && unsupported
 }
 
+/// Mistral requires nine alphanumeric characters for call ids. Rewrite both sides only on the
+/// outgoing copy, including native messages from another OpenAI-compatible provider. Picture
+/// captions keep original ids as provenance; API call/result references use the mapped ids. Ordinals
+/// avoid truncation/hash collisions; a request cannot hold 16^9 distinct calls in memory.
+/// Format requirement: <https://huggingface.co/mistralai/Mistral-Large-Instruct-2407>.
+fn mistral_call_ids(messages: &mut [Value]) {
+    let mut ids = std::collections::BTreeMap::<String, String>::new();
+    for message in messages {
+        for call in message.get_mut("tool_calls").and_then(Value::as_array_mut).into_iter().flatten() {
+            if let Some(id) = call.get_mut("id").filter(|id| id.is_string()) {
+                let next = format!("{:09x}", ids.len());
+                let mapped = ids.entry(id.as_str().unwrap_or_default().to_string()).or_insert(next);
+                *id = json!(mapped);
+            }
+        }
+        if let Some(id) = message.get_mut("tool_call_id").filter(|id| id.is_string()) {
+            let next = format!("{:09x}", ids.len());
+            let mapped = ids.entry(id.as_str().unwrap_or_default().to_string()).or_insert(next);
+            *id = json!(mapped);
+        }
+    }
+}
+
+/// Whether the provider refused a request for the images in it (a model or server that doesn't
+/// read them). Asked only of a request that carried images. The error names images as a word
+/// (not "vision" in "revision") and says they aren't taken: not supported, or no image input
+/// (Ollama's "missing data required for image input", vLLM's "not a multimodal model" and, for a
+/// server started with `--limit-mm-per-prompt` at 0 images, "At most 0 image(s) may be provided in
+/// one prompt", OpenAI's "image_url is only supported by certain models", "Images are not
+/// supported by this model").
+/// An error about one image, its format, decoding, size or fetching, or one that asks to retry
+/// ("Error processing image_url; please retry", "image decoder does not support WebP") is not
+/// a refusal: the model reads images, and the picture is what failed.
+pub fn refuses_images(e: &Error) -> bool {
+    let detail = e.detail.to_lowercase();
+    let words: Vec<&str> = detail.split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '-')).collect();
+    let names_images = words.iter().any(|w| matches!(*w, "image" | "images" | "image_url" | "vision" | "multimodal" | "multi-modal"));
+    let refused = [
+        "not supported",
+        "does not support",
+        "doesn't support",
+        "is only supported by",
+        "unknown variant",
+        "image input",
+        "not a multimodal",
+        "not multimodal",
+        "at most 0 image",
+    ]
+    .iter()
+    .any(|p| detail.contains(p));
+    let about_one_image = ["format", "decod", "corrupt", "invalid image", "too large", "size", "dimension", "retry", "download", "fetch"]
+        .iter()
+        .any(|p| detail.contains(p));
+    matches!(e.status, Some(400 | 404 | 415 | 422 | 500)) && names_images && refused && !about_one_image
+}
+
+/// Visible text from Chat Completions string content or typed blocks. Thinking/signatures stay
+/// in the native message for replay; they never become the displayed answer or stream preview.
+fn openai_content_text(content: Option<&Value>) -> String {
+    match content {
+        Some(Value::String(text)) => text.clone(),
+        Some(Value::Array(parts)) => parts
+            .iter()
+            .filter(|p| p.get("type").and_then(Value::as_str) == Some("text"))
+            .filter_map(|p| p.get("text").and_then(Value::as_str))
+            .collect(),
+        _ => String::new(),
+    }
+}
+
+/// Counts unsupported display parts once per type. Thinking is native replay metadata;
+/// other non-text parts remain native too, but their omission from the answer must be visible.
+fn openai_content_notes(content: Option<&Value>) -> Vec<Note> {
+    let mut counts = std::collections::BTreeMap::<&str, usize>::new();
+    for part in content.and_then(Value::as_array).into_iter().flatten() {
+        let kind = part.get("type").and_then(Value::as_str).unwrap_or("unknown");
+        if kind == "thinking" || (kind == "text" && part.get("text").is_some_and(Value::is_string)) {
+            continue;
+        }
+        *counts.entry(kind).or_default() += 1;
+    }
+    counts
+        .into_iter()
+        .map(|(kind, count)| {
+            Note::with(
+                "The reply contains {count} content parts of type {kind} that aren't displayed.",
+                [("count", count.to_string()), ("kind", kind.to_string())],
+            )
+        })
+        .collect()
+}
+
+/// Reads Chat Completions, retaining native typed content for the next request.
 fn openai_reply(v: &Value) -> Result<Reply, String> {
     let choice = v.get("choices").and_then(|c| c.get(0)).ok_or("the reply has no choices")?;
     let msg = choice.get("message").ok_or("the reply has no message")?;
-    let text = msg.get("content").and_then(Value::as_str).unwrap_or("").to_string();
+    let text = openai_content_text(msg.get("content"));
+    let notes = openai_content_notes(msg.get("content"));
     let calls = msg
         .get("tool_calls")
         .and_then(Value::as_array)
@@ -1183,7 +1457,7 @@ fn openai_reply(v: &Value) -> Result<Reply, String> {
     if let Some(o) = native.as_object_mut() {
         o.retain(|k, _| matches!(k.as_str(), "role" | "content" | "tool_calls" | "reasoning_content"));
     }
-    Ok(Reply { text, calls, native, cut, failure: None })
+    Ok(Reply { text, calls, native, notes, cut, failure: None })
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1200,7 +1474,12 @@ fn responses_request(cfg: &Config, system: &str, turns: &[Turn], tools: &[ToolDe
     let mut input = Vec::new();
     for t in turns {
         match t {
-            Turn::User(text) => input.push(json!({"type": "message", "role": "user", "content": [{"type": "input_text", "text": text}]})),
+            Turn::User(text, pictures) => input.push(json!({"type": "message", "role": "user", "content": user_parts(
+                text,
+                pictures,
+                |t| json!({"type": "input_text", "text": t}),
+                |p| json!({"type": "input_image", "image_url": p.data_url()}),
+            )})),
             Turn::Assistant { native: Some((Api::Responses, items)), .. } => {
                 input.extend(items.as_array().cloned().unwrap_or_default());
             }
@@ -1215,6 +1494,10 @@ fn responses_request(cfg: &Config, system: &str, turns: &[Turn], tools: &[ToolDe
             Turn::Results(rs) => {
                 for r in rs {
                     input.push(json!({"type": "function_call_output", "call_id": r.id, "output": r.content}));
+                }
+                if let Some(mut m) = images_message(rs, "input_text", |i| json!({"type": "input_image", "image_url": i.data_url()})) {
+                    m["type"] = json!("message");
+                    input.push(m);
                 }
             }
             Turn::Image { text, images } => {
@@ -1402,7 +1685,7 @@ fn responses_reply(resp: &HttpResponse) -> Result<Reply, Error> {
         })
         .collect();
     let failure = (!completed && last.get("error").is_some_and(Value::is_object)).then(|| Error::response(&last, resp));
-    Ok(Reply { text, calls, native: Value::Array(native), cut, failure })
+    Ok(Reply { text, calls, native: Value::Array(native), notes: Vec::new(), cut, failure })
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1431,7 +1714,15 @@ fn anthropic_request(cfg: &Config, system: &str, turns: &[Turn], tools: &[ToolDe
     };
     for t in turns {
         match t {
-            Turn::User(text) => push("user", vec![json!({"type": "text", "text": text})]),
+            Turn::User(text, pictures) => push(
+                "user",
+                user_parts(
+                    text,
+                    pictures,
+                    |t| json!({"type": "text", "text": t}),
+                    |p| json!({"type": "image", "source": {"type": "base64", "media_type": p.mime, "data": p.base64()}}),
+                ),
+            ),
             Turn::Assistant { native: Some((Api::Anthropic, content)), .. } => {
                 push("assistant", content.as_array().cloned().unwrap_or_default());
             }
@@ -1447,7 +1738,19 @@ fn anthropic_request(cfg: &Config, system: &str, turns: &[Turn], tools: &[ToolDe
             }
             Turn::Results(rs) => push(
                 "user",
-                rs.iter().map(|r| json!({"type": "tool_result", "tool_use_id": r.id, "content": r.content, "is_error": r.error})).collect(),
+                rs.iter()
+                    .map(|r| {
+                        let content = if r.images.is_empty() {
+                            json!(r.content)
+                        } else {
+                            let images = r.images.iter().map(
+                                |i| json!({"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": i.base64()}}),
+                            );
+                            std::iter::once(json!({"type": "text", "text": r.content})).chain(images).collect()
+                        };
+                        json!({"type": "tool_result", "tool_use_id": r.id, "content": content, "is_error": r.error})
+                    })
+                    .collect(),
             ),
             Turn::Image { text, images } => {
                 let mut blocks = vec![json!({"type": "text", "text": text})];
@@ -1516,7 +1819,7 @@ fn anthropic_reply(v: &Value) -> Result<Reply, String> {
     if v.get("stop_reason").and_then(Value::as_str) == Some("refusal") {
         calls.clear();
     }
-    Ok(Reply { text, calls, native: Value::Array(content.clone()), cut, failure: None })
+    Ok(Reply { text, calls, native: Value::Array(content.clone()), notes: Vec::new(), cut, failure: None })
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1560,7 +1863,12 @@ fn gemini_request(cfg: &Config, system: &str, turns: &[Turn], tools: &[ToolDef])
     let mut contents = Vec::new();
     for t in turns {
         match t {
-            Turn::User(text) => contents.push(json!({"role": "user", "parts": [{"text": text}]})),
+            Turn::User(text, pictures) => contents.push(json!({"role": "user", "parts": user_parts(
+                text,
+                pictures,
+                |t| json!({"text": t}),
+                |p| json!({"inlineData": {"mimeType": p.mime, "data": p.base64()}}),
+            )})),
             Turn::Assistant { native: Some((Api::Gemini, c)), .. } => contents.push(c.clone()),
             Turn::Assistant { text, calls, .. } => {
                 let mut parts = Vec::new();
@@ -1587,6 +1895,10 @@ fn gemini_request(cfg: &Config, system: &str, turns: &[Turn], tools: &[ToolDef])
                         json!({"functionResponse": f})
                     })
                     .collect();
+                // Pictures follow the responses, in the same content.
+                let images =
+                    rs.iter().flat_map(|r| &r.images).map(|i| json!({"inlineData": {"mimeType": "image/png", "data": i.base64()}}));
+                let parts: Vec<Value> = parts.into_iter().chain(images).collect();
                 contents.push(json!({"role": "user", "parts": parts}));
             }
             Turn::Image { text, images } => {
@@ -1654,7 +1966,7 @@ fn gemini_reply(v: &Value) -> Result<Reply, String> {
     if native.get("role").is_none() {
         native["role"] = json!("model");
     }
-    Ok(Reply { text, calls, native, cut, failure: None })
+    Ok(Reply { text, calls, native, notes: Vec::new(), cut, failure: None })
 }
 
 /// `v` if it is an object, else an empty one (providers require objects for tool input).

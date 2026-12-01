@@ -22,6 +22,7 @@ tools and their parameters. See [Installation](installation.md) for the CLI pack
 
 `render <data|project> <out.png>` opens a data file or saved project and exports its map.
 It defaults to 1600 × 900 pixels at 96 DPI; `--width`, `--height` and `--dpi` change those.
+A `--width` or `--height` outside 16 to 8000 points (pixels at 96 DPI; a higher `--dpi` draws more pixels) is moved to the nearest limit, and it says so.
 A data file is zoomed to its full extent; a project keeps its saved view.
 `--tiles` accepts an XYZ template, vector tiles or a MapLibre-style address.
 
@@ -42,6 +43,11 @@ then), nor by `mcp --attach`.
 cores), as [`gp.threads`](user-guide/analysis.md#analysis-workflows) sets it. With `mcp --attach` the
 open app's own setting holds, so `--threads` is refused there. Without it, a run takes
 the computer's cores, up to 16.
+
+An option that takes a value (`--save`, `--data`, `--cmd`, `--width` and the rest) and gets none, or
+gets another option in its place, is refused with status 2 before anything runs, and so is a
+`--width`, `--height` or `--dpi` of `render` that isn't a number above 0. A value that starts with
+`--` is read as an option: put `./` in front of a file with such a name.
 
 ## Chaining commands
 
@@ -89,6 +95,10 @@ If saving fails, the session login still works and a warning says it was not rem
 session until an explicit `connection.login`. See [Web-service logins](user-guide/data.md#web-service-logins)
 for exact-origin matching and HTTP confirmation.
 
+An ArcGIS token is pasted with `connection.login {"id":"c1","token":"…"}`. A token made from a user
+name and password (`connection.generateToken`) lands only when `connection.tokenStatus` asks, so it
+suits a session that keeps asking, such as Python or the app, more than one `--cmd` per run.
+
 Nothing waits on `run` the way a window does, so a long run takes the bounds the app's panes give
 it on a thread: a trend over a data cube (`cube.trend`) may compare up to 20 billion pairs, ten
 times what the Script pane allows, and a trend's or a summary's STAC search up to 10,000 items,
@@ -126,6 +136,42 @@ huagis-cli run --data dem.tif \
   <figcaption>A map exported by <code>huagis-cli</code>, with no window open.</figcaption>
 </figure>
 
+### Strict runs
+
+Some notices that say a command lost data carry a loss code, such as `dropped.ring`, that stays
+the same however their wording changes. `run --strict` stops after the first command that reports a
+loss with a code that no `--allow` accepts, and exits with status 3, before the commands after it
+and before `--save`. That command, including a failed one, has already run: a file it wrote, or the
+project `--save` wrote when the save itself reported the loss, is already there. Standard error
+lists each loss by code, with how many notices reported it (each notice says how much it lost)
+and what to do about it. Other failures
+still exit with status 1.
+
+Repeat `--allow` to accept the losses a job expects, by kind (`dropped`, `changed`, `approximated`
+or `assumed`) or by code:
+
+```sh
+rustgis-cli run --strict --allow dropped.ring --data storms.rss \
+  --cmd 'share.exportMap={"path":"storms.png"}'
+```
+
+An `--allow` that names no kind or code is refused with status 2, as is `--allow` without
+`--strict`. A code is never renamed or reused, so a job can match on it.
+
+### Loss codes
+
+Each code has an entry in [Data loss codes](user-guide/loss-codes.md): what it means, where it is
+said and what to do about it. A strict run's message gives the address of each code's entry.
+
+`rustgis-cli explain CODE` says what a code means and what to do, from the text built into
+RustGIS, so it works offline; `rustgis-cli explain` lists every code:
+
+```sh
+rustgis-cli explain changed.rounded
+```
+
+Not every loss has a code yet: losses still reported without one don't stop a strict run.
+
 ## Asking the AI assistant
 
 `ask` gives the [AI Assistant](user-guide/assistant.md) one request. It loads data like `run`,
@@ -133,16 +179,18 @@ then the model answers and acts on the project through commands; `--save` keeps 
 
 ```sh
 export ANTHROPIC_API_KEY=…            # or OPENAI_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY, …
-huagis-cli ask --sample "Which 5 countries have the largest GDP?"
-huagis-cli ask --sample "Buffer the cities by 200 km and label them" --save buffered.rgis
-huagis-cli ask --data parcels.geojson --provider ollama --model qwen3:8b "Summarise the fields"
-huagis-cli ask --models --provider openai          # the provider's models
-huagis-cli ask --login                             # sign in with ChatGPT to use your ChatGPT plan
-huagis-cli ask --sample --provider chatgpt "Zoom to Tokyo"
+rustgis-cli ask --sample "Which 5 countries have the largest GDP?"
+rustgis-cli ask --sample "Buffer the cities by 200 km and label them" --save buffered.rgis
+rustgis-cli ask --data parcels.geojson --provider ollama --model qwen3:8b "Summarise the fields"
+rustgis-cli ask --sample --image reference.png "Style the countries like this map"
+rustgis-cli ask --models --provider openai          # the provider's models
+rustgis-cli ask --login                             # sign in with ChatGPT to use your ChatGPT plan
+rustgis-cli ask --sample --provider chatgpt "Zoom to Tokyo"
 ```
 
-The provider is `--provider` (`anthropic`, `openai`, `chatgpt`, `gemini`, `openrouter`, `ollama`, `custom`, `requesty`, `trustedrouter`, `opper`),
-else `RUSTGIS_ASSISTANT_PROVIDER`, else the first with a key in the environment, else the app's
+The provider is `--provider` (`anthropic`, `openai`, `chatgpt`, `gemini`, `openrouter`, `ollama`, `custom`, `requesty`, `trustedrouter`, `opper`, `mistral`, `ollama-cloud`),
+else `RUSTGIS_ASSISTANT_PROVIDER`, else the first with a key in the environment (not Ollama Cloud,
+which `OLLAMA_API_KEY` alone never selects), else the app's
 saved provider when `--use-saved-secrets` is set, else Ollama. ChatGPT sign-in is used only when
 that provider is selected. Account management and `--models` do not read saved API keys:
 model listing uses environment API keys (or the selected ChatGPT sign-in), whereas a prompt

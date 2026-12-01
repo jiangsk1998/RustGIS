@@ -108,7 +108,7 @@ fn spatialite_named(db: &Db<Shared>, schema: &[Table], table: &str) -> Option<Na
 
 /// The EPSG code an SRID means, from a SpatiaLite `spatial_ref_sys` when it has one; a positive
 /// SRID with no such row is taken as an EPSG code, as writers usually mean by it.
-fn epsg_of(db: &Db<Shared>, schema: &[Table], srid: i32, notes: &mut Vec<String>) -> Option<u32> {
+fn epsg_of(db: &Db<Shared>, schema: &[Table], srid: i32, notes: &mut crate::loss::Notes) -> Option<u32> {
     let Some(t) = schema.iter().find(|t| t.name.eq_ignore_ascii_case("spatial_ref_sys")) else {
         return u32::try_from(srid).ok();
     };
@@ -178,7 +178,7 @@ impl SqliteMemSource {
             .find(|t| t.name.eq_ignore_ascii_case(&table_name))
             .cloned()
             .ok_or_else(|| DataError::Format(format!("SQLite: no table '{table_name}'")))?;
-        let mut notes = Vec::new();
+        let mut notes = crate::loss::Notes::new();
         if layer.is_none() && tables.len() > 1 {
             notes.push(format!("the first of {} tables ({})", tables.len(), tables.join(", ")));
         }
@@ -188,14 +188,16 @@ impl SqliteMemSource {
         let detection = sqlite_detect::detect(&cols, named, |column| {
             sample.iter().find(|(name, _)| name.eq_ignore_ascii_case(column)).map(|(_, v)| v.clone()).unwrap_or_default()
         });
-        notes.extend(detection.notes);
+        for note in detection.notes {
+            notes.push(note);
+        }
         let geom_col = detection.geometry.as_ref().and_then(|g| table.columns.iter().position(|c| c.name.eq_ignore_ascii_case(&g.column)));
         let (epsg, srid) = match detection.geometry.as_ref().and_then(|g| g.srid) {
             Some(s) => (epsg_of(&db, &schema, s, &mut notes), Some(s)),
             None => (None, None),
         };
         if detection.geometry.is_some() && srid.is_none() {
-            notes.push("its geometry declares no coordinate system; read as longitude/latitude".into());
+            notes.push("its geometry declares no coordinate system; read as longitude/latitude");
         }
         let reproject = Reproject::from_epsg(epsg, &mut notes);
 
@@ -281,7 +283,7 @@ impl SqliteMemSource {
 
     /// A row's field values, in `info.fields` order, counting in `unread_dates` the dates that
     /// aren't ones (read as null).
-    fn attrs(&self, r: &[Val], unread_dates: &mut Vec<usize>) -> Vec<Value> {
+    fn attrs(&self, r: &[Val], unread_dates: &mut Vec<usize>, not_utf8: &mut Vec<usize>) -> Vec<Value> {
         self.info
             .fields
             .iter()
@@ -289,7 +291,7 @@ impl SqliteMemSource {
             .enumerate()
             .map(|(k, (f, &c))| {
                 let cell = r.get(c);
-                let v = cell.map(|v| value(v, f.ty)).unwrap_or(Value::Null);
+                let v = cell.map(|v| value(v, f.ty, not_utf8, k)).unwrap_or(Value::Null);
                 // A date field's text that isn't a date is read as null, and said.
                 if matches!(f.ty, FieldType::Date | FieldType::DateTime)
                     && v.is_null()
@@ -345,7 +347,7 @@ fn probe_pictures(db: &Db<Shared>, table: &Table, col: usize) -> (usize, usize) 
 }
 
 /// An attribute value of a field's type.
-fn value(v: &Val, ty: FieldType) -> Value {
+fn value(v: &Val, ty: FieldType, not_utf8: &mut Vec<usize>, k: usize) -> Value {
     match (v, ty) {
         (Val::Null, _) => Value::Null,
         (Val::Blob(b), _) => {
@@ -356,6 +358,8 @@ fn value(v: &Val, ty: FieldType) -> Value {
         (Val::Int(i), _) => Value::Int(*i),
         (Val::Real(f), FieldType::Integer) if f.fract() == 0.0 && f.abs() < 9e15 => Value::Int(*f as i64),
         (Val::Real(f), _) => Value::Float(*f),
+        (Val::BadText(b), FieldType::Text) => super::utf8_text(b, not_utf8, k),
+        (Val::BadText(b), ty) => Value::parse(&String::from_utf8_lossy(b), ty),
         (Val::Text(t), FieldType::Text) => Value::Text(t.clone()),
         (Val::Text(t), ty) => Value::parse(t, ty),
     }
@@ -376,12 +380,13 @@ impl FeatureSource for SqliteMemSource {
             // An attributes table: every row is a feature, whatever the extent.
             let mut sample = Sampler::with_total(limit, self.info.count.unwrap_or(0));
             let mut unread_dates = Vec::new();
+            let mut not_utf8 = Vec::new();
             self.db
                 .rows(&self.table, |rowid, r| {
                     if !sample.wants() {
                         return ControlFlow::Continue(());
                     }
-                    sample.keep(Feature { id: rowid as u64, geometry: None, attrs: self.attrs(r, &mut unread_dates) });
+                    sample.keep(Feature { id: rowid as u64, geometry: None, attrs: self.attrs(r, &mut unread_dates, &mut not_utf8) });
                     ControlFlow::Continue(())
                 })
                 .map_err(err)?;
@@ -392,6 +397,9 @@ impl FeatureSource for SqliteMemSource {
                 skipped: 0,
                 unread_dates,
                 rounded_dates: Vec::new(),
+                null_text: Vec::new(),
+                notes: crate::loss::Notes::new(),
+                not_utf8,
             });
         };
         let native = req.extent.and_then(|e| self.reproject.extent_from_lonlat(&e));
@@ -402,6 +410,7 @@ impl FeatureSource for SqliteMemSource {
         let mut sample = if native.is_none() { Sampler::with_total(limit, self.info.count.unwrap_or(0)) } else { Sampler::new(limit) };
         let mut skipped = 0;
         let mut unread_dates = Vec::new();
+        let mut not_utf8 = Vec::new();
         self.db
             .rows(&self.table, |rowid, r| {
                 let blob = match r.get(geom_col) {
@@ -428,7 +437,7 @@ impl FeatureSource for SqliteMemSource {
                 if known && !sample.wants() {
                     return ControlFlow::Continue(());
                 }
-                let Some(geometry) = wkb::decode(body.as_ref()).and_then(|g| self.reproject.geometry(g)) else {
+                let Some(geometry) = wkb::decode(body.as_ref()).and_then(|g| self.reproject.to_lonlat_geometry(g)) else {
                     skipped += 1;
                     return ControlFlow::Continue(());
                 };
@@ -436,7 +445,7 @@ impl FeatureSource for SqliteMemSource {
                     return ControlFlow::Continue(());
                 }
                 // Integer keys, negative ones too, map to distinct ids.
-                sample.keep(Feature { id: rowid as u64, geometry: Some(geometry), attrs: self.attrs(r, &mut unread_dates) });
+                sample.keep(Feature { id: rowid as u64, geometry: Some(geometry), attrs: self.attrs(r, &mut unread_dates, &mut not_utf8) });
                 ControlFlow::Continue(())
             })
             .map_err(err)?;
@@ -447,6 +456,9 @@ impl FeatureSource for SqliteMemSource {
             skipped,
             unread_dates,
             rounded_dates: Vec::new(),
+            null_text: Vec::new(),
+            notes: crate::loss::Notes::new(),
+            not_utf8,
         })
     }
 
@@ -458,7 +470,7 @@ impl FeatureSource for SqliteMemSource {
     /// A scan in table order, keeping and skipping the rows a whole read does.
     fn visit_chunks(&self, extent: Option<Extent>, bytes: usize, visit: &mut dyn FnMut(Vec<Feature>) -> Result<()>) -> Result<Batch> {
         let mut chunks = super::chunk_memory::Chunker::new(bytes, visit)?;
-        let req = Request { extent, limit: usize::MAX };
+        let req = Request { extent, limit: usize::MAX, own: None };
         let native = match (self.geom_col, extent) {
             (Some(_), Some(e)) => self.reproject.extent_from_lonlat(&e),
             _ => None,
@@ -490,7 +502,7 @@ impl FeatureSource for SqliteMemSource {
                         {
                             return ControlFlow::Continue(());
                         }
-                        let Some(g) = wkb::decode(body.as_ref()).and_then(|g| self.reproject.geometry(g)) else {
+                        let Some(g) = wkb::decode(body.as_ref()).and_then(|g| self.reproject.to_lonlat_geometry(g)) else {
                             out.skipped += 1;
                             return ControlFlow::Continue(());
                         };
@@ -502,7 +514,7 @@ impl FeatureSource for SqliteMemSource {
                     None => None,
                 };
                 out.matched += 1;
-                match chunks.push(Feature { id: rowid as u64, geometry, attrs: self.attrs(r, &mut out.unread_dates) }) {
+                match chunks.push(Feature { id: rowid as u64, geometry, attrs: self.attrs(r, &mut out.unread_dates, &mut out.not_utf8) }) {
                     Ok(()) => ControlFlow::Continue(()),
                     Err(e) => {
                         failed = Some(e);

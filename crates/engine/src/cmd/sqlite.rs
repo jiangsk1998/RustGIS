@@ -150,7 +150,7 @@ fn add_layer(s: &mut Session, p: &Value) -> CmdResult {
         let versions = versions_of(&editable.features, &Default::default(), &read);
         ds.features = editable.features.into();
         for note in &info.notes {
-            s.notify(format!("{name}: {note}"), false);
+            s.notify(format!("{name}: {}", note.as_str()), false);
         }
         if (n as u64) < editable.matched {
             s.notify(

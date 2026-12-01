@@ -37,6 +37,17 @@ fn text_of(n: &Node) -> String {
     n.children().filter(|t| t.is_text()).filter_map(|t| t.text()).collect::<String>()
 }
 
+/// A property's text without the indentation an XML writer lays it out with: a run of whitespace
+/// at either end is dropped when it holds a line break, as layout does; spaces on one line (`' R-1'`)
+/// are the value's and stay.
+fn without_layout(t: &str) -> &str {
+    let layout = |run: &str| run.contains(['\n', '\r']);
+    let start = t.len() - t.trim_start().len();
+    let t = if layout(t.get(..start).unwrap_or("")) { t.get(start..).unwrap_or(t) } else { t };
+    let end = t.trim_end().len();
+    if layout(t.get(end..).unwrap_or("")) { t.get(..end).unwrap_or(t) } else { t }
+}
+
 /// A coordinate system named by `srsName`, and whether its axes are latitude first.
 fn srs(name: &str) -> Option<(Crs, bool)> {
     let n = name.trim();
@@ -418,10 +429,10 @@ fn approximated(g: &Node) -> Vec<String> {
 struct Names(Vec<String>, bool);
 
 impl Names {
-    fn add(&mut self, p: String) {
-        if !self.0.contains(&p) {
+    fn add(&mut self, p: impl AsRef<str> + Into<String>) {
+        if !self.0.iter().any(|n| n == p.as_ref()) {
             if self.0.len() < 3 {
-                self.0.push(p);
+                self.0.push(p.into());
             } else {
                 self.1 = true;
             }
@@ -465,8 +476,102 @@ struct Kind {
     centred: usize,
 }
 
-/// Reads a GML file into a layer per feature type (those with features).
+/// A standard member element, under any namespace.
+fn is_member(n: &Node) -> bool {
+    n.is_element() && matches!(local(n), "featureMember" | "featureMembers" | "member" | "members")
+}
+
+fn is_gml_shape(n: Node) -> bool {
+    n.is_element() && is_gml(&n) && is_shape(local(&n))
+}
+
+/// Whether a property of `feature` directly holds a GML shape, its bounds aside.
+fn has_shape_property(feature: &Node) -> bool {
+    feature.children().any(|p| p.is_element() && !(is_gml(&p) && local(&p) == "boundedBy") && p.children().any(is_gml_shape))
+}
+
+/// Finds inline features in direct application-schema members. A root with a property that
+/// directly holds a GML geometry isn't read as a collection.
+fn application_features<'a, 'input>(root: Node<'a, 'input>, file_name: &str, report: &mut ReadReport) -> Result<Vec<Node<'a, 'input>>> {
+    let holds_shape = |n: Node| n.is_element() && n.children().any(is_gml_shape);
+    let bounds = |n: &Node| is_gml(n) && local(n) == "boundedBy";
+    let has_text = |n: Node| n.is_text() && n.text().is_some_and(|text| !text.trim().is_empty());
+    let property = |n: &str| n.ends_with("Member") || n.ends_with("Members");
+    // GML names properties in lower camel case: a member's child named like one, with no shape of
+    // its own but one further in, is a nested collection.
+    let nested = |n: &Node| {
+        property(local(n))
+            && local(n).starts_with(char::is_lowercase)
+            && !has_shape_property(n)
+            && n.descendants().any(|d| has_shape_property(&d))
+    };
+    if is_gml_shape(root) || root.tag_name().namespace().is_some_and(|ns| ns.starts_with(crate::citygml::CITYGML)) {
+        return Ok(Vec::new());
+    }
+
+    let mut features = Vec::new();
+    let mut has_shape = false;
+    let mut omitted = 0;
+    let mut omitted_names = Names::default();
+    let mut omit = |name: &str| {
+        omitted += 1;
+        omitted_names.add(name);
+    };
+    for member in root.children().filter(|n| (n.is_element() && !bounds(n)) || has_text(*n)) {
+        crate::progress::check()?;
+        if has_text(member) {
+            omit("root text");
+            continue;
+        }
+        if holds_shape(member) {
+            return Ok(Vec::new());
+        }
+        let name = local(&member);
+        if !is_gml(&member) && !is_member(&member) && name != "cityObjectMember" && property(name) {
+            let mut empty = true;
+            for child in member.children().filter(|n| n.is_element() || has_text(*n)) {
+                crate::progress::check()?;
+                empty = false;
+                if has_text(child) {
+                    omit(&format!("{name} text"));
+                } else if is_gml(&child) || nested(&child) || child.first_element_child().is_none() {
+                    omit(local(&child));
+                } else {
+                    has_shape = has_shape || has_shape_property(&child);
+                    if child.children().any(has_text) {
+                        omit(&format!("{} text", local(&child)));
+                    }
+                    features.push(child);
+                }
+            }
+            if !empty {
+                continue;
+            }
+        }
+        omit(name);
+    }
+    if !has_shape {
+        return Ok(Vec::new());
+    }
+    if omitted > 0 {
+        let what = if omitted == 1 { "item" } else { "items" };
+        report.messages.push(crate::loss::Note::loss(
+            crate::loss::LossCode::DroppedValue,
+            format!("{file_name}: {omitted} {what} not read when reading application members ({})", omitted_names.said()),
+        ));
+    }
+    Ok(features)
+}
+
+/// Reads a GML file into a layer per feature type (those with features). Cancel is looked at
+/// between features; parsing the whole document first is one step without a look.
 pub fn read(file_name: &str, bytes: &[u8]) -> Result<Vec<(Dataset, ReadReport)>> {
+    read_with_members(file_name, bytes, true)
+}
+
+/// Uses only standard members inside archives so their layer and memory budgets stay available
+/// to the same files.
+pub(crate) fn read_with_members(file_name: &str, bytes: &[u8], application_members: bool) -> Result<Vec<(Dataset, ReadReport)>> {
     let stem = std::path::Path::new(file_name).file_stem().and_then(|s| s.to_str()).unwrap_or("gml").to_string();
     let text = std::str::from_utf8(bytes).map_err(|_| DataError::Format(format!("{file_name} is not UTF-8 text")))?;
     let opts = ParsingOptions { allow_dtd: false, nodes_limit: crate::io::XML_NODES, ..ParsingOptions::default() };
@@ -474,15 +579,39 @@ pub fn read(file_name: &str, bytes: &[u8]) -> Result<Vec<(Dataset, ReadReport)>>
     let root = doc.root_element();
     // The features: children of member elements (not of one inside a feature, such as a
     // property or a geometry collection's member named alike).
-    let is_member = |n: &Node| n.is_element() && matches!(local(n), "featureMember" | "featureMembers" | "member" | "members");
     let members: Vec<Node> = root
         .descendants()
         .filter(|n| is_member(n) && n.ancestors().skip(1).all(|a| !is_member(&a)))
         .flat_map(|m| m.children().filter(|c| c.is_element()))
         .filter(|f| !(is_gml(f) && GEOMETRIES.contains(&local(f))))
         .collect();
+    let mut report = ReadReport::default();
+    let mut found = ReadReport::default();
+    let application = application_features(root, file_name, &mut found)?;
+    let members = if members.is_empty() && application_members {
+        report = found;
+        application
+    } else {
+        // A root that is a member has these read as its features, and one holding members but no
+        // shape of its own only wraps features that are read.
+        let counted = |f: &&Node| has_shape_property(f) || !f.descendants().any(|n| is_member(&n));
+        let count = if is_member(&root) { 0 } else { application.iter().filter(counted).count() };
+        if !members.is_empty() && count > 0 {
+            let them = if count == 1 { "feature" } else { "features" };
+            report.messages.push(crate::loss::Note::loss(
+                crate::loss::LossCode::DroppedValue,
+                format!("{file_name}: {count} {them} in application members not read beside standard members"),
+            ));
+        }
+        members
+    };
     if members.is_empty() {
-        return Err(DataError::Format(format!("{file_name}: no features (featureMember elements) in the GML")));
+        let reason = if application_members {
+            "no features found in featureMember, member or …Member elements"
+        } else {
+            "no features (featureMember elements) in the GML"
+        };
+        return Err(DataError::Format(format!("{file_name}: {reason}")));
     }
     let mut kinds: BTreeMap<String, Kind> = BTreeMap::new();
     let mut order: Vec<String> = Vec::new();
@@ -491,6 +620,8 @@ pub fn read(file_name: &str, bytes: &[u8]) -> Result<Vec<(Dataset, ReadReport)>>
     let mut over = 0usize;
     // Rings and parts left out of the geometries kept.
     for f in members {
+        // Read ahead, off the UI thread: a large file can be cancelled between features.
+        crate::progress::check()?;
         let name = local(&f).to_string();
         if !kinds.contains_key(&name) {
             if kinds.len() >= MAX_LAYERS {
@@ -525,17 +656,22 @@ pub fn read(file_name: &str, bytes: &[u8]) -> Result<Vec<(Dataset, ReadReport)>>
                     continue;
                 }
                 let s = g.attribute("srsName").or_else(|| g.descendants().find_map(|d| d.attribute("srsName")));
+                // A system RustGIS doesn't know is said only for a geometry read in it.
+                let mut unknown = None;
                 if let Some(s) = s {
                     match srs(s) {
                         Some(found) => {
                             file_srs.get_or_insert(found);
                         }
-                        None => unknown_srs = Some(s.to_string()),
+                        None => unknown = Some(s.to_string()),
                     }
                 }
                 let (dims, lost) = (Cell::new(false), Cell::new(0));
                 match geometry(&g, &dims, &lost) {
                     Some(gm) => {
+                        if unknown.is_some() {
+                            unknown_srs = unknown;
+                        }
                         zm = dims.get();
                         rings_lost += lost.get();
                         geom = Some(gm);
@@ -570,7 +706,7 @@ pub fn read(file_name: &str, bytes: &[u8]) -> Result<Vec<(Dataset, ReadReport)>>
                     }
                     kind.columns.push(key.clone());
                 }
-                if attrs.insert(key.clone(), text_of(&p).trim().to_string()).is_some() {
+                if attrs.insert(key.clone(), without_layout(&text_of(&p)).to_string()).is_some() {
                     kind.repeated += 1;
                     kind.repeated_names.add(key);
                 }
@@ -604,12 +740,17 @@ pub fn read(file_name: &str, bytes: &[u8]) -> Result<Vec<(Dataset, ReadReport)>>
         kind.lost += rings_lost;
         kind.rows.push((geom, attrs));
     }
-    let mut report = ReadReport::default();
     if over > 0 {
-        report.messages.push(format!("{over} features of more than {MAX_LAYERS} feature types were left out"));
+        report.messages.push(crate::loss::Note::loss(
+            crate::loss::LossCode::DroppedOverLimit,
+            format!("{over} features of more than {MAX_LAYERS} feature types were left out"),
+        ));
     }
     if let Some(s) = &unknown_srs {
-        report.messages.push(format!("unknown coordinate system '{s}': coordinates are read as they are"));
+        report.messages.push(crate::loss::Note::loss(
+            crate::loss::LossCode::AssumedCrs,
+            format!("unknown coordinate system '{s}': coordinates are read as they are"),
+        ));
     }
     let transform = match file_srs {
         Some((c, swap)) => Some((if c == Crs::LonLat { None } else { Some(c.transformer().map_err(DataError::Format)?) }, swap)),
@@ -622,29 +763,85 @@ pub fn read(file_name: &str, bytes: &[u8]) -> Result<Vec<(Dataset, ReadReport)>>
         let fields: Vec<Field> = kind
             .columns
             .iter()
-            .map(|c| Field::new(c.clone(), crate::io::text_type(kind.rows.iter().filter_map(|(_, a)| a.get(c)).map(String::as_str))))
+            .map(|c| {
+                Field::new(
+                    c.clone(),
+                    crate::io::text_type(
+                        kind.rows.iter().filter_map(|(_, a)| a.get(c)).map(String::as_str).filter(|v| !Value::is_null_marker(v)),
+                    ),
+                )
+            })
             .collect();
         let title = if single { stem.clone() } else { format!("{stem} {name}") };
         let mut ds = Dataset::new(title, GeometryType::None, fields);
         let (zm, unread, parts) = (kind.zm, kind.unread, kind.parts_lost);
         let unread_names = kind.unread_names.said();
-        let mut outside = false;
+        let (mut outside, mut null_text) = (false, Vec::new());
+        // Features with a place the file's system can't give in longitude/latitude, kept missing.
+        let (mut unplaced, mut beyond) = (0usize, 0usize);
+        // Held as the file holds its coordinates, in its own system (in the axis order RustGIS
+        // gives every system's), when RustGIS converts it.
+        if let Some((Some(_), _)) = &transform
+            && let Some((c, _)) = file_srs
+        {
+            ds.held_in = c;
+        }
         for (g, attrs) in kind.rows {
             let g = g.map(|g| match &transform {
-                Some((t, swap)) => g.map_coords(&|c| {
-                    let c = if *swap { Coord::new(c.y, c.x) } else { c };
-                    match t {
-                        Some(t) => t.to_lonlat(c).unwrap_or(Coord::new(f64::NAN, f64::NAN)),
-                        None => c,
-                    }
-                }),
-                None => g,
+                Some((_, true)) => g.map_coords(&|c| Coord::new(c.y, c.x)),
+                _ => g,
             });
-            if let Some(g) = &g {
-                let e = g.extent();
+            // A place that can't be given in longitude/latitude is kept as the file holds it, and
+            // counted: its feature doesn't draw, and each step that needs longitude/latitude
+            // leaves it out and says so (#2032 C2f-4b). Its box in longitude/latitude from the
+            // rest.
+            let mut e = rustgis_geom::Extent::EMPTY;
+            let g = match (&transform, g) {
+                (Some((Some(t), _)), Some(g)) => {
+                    let lonlat = std::cell::Cell::new(rustgis_geom::Extent::EMPTY);
+                    let missing = std::cell::Cell::new(false);
+                    let kept = g.map_coords(&|c| match t.to_lonlat(c) {
+                        Some(l) if l.is_finite() => {
+                            let mut b = lonlat.get();
+                            b.expand(l);
+                            lonlat.set(b);
+                            c
+                        }
+                        _ if !c.is_finite() => c,
+                        _ => {
+                            missing.set(true);
+                            c
+                        }
+                    });
+                    unplaced += usize::from(missing.get());
+                    e = lonlat.get();
+                    // Converted, but beyond longitude/latitude: it draws out of place.
+                    beyond += usize::from(!missing.get() && e.beyond_lonlat());
+                    Some(kept)
+                }
+                (_, g) => {
+                    if let Some(g) = &g {
+                        e = g.extent();
+                    }
+                    g
+                }
+            };
+            if !e.is_empty() {
                 outside |= e.min_x < -180.0 || e.max_x > 180.0 || e.min_y < -90.0 || e.max_y > 90.0;
             }
-            let row = ds.fields.iter().map(|f| attrs.get(&f.name).map(|v| Value::parse_source(v, f.ty)).unwrap_or_default()).collect();
+            let row = ds
+                .fields
+                .iter()
+                .enumerate()
+                .map(|(k, f)| match attrs.get(&f.name) {
+                    Some(v) if Value::is_null_marker(v) => {
+                        crate::source::null_text_at(&mut null_text, k);
+                        Value::Null
+                    }
+                    Some(v) => Value::parse_file(v, f.ty),
+                    None => Value::Null,
+                })
+                .collect();
             ds.push_next(g, row);
         }
         ds.geometry_type = crate::io::dominant_type(&ds);
@@ -654,70 +851,106 @@ pub fn read(file_name: &str, bytes: &[u8]) -> Result<Vec<(Dataset, ReadReport)>>
         rep.skipped = kind.skipped;
         if kind.skipped > 0 {
             let what = if kind.skipped == 1 { "feature" } else { "features" };
-            rep.messages.push(format!("{}: {} {what} had geometry that couldn't be read", ds.name, kind.skipped));
+            // Kept, without the geometry.
+            rep.messages.push(crate::loss::Note::loss(
+                crate::loss::LossCode::DroppedGeometry,
+                format!("{}: {} {what} had geometry that couldn't be read", ds.name, kind.skipped),
+            ));
+        }
+        if unplaced > 0 {
+            let what = if unplaced == 1 { "feature has" } else { "features have" };
+            let system = file_srs.map_or_else(String::new, |(c, _)| format!(" in {}", c.label()));
+            rep.messages.push(format!(
+                "{}: {unplaced} {what} places{system} that can't be given in longitude/latitude; they are kept as the file holds them, but don't draw",
+                ds.name
+            ));
+        }
+        if let Some((c, _)) = file_srs {
+            rep.messages.extend(crate::io::beyond_lonlat_note("features", beyond, c).map(|n| format!("{}: {n}", ds.name)));
         }
         if file_srs.is_none() && outside {
-            rep.messages.push("the GML doesn't say its coordinate system (srsName) and its coordinates aren't longitude/latitude".into());
+            rep.messages.push(crate::loss::Note::loss(
+                crate::loss::LossCode::AssumedCrs,
+                "the GML doesn't say its coordinate system (srsName) and its coordinates aren't longitude/latitude",
+            ));
         }
         // Said with the layer it happened in, which may be the only one added.
         if kind.lost > 0 {
             let what =
                 if kind.lost == 1 { "ring or surface patch of a geometry was" } else { "rings or surface patches of geometries were" };
-            rep.messages.push(format!(
+            rep.messages.push(crate::loss::Note::loss(crate::loss::LossCode::DroppedRing, format!(
                 "{}: {} {what} left out: too few points, unreadable coordinates, a patch with no exterior ring or of a kind not read, or an exterior ring past the first",
                 ds.name, kind.lost
-            ));
+            )));
         }
         if zm > 0 {
             ds.zm_dropped = true;
-            rep.messages.push(format!("{}: {}", ds.name, crate::zm_note(Some(zm as u64))));
+            rep.messages.push(crate::loss::Note::loss(
+                crate::loss::LossCode::DroppedZm,
+                format!("{}: {}", ds.name, crate::zm_note(Some(zm as u64))),
+            ));
+        }
+        if let Some(n) = crate::source::null_text_note(&ds.fields, &null_text) {
+            rep.messages.push(n.prefixed(&ds.name));
         }
         if parts > 0 {
             let what = if parts == 1 { "part" } else { "parts" };
-            rep.messages.push(format!(
-                "{}: {parts} {what} of multi-geometries not read (a reference, too short, invalid coordinates, or of a kind not read)",
-                ds.name
+            rep.messages.push(crate::loss::Note::loss(
+                crate::loss::LossCode::DroppedGeometry,
+                format!(
+                    "{}: {parts} {what} of multi-geometries not read (a reference, too short, invalid coordinates, or of a kind not read)",
+                    ds.name
+                ),
             ));
         }
         if kind.approximated > 0 {
             let what = if kind.approximated == 1 { "feature" } else { "features" };
-            rep.messages.push(format!(
-                "{}: {} {what} had curve segments approximated by their control points ({})",
-                ds.name,
-                kind.approximated,
-                kind.approximated_names.said()
+            rep.messages.push(crate::loss::Note::loss(
+                crate::loss::LossCode::ApproximatedCurve,
+                format!(
+                    "{}: {} {what} had curve segments approximated by their control points ({})",
+                    ds.name,
+                    kind.approximated,
+                    kind.approximated_names.said()
+                ),
             ));
         }
         if kind.centred > 0 {
             let what = if kind.centred == 1 { "feature" } else { "features" };
-            rep.messages.push(format!(
+            rep.messages.push(crate::loss::Note::loss(crate::loss::LossCode::ApproximatedCurve, format!(
                 "{}: {} {what} had curve segments given by a centre point (ArcByCenterPoint or CircleByCenterPoint): the centre was read as a vertex, so the line doesn't follow the curve there",
                 ds.name, kind.centred
-            ));
+            )));
         }
         if unread > 0 {
             let what = if unread == 1 { "property" } else { "properties" };
-            rep.messages.push(format!(
-                "{}: {unread} {what} not read: nested records, other GML values or further shapes ({unread_names})",
-                ds.name
+            rep.messages.push(crate::loss::Note::loss(
+                crate::loss::LossCode::DroppedValue,
+                format!("{}: {unread} {what} not read: nested records, other GML values or further shapes ({unread_names})", ds.name),
             ));
         }
         if kind.repeated > 0 {
             let what = if kind.repeated == 1 { "value" } else { "values" };
-            rep.messages.push(format!(
-                "{}: {} {what} of repeated properties not read, only the last is kept ({})",
-                ds.name,
-                kind.repeated,
-                kind.repeated_names.said()
+            rep.messages.push(crate::loss::Note::loss(
+                crate::loss::LossCode::DroppedValue,
+                format!(
+                    "{}: {} {what} of repeated properties not read, only the last is kept ({})",
+                    ds.name,
+                    kind.repeated,
+                    kind.repeated_names.said()
+                ),
             ));
         }
         if kind.capped > 0 {
             let what = if kind.capped == 1 { "value" } else { "values" };
-            rep.messages.push(format!(
-                "{}: {} {what} of properties past the first {MAX_COLUMNS} names not read ({})",
-                ds.name,
-                kind.capped,
-                kind.capped_names.said()
+            rep.messages.push(crate::loss::Note::loss(
+                crate::loss::LossCode::DroppedOverLimit,
+                format!(
+                    "{}: {} {what} of properties past the first {MAX_COLUMNS} names not read ({})",
+                    ds.name,
+                    kind.capped,
+                    kind.capped_names.said()
+                ),
             ));
         }
         out.push((ds, rep));
@@ -757,6 +990,169 @@ mod tests {
   <gml:interior><gml:LinearRing><gml:posList>48.2 10.4 48.3 10.5 48.4 10.4 48.2 10.4</gml:posList></gml:LinearRing></gml:interior></gml:Polygon></app:geom></app:parks></wfs:member>
 </wfs:FeatureCollection>"#;
 
+    // As in BRK, the application member wraps the parcel, whose boundary precedes its label
+    // point and whose history is a nested record. All coordinates and values are synthetic.
+    const PARCELS: &str = r#"<app:DKK xmlns:app="urn:example:cadastre" xmlns:gml="http://www.opengis.net/gml/3.2">
+<app:perceelMember><app:Perceel gml:id="parcel-1">
+  <app:identificatie>101</app:identificatie>
+  <app:historie><app:status><app:code>A</app:code></app:status></app:historie>
+  <app:begrenzingPerceel><gml:Polygon><gml:exterior><gml:LinearRing>
+    <gml:posList>1 1 3 1 3 3 1 3 1 1</gml:posList>
+  </gml:LinearRing></gml:exterior></gml:Polygon></app:begrenzingPerceel>
+  <app:plaatscoordinaten><gml:Point><gml:pos>2 2</gml:pos></gml:Point></app:plaatscoordinaten>
+</app:Perceel></app:perceelMember>
+</app:DKK>"#;
+
+    #[test]
+    fn application_members_keep_the_parcel_boundary() {
+        let layers = read("parcels.gml", PARCELS.as_bytes()).unwrap();
+        assert_eq!(layers.len(), 1);
+        let (parcels, report) = &layers[0];
+        assert_eq!(parcels.name, "parcels");
+        assert_eq!(parcels.features.len(), 1);
+        assert_eq!(parcels.features[0].attrs, [Value::Text("parcel-1".into()), Value::Int(101)]);
+        assert!(matches!(&parcels.features[0].geometry, Some(Geometry::Polygon(_))));
+        assert_eq!(report.messages.len(), 1);
+        let note = &report.messages[0];
+        assert_eq!(note.loss, Some(crate::loss::LossCode::DroppedValue));
+        assert!(note.contains("2 properties not read") && note.contains("(historie, plaatscoordinaten)"));
+    }
+
+    #[test]
+    fn standard_members_take_precedence_over_application_members() {
+        let mixed =
+            PARCELS.replace("</app:DKK>", "<gml:featureMember><app:Other><app:name>A</app:name></app:Other></gml:featureMember></app:DKK>");
+        let layers = read("mixed.gml", mixed.as_bytes()).unwrap();
+        assert_eq!(layers.len(), 1);
+        assert_eq!(layers[0].0.features.len(), 1);
+        assert_eq!(layers[0].0.fields[0].name, "name");
+        let notes = &layers[0].1.messages;
+        assert_eq!(notes.len(), 1);
+        assert_eq!(notes[0].loss, Some(crate::loss::LossCode::DroppedValue));
+        assert_eq!(notes[0].as_str(), "mixed.gml: 1 feature in application members not read beside standard members");
+
+        let around = |root: &str, shape: &str| {
+            let inner = "<gml:featureMember><a:F><a:n>1</a:n></a:F></gml:featureMember>";
+            let other = "<a:T><a:s><gml:Point/></a:s></a:T>";
+            let set = format!("<a:setMember><a:Set>{shape}{inner}</a:Set>{other}</a:setMember>");
+            format!(r#"<a:{root} xmlns:a="urn:a" xmlns:gml="http://www.opengis.net/gml/3.2">{set}</a:{root}>"#)
+        };
+        let shape = "<a:s><gml:Point/></a:s>";
+        for (xml, count) in [
+            (mixed.replace("app:perceelMember", "app:featureMember"), 0),
+            (around("members", shape), 0),
+            (around("Set", ""), 1),
+            (around("Set", shape), 2),
+        ] {
+            let layers = read("read.gml", xml.as_bytes()).unwrap();
+            let said: Vec<_> = layers.iter().flat_map(|(_, r)| &r.messages).filter(|m| m.contains("beside")).collect();
+            assert_eq!(said.len(), usize::from(count > 0), "{xml}");
+            assert!(said.iter().all(|m| m.contains(&format!(": {count} feature"))), "{said:?}");
+        }
+    }
+
+    #[test]
+    fn application_members_do_not_turn_a_feature_with_a_shape_into_a_collection() {
+        let feature = PARCELS.replace("</app:DKK>", "<app:shape><gml:Point><gml:pos>2 2</gml:pos></gml:Point></app:shape></app:DKK>");
+        assert!(read("feature.gml", feature.as_bytes()).is_err());
+    }
+
+    #[test]
+    fn application_members_report_omitted_root_children_once() {
+        let clean = r#"<app:Set xmlns:app="urn:example:cadastre" xmlns:gml="http://www.opengis.net/gml/3.2">
+<gml:boundedBy><gml:Envelope/></gml:boundedBy>
+<app:parcelMembers><app:Parcel><app:name>A</app:name><app:shape><gml:Point><gml:pos>1 2</gml:pos></gml:Point></app:shape></app:Parcel></app:parcelMembers>
+</app:Set>"#;
+        let layers = read("clean.gml", clean.as_bytes()).unwrap();
+        assert_eq!(layers[0].0.features.len(), 1);
+        assert!(layers[0].1.messages.is_empty());
+
+        let mixed = clean.replace(
+            "</app:Set>",
+            "<app:metadata/><app:metadata/><gml:definitionMember><gml:Definition/></gml:definitionMember></app:Set>",
+        );
+        let layers = read("mixed.gml", mixed.as_bytes()).unwrap();
+        assert_eq!(layers.len(), 1);
+        assert_eq!(layers[0].0.features.len(), 1);
+        let notes = &layers[0].1.messages;
+        assert_eq!(notes.len(), 1);
+        assert_eq!(notes[0].loss, Some(crate::loss::LossCode::DroppedValue));
+        assert!(notes[0].contains("3 items not read") && notes[0].contains("(metadata, definitionMember)"));
+    }
+
+    #[test]
+    fn application_members_require_a_feature_with_a_gml_shape() {
+        let cases = [
+            (
+                "definition",
+                "<a:definitionMember><gml:Definition><gml:name>D</gml:name></gml:Definition></a:definitionMember>",
+                "Definition",
+            ),
+            ("crs", "<a:crsMember><gml:ProjectedCRS><gml:name>C</gml:name></gml:ProjectedCRS></a:crsMember>", "ProjectedCRS"),
+            (
+                "coverage",
+                "<a:coverageMember><gml:RectifiedGridCoverage><gml:rangeSet/></gml:RectifiedGridCoverage></a:coverageMember>",
+                "RectifiedGridCoverage",
+            ),
+            (
+                "time",
+                "<a:timeMember><gml:TimeInstant><gml:timePosition>2020</gml:timePosition></gml:TimeInstant></a:timeMember>",
+                "TimeInstant",
+            ),
+            ("topology", "<a:topologyMember><gml:Node/></a:topologyMember>", "Node"),
+            ("empty WFS", "<a:responseMember><wfs:FeatureCollection numberReturned=\"0\"/></a:responseMember>", "FeatureCollection"),
+            ("linked member", "<a:linkMember xlink:href=\"#ref\"/>", "linkMember"),
+            ("text feature", "<a:teamMembers><a:Player>Ann</a:Player></a:teamMembers>", "Player"),
+            (
+                "nested collection",
+                "<a:layerMembers><a:segMember><a:Seg><a:geom><gml:Point/></a:geom></a:Seg></a:segMember></a:layerMembers>",
+                "segMember",
+            ),
+            (
+                "CityGML lookalike",
+                "<a:cityObjectMember><a:Building><a:name>B</a:name></a:Building></a:cityObjectMember>",
+                "cityObjectMember",
+            ),
+            ("bounding box only", "<a:siteMember><a:Site><gml:boundedBy><gml:Envelope/></gml:boundedBy></a:Site></a:siteMember>", ""),
+            ("unqualified shape", "<a:pointsMember><Point><pos>1 1</pos></Point></a:pointsMember>", ""),
+        ];
+        let point = "<a:siteMember><a:Site><a:shape><gml:Point><gml:pos>1 2</gml:pos></gml:Point></a:shape></a:Site></a:siteMember>";
+        let wrap = |content: &str| {
+            format!(
+                r#"<a:Set xmlns:a="urn:test" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:wfs="http://www.opengis.net/wfs/2.0"
+                       xmlns:xlink="http://www.w3.org/1999/xlink">{content}</a:Set>"#
+            )
+        };
+        for (case, xml, omitted) in cases {
+            assert!(read("case.gml", wrap(xml).as_bytes()).is_err(), "{case}");
+            if !omitted.is_empty() {
+                let layers = read("case.gml", wrap(&format!("{xml}{point}")).as_bytes()).unwrap();
+                assert_eq!(layers.len(), 1, "{case}");
+                let note = &layers[0].1.messages[0];
+                assert_eq!(note.loss, Some(crate::loss::LossCode::DroppedValue), "{case}");
+                assert!(note.contains(&format!("({omitted})")), "{case}: {note:?}");
+            }
+        }
+
+        let mixed = wrap(&format!("loose root text{point}<a:teamMembers>loose member text<a:Player>Ann</a:Player></a:teamMembers>"));
+        let layers = read("case.gml", mixed.as_bytes()).unwrap();
+        assert_eq!(layers.len(), 1);
+        let notes = &layers[0].1.messages;
+        assert_eq!(notes.len(), 1);
+        assert_eq!(notes[0].loss, Some(crate::loss::LossCode::DroppedValue));
+        assert!(notes[0].contains("3 items") && notes[0].contains("(root text, teamMembers text, Player)"));
+
+        let named = r#"<a:siteMembers><a:siteMember><a:name>A</a:name></a:siteMember>
+            <a:siteMember><a:shape><gml:Point><gml:pos>1 2</gml:pos></gml:Point></a:shape></a:siteMember></a:siteMembers>"#;
+        let layers = read("case.gml", wrap(named).as_bytes()).unwrap();
+        assert_eq!(layers[0].0.features.len(), 2, "a feature type named like a member, with and without a shape");
+        assert!(layers[0].1.messages.is_empty(), "{:?}", layers[0].1.messages);
+
+        let stray = wrap(&point.replace("</a:Site>", "stray</a:Site>"));
+        let layers = read("case.gml", stray.as_bytes()).unwrap();
+        assert_eq!(layers[0].1.messages[0].as_str(), "case.gml: 1 item not read when reading application members (Site text)");
+    }
+
     #[test]
     fn reads_wfs_gml3() {
         let layers = read("w.gml", WFS.as_bytes()).unwrap();
@@ -778,6 +1174,71 @@ mod tests {
         assert!(layers.iter().all(|(_, r)| !r.messages.iter().any(|m| m.contains("nested"))), "{layers:?}");
     }
 
+    /// Property text read as the file has it (#2059): spaces kept, `<Null>` null and counted.
+    #[test]
+    fn property_text_keeps_its_spaces_and_counts_null_markers() {
+        let gml = r#"<ogr:FeatureCollection xmlns:ogr="http://ogr.maptools.org/" xmlns:gml="http://www.opengis.net/gml">
+<gml:featureMember><ogr:sites><ogr:code> R-1</ogr:code></ogr:sites></gml:featureMember>
+<gml:featureMember><ogr:sites><ogr:code>&lt;Null&gt;</ogr:code></ogr:sites></gml:featureMember>
+<gml:featureMember><ogr:sites><ogr:code>
+      Laid out
+    </ogr:code></ogr:sites></gml:featureMember>
+</ogr:FeatureCollection>"#;
+        let layers = read("s.gml", gml.as_bytes()).unwrap();
+        let (ds, report) = &layers[0];
+        let code = ds.field_index("code").unwrap();
+        assert_eq!(ds.value(0, code), &Value::Text(" R-1".into()));
+        assert_eq!(ds.value(1, code), &Value::Null);
+        assert_eq!(ds.value(2, code), &Value::Text("Laid out".into()), "an indented value loses its layout");
+        assert!(
+            report.messages.iter().any(|m| m.as_str() == "s: 1 value written as Null was read as empty, in 'code'"
+                && m.loss == Some(crate::loss::LossCode::AssumedNullMarker)),
+            "{:?}",
+            report.messages
+        );
+        let clean = gml.replace("&lt;Null&gt;", "B-2");
+        let layers = read("s.gml", clean.as_bytes()).unwrap();
+        assert!(layers[0].1.messages.iter().all(|m| !m.contains("written as Null")), "no marker, no notice: {:?}", layers[0].1.messages);
+    }
+
+    /// A place a file's system can't give in longitude/latitude is kept as the file holds it, and
+    /// said: its feature doesn't draw, and a step in longitude/latitude leaves it out (#2032
+    /// C2f-4b).
+    #[test]
+    fn a_place_with_no_longitude_latitude_is_kept_as_the_file_holds_it() {
+        let gml = r#"<ogr:FeatureCollection xmlns:ogr="http://ogr.maptools.org/" xmlns:gml="http://www.opengis.net/gml">
+<gml:featureMember><ogr:roads fid="roads.0"><ogr:geometryProperty><gml:LineString srsName="EPSG:32633"><gml:coordinates>500000,4649776 1e15,4649776</gml:coordinates></gml:LineString></ogr:geometryProperty></ogr:roads></gml:featureMember>
+</ogr:FeatureCollection>"#;
+        let layers = read("r.gml", gml.as_bytes()).unwrap();
+        let (ds, _) = &layers[0];
+        assert_eq!(ds.coord_crs(), Crs::Epsg(32633));
+        let Some(Geometry::Line(parts)) = &ds.features[0].geometry else { panic!("a line") };
+        assert_eq!(parts[0][0], Coord::new(500000.0, 4649776.0), "the file's numbers");
+        assert_eq!(parts[0][1], Coord::new(1e15, 4649776.0), "the file's numbers");
+        assert!(serde_json::to_string(ds).is_ok(), "saves");
+        let said = &layers[0].1.messages;
+        assert!(said.iter().any(|m| m.contains("1 feature has places") && m.contains("kept as the file holds them")), "{said:?}");
+        assert_eq!(ds.in_lonlat_leaving_out().unwrap().1, 1);
+    }
+
+    /// A place a file's system converts to beyond longitude/latitude (Web Mercator a billion
+    /// metres east) is kept and said with a count; one in its place says nothing (#2032 C2f-4b).
+    #[test]
+    fn a_place_beyond_longitude_latitude_is_said() {
+        let gml = |x: &str| {
+            format!(
+                r#"<ogr:FeatureCollection xmlns:ogr="http://ogr.maptools.org/" xmlns:gml="http://www.opengis.net/gml">
+<gml:featureMember><ogr:pts fid="pts.0"><ogr:geometryProperty><gml:Point srsName="EPSG:3857"><gml:coordinates>{x},6000000</gml:coordinates></gml:Point></ogr:geometryProperty></ogr:pts></gml:featureMember>
+</ogr:FeatureCollection>"#
+            )
+        };
+        let said = |x: &str| {
+            read("p.gml", gml(x).as_bytes()).unwrap()[0].1.messages.texts().any(|m| m.contains("come out beyond longitude/latitude"))
+        };
+        assert!(said("1e9"));
+        assert!(!said("1000000"));
+    }
+
     #[test]
     fn reads_gml2_and_projected() {
         // OGR-style GML 2: gml:coordinates, EPSG:32633 (easting/northing), a MultiPolygon.
@@ -790,9 +1251,12 @@ mod tests {
         assert_eq!(layers.len(), 1);
         let (ds, rep) = &layers[0];
         assert_eq!(ds.name, "s");
+        // Held in its own system; placed in longitude/latitude.
+        let ds = ds.in_lonlat().unwrap().into_owned();
         let Some(Geometry::Point(c)) = &ds.features[0].geometry else { panic!() };
         assert!((c.x - 15.0).abs() < 1e-6 && (c.y - 42.0).abs() < 0.01, "{c:?}");
         assert_eq!(rep.skipped, 1);
+        assert!(!rep.messages.iter().any(|m| m.contains("can't be given")), "every place converts: {:?}", rep.messages);
         assert_eq!(srs("EPSG:4326").map(|s| s.1), Some(false));
         assert_eq!(srs("http://www.opengis.net/def/crs/EPSG/0/4326").map(|s| s.1), Some(true));
         assert_eq!(srs("urn:ogc:def:crs:EPSG::32633").map(|s| s.1), Some(false), "projected: easting first");
@@ -814,7 +1278,10 @@ mod tests {
         // Its height is dropped, and said; so is the nested `member` property, not an attribute.
         assert!(ds.zm_dropped && rep.messages.iter().any(|m| m.contains("Z or M values")), "{:?}", rep.messages);
         assert!(
-            rep.messages.iter().any(|m| m == "n: 1 property not read: nested records, other GML values or further shapes (member)"),
+            rep.messages
+                .iter()
+                .any(|m| m.as_str() == "n: 1 property not read: nested records, other GML values or further shapes (member)"
+                    && m.loss == Some(crate::loss::LossCode::DroppedValue)),
             "{:?}",
             rep.messages
         );
@@ -829,11 +1296,8 @@ mod tests {
         assert!(!layers[0].0.zm_dropped, "{:?}", layers[0].1.messages);
         // The part left out is said.
         assert!(
-            layers[0]
-                .1
-                .messages
-                .iter()
-                .any(|m| m == "r: 1 part of multi-geometries not read (a reference, too short, invalid coordinates, or of a kind not read)"),
+            layers[0].1.messages.iter().any(|m| m.as_str()
+                == "r: 1 part of multi-geometries not read (a reference, too short, invalid coordinates, or of a kind not read)"),
             "{:?}",
             layers[0].1.messages
         );
@@ -878,7 +1342,7 @@ mod tests {
         let layers = read("p.gml", gml.as_bytes()).unwrap();
         let (ds, rep) = &layers[0];
         assert_eq!((ds.features.len(), rep.skipped), (2, 0));
-        let said: Vec<&String> = rep.messages.iter().filter(|m| m.contains("or surface patch")).collect();
+        let said: Vec<&crate::loss::Note> = rep.messages.iter().filter(|m| m.contains("or surface patch")).collect();
         assert_eq!(said.len(), 1, "{:?}", rep.messages);
         assert!(said[0].contains(": 1 ring or surface patch of a geometry was left out"), "{said:?}");
         assert!(rep.messages.iter().any(|m| m.contains(": 1 part of multi-geometries")), "{:?}", rep.messages);
@@ -925,8 +1389,11 @@ mod tests {
         let (ds, rep) = &layers[0];
         assert_eq!((ds.features.len(), rep.skipped), (2, 0));
         assert!(matches!(&ds.features[1].geometry, Some(Geometry::Line(l)) if l.len() == 2));
-        let said: Vec<&String> = rep.messages.iter().filter(|m| m.contains("multi-geometries")).collect();
-        assert_eq!(said, ["m: 1 part of multi-geometries not read (a reference, too short, invalid coordinates, or of a kind not read)"]);
+        let said: Vec<&crate::loss::Note> = rep.messages.iter().filter(|m| m.contains("multi-geometries")).collect();
+        assert_eq!(
+            said.iter().map(|n| n.as_str()).collect::<Vec<_>>(),
+            ["m: 1 part of multi-geometries not read (a reference, too short, invalid coordinates, or of a kind not read)"]
+        );
     }
 
     /// Properties that aren't attributes (a nested record, a time, a second shape) are said on
@@ -947,9 +1414,8 @@ mod tests {
         // The first shape is the one kept; the second is said as not read.
         assert_eq!(ds.features[0].geometry, Some(Geometry::Point(Coord::new(10.0, 48.0))));
         assert!(
-            rep.messages
-                .iter()
-                .any(|m| m == "t parks: 3 properties not read: nested records, other GML values or further shapes (owner, built, entrance)"),
+            rep.messages.iter().any(|m| m.as_str()
+                == "t parks: 3 properties not read: nested records, other GML values or further shapes (owner, built, entrance)"),
             "{:?}",
             rep.messages
         );
@@ -964,7 +1430,9 @@ mod tests {
         let (ds, rep) = &layers[0];
         assert_eq!((ds.features.len(), rep.skipped), (1, 0), "{:?}", rep.messages);
         assert!(
-            rep.messages.iter().any(|m| m == "d: 4 properties not read: nested records, other GML values or further shapes (a, b, c, …)"),
+            rep.messages
+                .iter()
+                .any(|m| m.as_str() == "d: 4 properties not read: nested records, other GML values or further shapes (a, b, c, …)"),
             "{:?}",
             rep.messages
         );
@@ -1248,6 +1716,31 @@ mod tests {
         assert!(!said(&lossy[0], "couldn't be read") && said(&lossy[1], "t parks: 1 feature had geometry that couldn't be read"));
         let clean = read("t.gml", two("<gml:Point><gml:pos>10 49</gml:pos></gml:Point>").as_bytes()).unwrap();
         assert!(clean.iter().all(|l| l.1.skipped == 0 && !said(l, "couldn't be read")));
+        // The feature is kept, without its geometry.
+        assert_eq!(lossy[1].0.features.len(), 1);
+        let note = lossy[1].1.messages.iter().find(|m| m.contains("couldn't be read")).unwrap();
+        assert_eq!(note.loss, Some(crate::loss::LossCode::DroppedGeometry));
+    }
+
+    /// A system RustGIS doesn't know is said, as assumed, only for a geometry read in it: one that
+    /// names it and can't be read places nothing there.
+    #[test]
+    fn an_unknown_system_is_said_only_for_a_geometry_read_in_it() {
+        let member = |g: &str| doc(&format!("<wfs:member><app:roads><app:g>{g}</app:g></app:roads></wfs:member>"));
+        let unknown = |layers: &[(Dataset, ReadReport)]| {
+            layers
+                .iter()
+                .flat_map(|l| l.1.messages.iter())
+                .filter(|m| m.contains("unknown coordinate system"))
+                .map(|m| m.loss)
+                .collect::<Vec<_>>()
+        };
+        let read_in_it =
+            read("t.gml", member(r#"<gml:Point srsName="urn:x-unknown:99"><gml:pos>10 48</gml:pos></gml:Point>"#).as_bytes()).unwrap();
+        assert_eq!(unknown(&read_in_it), [Some(crate::loss::LossCode::AssumedCrs)]);
+        let failed =
+            read("t.gml", member(r#"<gml:Point srsName="urn:x-unknown:99"><gml:pos>bad</gml:pos></gml:Point>"#).as_bytes()).unwrap();
+        assert!(unknown(&failed).is_empty(), "{:?}", failed[0].1.messages);
     }
 
     /// #1620: unread property names come in document order, and a `gml:description` value is no shape.
@@ -1297,5 +1790,14 @@ mod tests {
         for cut in (0..WFS.len()).step_by(53) {
             let _ = read("x.gml", WFS.as_bytes().get(..cut).unwrap_or_default());
         }
+    }
+
+    /// Read ahead, off the UI thread, the read stops when it is cancelled.
+    #[test]
+    fn a_cancelled_read_stops() {
+        let probe = std::sync::Arc::new(crate::progress::tests::Counted::default());
+        probe.cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+        let _g = crate::progress::install(Some(probe));
+        assert!(matches!(read("a.gml", WFS.as_bytes()), Err(DataError::Cancelled)));
     }
 }

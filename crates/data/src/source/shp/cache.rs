@@ -229,19 +229,16 @@ fn unique() -> String {
     )
 }
 fn regular(path: &Path) -> bool {
-    std::fs::symlink_metadata(path).is_ok_and(|m| {
-        if !m.file_type().is_file() {
-            return false;
-        }
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::MetadataExt;
-            if m.uid() != rustix::process::geteuid().as_raw() || m.mode() & 0o022 != 0 {
-                return false;
-            }
-        }
-        true
-    })
+    let Ok(m) = std::fs::symlink_metadata(path) else { return false };
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        m.file_type().is_file() && m.uid() == rustix::process::geteuid().as_raw() && m.mode() & 0o022 == 0
+    }
+    #[cfg(not(unix))]
+    {
+        m.file_type().is_file()
+    }
 }
 fn owned(name: &str) -> bool {
     if let Some(key) = name.strip_prefix("rg-index-v1-").and_then(|s| s.strip_suffix(".sqlite")) {

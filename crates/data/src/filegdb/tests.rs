@@ -37,7 +37,14 @@ enum F {
     Text(&'static str),
     Int(&'static str),
     Date(&'static str, u8),
-    Shape { z: bool, wkt: &'static str },
+    Shape {
+        z: bool,
+        wkt: &'static str,
+    },
+    /// A binary field.
+    Blob(&'static str),
+    /// A second geometry field, under its own name.
+    Shape2(&'static str),
 }
 
 /// One row's stored values (the object ID stores nothing): `None` is null.
@@ -59,6 +66,34 @@ fn table(layer_flags: u32, fields: &[F], rows: &[Vec<V>]) -> (Vec<u8>, Vec<u8>) 
         f.extend(utf16_bytes(n));
         f.push(0);
     };
+    let shape = |f: &mut Vec<u8>, field_name: &str, z: bool, wkt: &str| {
+        name(f, field_name);
+        f.extend([7, 0, 7]);
+        let w = utf16_bytes(wkt);
+        f.extend((w.len() as i16).to_le_bytes());
+        f.extend(w);
+        f.push(if z { 3 } else { 1 });
+        for v in [0.0f64, 0.0, 1000.0] {
+            f.extend(v.to_le_bytes());
+        }
+        if z {
+            f.extend(0.0f64.to_le_bytes());
+            f.extend(1000.0f64.to_le_bytes());
+        }
+        f.extend(0.001f64.to_le_bytes());
+        if z {
+            f.extend(0.001f64.to_le_bytes());
+        }
+        for v in [0.0f64, 0.0, 100.0, 100.0] {
+            f.extend(v.to_le_bytes());
+        }
+        if layer_flags & 0x8000_0000 != 0 {
+            f.extend([0.0f64, 100.0].iter().flat_map(|v| v.to_le_bytes()));
+        }
+        f.push(0);
+        f.extend(1u32.to_le_bytes());
+        f.extend(10.0f64.to_le_bytes());
+    };
     for field in fields {
         match field {
             F::Oid => {
@@ -79,33 +114,11 @@ fn table(layer_flags: u32, fields: &[F], rows: &[Vec<V>]) -> (Vec<u8>, Vec<u8>) 
                 name(&mut f, n);
                 f.extend([*kind, 8, 5, 0]);
             }
-            F::Shape { z, wkt } => {
-                name(&mut f, "SHAPE");
-                f.extend([7, 0, 7]);
-                let w = utf16_bytes(wkt);
-                f.extend((w.len() as i16).to_le_bytes());
-                f.extend(w);
-                f.push(if *z { 3 } else { 1 });
-                for v in [0.0f64, 0.0, 1000.0] {
-                    f.extend(v.to_le_bytes());
-                }
-                if *z {
-                    f.extend(0.0f64.to_le_bytes());
-                    f.extend(1000.0f64.to_le_bytes());
-                }
-                f.extend(0.001f64.to_le_bytes());
-                if *z {
-                    f.extend(0.001f64.to_le_bytes());
-                }
-                for v in [0.0f64, 0.0, 100.0, 100.0] {
-                    f.extend(v.to_le_bytes());
-                }
-                if layer_flags & 0x8000_0000 != 0 {
-                    f.extend([0.0f64, 100.0].iter().flat_map(|v| v.to_le_bytes()));
-                }
-                f.push(0);
-                f.extend(1u32.to_le_bytes());
-                f.extend(10.0f64.to_le_bytes());
+            F::Shape { z, wkt } => shape(&mut f, "SHAPE", *z, wkt),
+            F::Shape2(n) => shape(&mut f, n, false, ""),
+            F::Blob(n) => {
+                name(&mut f, n);
+                f.extend([8, 0, 5]);
             }
         }
     }
@@ -539,7 +552,8 @@ fn a_table_with_missing_files_is_said() {
     assert_eq!(read.unread[0].1, "its file a00000003.gdbtablx is missing");
 }
 
-/// A feature whose coordinates its coordinate system can't place keeps its row, and is said.
+/// A feature whose coordinates its coordinate system can't place is kept as the file holds it, and
+/// said (#2032 C2f-4b).
 #[test]
 fn coordinates_that_cant_be_converted_are_said() {
     const LAEA: &str = r#"PROJCS["ETRS89 / LAEA Europe",GEOGCS["ETRS89",DATUM["European_Terrestrial_Reference_System_1989",SPHEROID["GRS 1980",6378137,298.257222101]],PRIMEM["Greenwich",0],UNIT["degree",0.0174532925199433]],PROJECTION["Lambert_Azimuthal_Equal_Area"],PARAMETER["latitude_of_center",52],PARAMETER["longitude_of_center",10],PARAMETER["false_easting",4321000],PARAMETER["false_northing",3210000],UNIT["metre",1],AUTHORITY["EPSG","3035"]]"#;
@@ -554,8 +568,12 @@ fn coordinates_that_cant_be_converted_are_said() {
     let (ds, report) = &layers[0];
     let rows: Vec<&crate::Feature> = ds.features.iter().collect();
     assert_eq!(rows.len(), 2);
-    assert!(rows[0].geometry.is_some() && rows[1].geometry.is_none(), "{:?}", rows[1].geometry);
-    assert!(report.messages.iter().any(|m| m.starts_with("1 features have coordinates outside")), "{report:?}");
+    assert!(rows[0].geometry.is_some() && rows[1].geometry.is_some(), "{:?}", rows[1].geometry);
+    assert!(!ds.crs_incomplete);
+    assert!(
+        report.messages.iter().any(|m| m.starts_with("one feature has a place that can't be given in longitude/latitude")),
+        "{report:?}"
+    );
 }
 
 #[test]
@@ -621,7 +639,7 @@ fn hostile_bytes_never_panic() {
 /// fields, and a TIN, which GDAL stores as a multipatch (a triangle fan).
 #[test]
 fn reads_what_gdal_writes_when_gdal_is_installed() {
-    if !crate::source::gdal::available() {
+    if !crate::source::gdal::test_runs().unwrap() {
         return;
     }
     let dir = std::env::temp_dir().join(format!("rustgis-filegdb-{}", std::process::id()));
@@ -642,7 +660,7 @@ fn reads_what_gdal_writes_when_gdal_is_installed() {
     .unwrap();
     let (gdb_s, points_s, tins_s) = (gdb.display().to_string(), points.display().to_string(), tins.display().to_string());
     run(&["-f", "OpenFileGDB", "-a_srs", "EPSG:4326", "-nlt", "POINT", "-nln", "places", "-oo", "AUTODETECT_TYPE=YES", &gdb_s, &points_s]);
-    run(&["-f", "OpenFileGDB", "-update", "-a_srs", "EPSG:2056", "-nlt", "TINZ", "-nln", "blocks", &gdb_s, &tins_s]);
+    run(&["-f", "OpenFileGDB", "-update", "-a_srs", "EPSG:2056", "-nlt", "GEOMETRYCOLLECTIONZ", "-nln", "blocks", &gdb_s, &tins_s]);
     assert!(is_geodatabase(&gdb));
     assert_eq!(layers(&gdb).unwrap(), ["places", "blocks"]);
     let read = read_dir(&gdb, None).unwrap().layers;
@@ -680,23 +698,28 @@ fn reads_what_gdal_writes_when_gdal_is_installed() {
 #[test]
 fn planetary_systems_are_said_or_refused() {
     let gcs = r#"GEOGCS["GCS_Mars_2015_-_Sphere_Ocentric",DATUM["D_Mars_2015_-_Sphere",SPHEROID["Mars_2015_-_Sphere",3396190.0,0.0]],PRIMEM["Reference_Meridian",0.0],UNIT["Degree",0.0174532925199433]]"#;
-    let bonne = |gcs: &str| {
+    // A method no one knows (Bonne is read, as PROJ 9.8.1 reads it, on any body).
+    let unread = |gcs: &str| {
         format!(
-            r#"PROJCS["Bonne",{gcs},PROJECTION["Bonne"],PARAMETER["Central_Meridian",0.0],PARAMETER["Standard_Parallel_1",30.0],UNIT["Meter",1.0]]"#
+            r#"PROJCS["Unheard_Of",{gcs},PROJECTION["Unheard_Of"],PARAMETER["Central_Meridian",0.0],PARAMETER["Standard_Parallel_1",30.0],UNIT["Meter",1.0]]"#
         )
     };
     let body = |m: &String| m.contains("belongs to another body than the Earth");
     let mut report = ReadReport::default();
     let (crs, t) = esri_crs(None, Some(gcs), &mut report).unwrap();
     assert!(crs.is_some_and(Crs::is_planetary) && t.is_some());
-    assert_eq!(report.messages.iter().filter(|m| body(m)).count(), 1, "{:?}", report.messages);
-    let e = esri_crs(None, Some(&bonne(gcs)), &mut ReadReport::default()).err().unwrap().to_string();
-    assert!(e.contains("belongs to another body than the Earth") && e.contains("Bonne"), "{e}");
+    assert_eq!(report.messages.iter().filter(|m| body(&m.text)).count(), 1, "{:?}", report.messages);
+    let e = esri_crs(None, Some(&unread(gcs)), &mut ReadReport::default()).err().unwrap().to_string();
+    assert!(e.contains("belongs to another body than the Earth") && e.contains("Unheard_Of"), "{e}");
     let earth = r#"GEOGCS["GCS_WGS_1984",DATUM["D_WGS_1984",SPHEROID["WGS_1984",6378137.0,298.257223563]],PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]]"#;
     let mut report = ReadReport::default();
-    let (crs, t) = esri_crs(None, Some(&bonne(earth)), &mut report).unwrap();
+    let (crs, t) = esri_crs(None, Some(&unread(earth)), &mut report).unwrap();
     assert!(crs.is_none() && t.is_none());
-    assert!(report.messages.iter().any(|m| m.contains("Bonne")) && !report.messages.iter().any(body), "{:?}", report.messages);
+    assert!(
+        report.messages.iter().any(|m| m.contains("Unheard_Of")) && !report.messages.iter().any(|m| body(&m.text)),
+        "{:?}",
+        report.messages
+    );
 }
 
 /// #1677: an EPSG code is used as a `.prj`'s own `AUTHORITY` is: when the WKT gives no shift to WGS
@@ -705,7 +728,7 @@ fn planetary_systems_are_said_or_refused() {
 /// body's WKT.
 #[test]
 fn a_code_gives_way_to_its_wkts_shift_or_body() {
-    let bng = crate::raster::wkt::to_wkt(Crs::Epsg(27700)).unwrap();
+    let bng = crate::raster::wkt::tests::bng_wkt1();
     let own = "TOWGS84[446.448,-125.157,542.06,0.15,0.247,0.842,-20.489]";
     let other = bng.replace(own, "TOWGS84[375,-111,431,0,0,0,0]");
     assert_ne!(other, bng);
@@ -819,12 +842,13 @@ fn a_code_gives_way_to_its_wkts_shift_or_body() {
         let mut report = ReadReport::default();
         let (crs, _) = esri_crs(Some(code), Some(mars), &mut report).unwrap();
         assert!(crs.is_some_and(Crs::is_planetary), "{code}: {crs:?}");
-        assert_eq!(report.messages.iter().filter(|m| body(m)).count(), 1, "{code}: {:?}", report.messages);
-        let bonne = format!(
-            r#"PROJCS["Bonne",{mars},PROJECTION["Bonne"],PARAMETER["Central_Meridian",0.0],PARAMETER["Standard_Parallel_1",30.0],UNIT["Meter",1.0]]"#
+        assert_eq!(report.messages.iter().filter(|m| body(&m.text)).count(), 1, "{code}: {:?}", report.messages);
+        // A method no one knows (Bonne is read, as PROJ 9.8.1 reads it).
+        let unread = format!(
+            r#"PROJCS["Unheard_Of",{mars},PROJECTION["Unheard_Of"],PARAMETER["Central_Meridian",0.0],PARAMETER["Standard_Parallel_1",30.0],UNIT["Meter",1.0]]"#
         );
-        let e = esri_crs(Some(code), Some(&bonne), &mut ReadReport::default()).err().unwrap().to_string();
-        assert!(e.contains("belongs to another body than the Earth") && e.contains("Bonne"), "{code}: {e}");
+        let e = esri_crs(Some(code), Some(&unread), &mut ReadReport::default()).err().unwrap().to_string();
+        assert!(e.contains("belongs to another body than the Earth") && e.contains("Unheard_Of"), "{code}: {e}");
     }
 }
 
@@ -893,6 +917,7 @@ fn placement_cases_are_placed() {
         let layers = read_files(&files).unwrap();
         let (ds, report) = &layers[0];
         assert!(report.messages.is_empty(), "{what}: {:?}", report.messages);
+        let ds = ds.in_lonlat().unwrap().into_owned();
         let Some(Geometry::Polygon(p)) = &ds.features[0].geometry else { panic!("{what}: {:?}", ds.features[0].geometry) };
         // The corner at the point (stored to the millimetre) is within a centimetre of it.
         let off = p[0][0].iter().map(|c| metres_apart(*c, lonlat)).fold(f64::INFINITY, f64::min);
@@ -940,6 +965,132 @@ fn filegdb_temporal_fields_keep_days_offsets_and_null_notices() {
         assert_eq!(notices.len(), usize::from(rounded), "{serial}: {report:?}");
         if rounded {
             assert!(notices[0].contains("1 serial date") && notices[0].contains("moment"));
+            assert_eq!(notices[0].loss, Some(crate::loss::LossCode::ChangedRounded));
         }
     }
+}
+
+#[test]
+fn duplicate_row_offsets_are_refused() {
+    let (t, mut x) = table(0, &[F::Oid, F::Text("name")], &[vec![V::Text(Some("a"))], vec![V::Text(Some("b"))]]);
+    // Row index entries start at byte 16 with width 4; copy row 0's offset into row 1's slot.
+    let first_offset: [u8; 4] = x[16..20].try_into().unwrap();
+    x[20..24].copy_from_slice(&first_offset);
+    let err = row_offsets(&x).unwrap_err().to_string();
+    assert!(err.contains("duplicate row offset"), "{err}");
+    assert!(read_table("dup", &t, &x, None).is_err());
+}
+
+#[test]
+fn non_finite_coordinates_are_rejected() {
+    let tiny_scale = GeomDef { wkt: String::new(), x0: 0.0, y0: 0.0, xy_scale: 1e-308, z0: 0.0, z_scale: 1.0 };
+    // Point (code 1): vx = 2, vy = 2 -> (1.0 / 1e-308) is finite; vx = 1000 -> 999 / 1e-308 = inf.
+    let mut pt = varuint(1);
+    pt.extend(varuint(1000));
+    pt.extend(varuint(2));
+    assert!(decode_geometry(&pt, &tiny_scale, &mut 100).is_err());
+
+    // Polyline (code 3): 2 points, 1 part, bbox(4 varuints), delta (1000, 0) overflows to inf.
+    let mut line = varuint(3);
+    line.extend(varuint(2));
+    line.extend(varuint(1));
+    for _ in 0..4 {
+        line.extend(varuint(0));
+    }
+    line.extend(varint(1000));
+    line.extend(varint(0));
+    line.extend(varint(0));
+    line.extend(varint(0));
+    assert!(decode_geometry(&line, &tiny_scale, &mut 100).is_err());
+
+    // End-to-end through `read_table`: lossy input emits a DroppedGeometry notice; clean input emits none.
+    let (mut t, x) = table(1, &[F::Oid, F::Shape { z: false, wkt: "" }], &[vec![V::Blob(pt.clone())]]);
+    let scale_bytes = 1000.0f64.to_le_bytes();
+    let pos = t.windows(8).position(|w| w == scale_bytes).expect("xy_scale in shape field header");
+    t[pos..pos + 8].copy_from_slice(&1e-308f64.to_le_bytes());
+    let (lossy_ds, lossy_report) = read_table("nonfinite", &t, &x, None).unwrap().unwrap();
+    assert_eq!(lossy_ds.features.len(), 1);
+    assert!(lossy_ds.features[0].geometry.is_none());
+    assert_eq!(lossy_report.skipped, 1);
+    assert!(
+        lossy_report.messages.iter().any(|m| {
+            m.loss == Some(crate::loss::LossCode::DroppedGeometry)
+                && m.as_str() == "1 feature had an unreadable or non-finite geometry and is kept without geometry"
+        }),
+        "{lossy_report:?}"
+    );
+
+    let (clean_t, clean_x) = table(1, &[F::Oid, F::Shape { z: false, wkt: "" }], &[vec![V::Blob(pt)]]);
+    let (clean_ds, clean_report) = read_table("clean", &clean_t, &clean_x, None).unwrap().unwrap();
+    assert_eq!(clean_ds.features.len(), 1);
+    assert!(clean_ds.features[0].geometry.is_some());
+    assert_eq!(clean_report.skipped, 0);
+    assert!(!clean_report.messages.iter().any(|m| m.loss == Some(crate::loss::LossCode::DroppedGeometry)), "{clean_report:?}");
+}
+
+#[test]
+fn multipatch_inner_rings_respect_ring_budget() {
+    let ring = vec![[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 0.0]];
+    let parts = vec![ring; 6];
+    // 1 outer ring (kind 2) followed by 5 inner rings (kind 3).
+    let kinds = [2, 3, 3, 3, 3, 3];
+    let (got, truncated) = faces_limited(&parts, &kinds, 3);
+    assert!(truncated, "inner rings past the ring budget must set truncated");
+    let total_rings: usize = got.iter().map(Vec::len).sum();
+    assert_eq!(total_rings, 3);
+}
+
+/// A binary field and a geometry field after the first are left out of the layer, and said, once
+/// for the table and by its name; a table without them says nothing (#2916).
+#[test]
+fn binary_and_extra_geometry_fields_are_said_and_left_out() {
+    let square = || V::Blob(polygon(&square(0.0, 0.0, 10.0)));
+    let shape = F::Shape { z: false, wkt: LONLAT };
+    let said = |fields: &[F], row: Vec<V>, name: &'static str| {
+        let files = geodatabase(vec![(name, table(4, fields, &[row]))]);
+        let layers = read_files(&files).unwrap();
+        let (ds, report) = layers.into_iter().next().unwrap();
+        let names: Vec<String> = ds.fields.iter().map(|f| f.name.clone()).collect();
+        assert!(matches!(&ds.features[0].geometry, Some(Geometry::Polygon(_))), "{:?}", ds.features[0].geometry);
+        assert_eq!(report.skipped, 0, "{report:?}");
+        (names, report.messages.texts().map(str::to_string).collect::<Vec<_>>())
+    };
+    // One binary field: the values after it keep their place.
+    let (names, messages) =
+        said(&[F::Oid, shape, F::Blob("scan"), F::Text("name")], vec![square(), V::Blob(vec![1, 2, 3]), V::Text(Some("a"))], "photos");
+    assert_eq!(names, ["OBJECTID", "name"]);
+    assert_eq!(messages, ["photos: 1 column of a type RustGIS has no field for was left out: scan (binary)"]);
+    // A binary field and a second geometry field, each named with its kind.
+    let (names, messages) = said(
+        &[F::Oid, F::Shape { z: false, wkt: LONLAT }, F::Text("name"), F::Blob("scan"), F::Shape2("Shape_2")],
+        vec![square(), V::Text(Some("a")), V::Blob(vec![9]), square()],
+        "photos",
+    );
+    assert_eq!(names, ["OBJECTID", "name"]);
+    assert_eq!(messages, ["photos: 2 columns of types RustGIS has no field for were left out: scan (binary), Shape_2 (geometry)"]);
+    // Thirteen are counted and the first twelve named.
+    let blobs: Vec<&'static str> = ["b01", "b02", "b03", "b04", "b05", "b06", "b07", "b08", "b09", "b10", "b11", "b12", "b13"].into();
+    let mut fields = vec![F::Oid, F::Shape { z: false, wkt: LONLAT }];
+    fields.extend(blobs.iter().map(|n| F::Blob(n)));
+    let mut row = vec![square()];
+    row.extend(blobs.iter().map(|_| V::Blob(Vec::new())));
+    let (_, messages) = said(&fields, row, "many");
+    let named: Vec<String> = blobs.iter().take(12).map(|n| format!("{n} (binary)")).collect();
+    assert_eq!(messages, [format!("many: 13 columns of types RustGIS has no field for were left out: {} and 1 more", named.join(", "))]);
+    // Nothing left out: nothing said.
+    let (names, messages) =
+        said(&[F::Oid, F::Shape { z: false, wkt: LONLAT }, F::Text("name")], vec![square(), V::Text(Some("a"))], "clean");
+    assert_eq!(names, ["OBJECTID", "name"]);
+    assert!(messages.is_empty(), "{messages:?}");
+    // Two tables with the same field each say it: the table's name tells them apart.
+    let one = |name| (name, table(4, &[F::Oid, F::Shape { z: false, wkt: LONLAT }, F::Blob("scan")], &[vec![square(), V::Blob(vec![1])]]));
+    let layers = read_files(&geodatabase(vec![one("north"), one("south")])).unwrap();
+    let all: Vec<String> = layers.iter().flat_map(|(_, r)| r.messages.texts().map(str::to_string)).collect();
+    assert_eq!(
+        all,
+        [
+            "north: 1 column of a type RustGIS has no field for was left out: scan (binary)",
+            "south: 1 column of a type RustGIS has no field for was left out: scan (binary)"
+        ]
+    );
 }

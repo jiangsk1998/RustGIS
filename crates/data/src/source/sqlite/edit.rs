@@ -326,7 +326,7 @@ impl SqliteEditTable {
                     .fields
                     .iter()
                     .zip(&attrs)
-                    .map(|(f, &i)| row.get_ref(i + 1).map(|v| value(v, f.ty, &mut Vec::new(), Some(&mut Vec::new()), 0)))
+                    .map(|(f, &i)| row.get_ref(i + 1).map(|v| value(v, f.ty, &mut Vec::new(), Some(&mut Vec::new()), &mut Vec::new(), 0)))
                     .collect::<rusqlite::Result<Vec<Value>>>()
                     .map_err(err)?;
                 out.versions.push((id, hash.cast_signed()));
@@ -469,7 +469,7 @@ impl SqliteEditTable {
                 }
                 let old = row.get(c + 1).ok_or_else(|| self.shape_error())?;
                 let attr = f.attrs.get(i).unwrap_or(&Value::Null);
-                if value(ValueRef::from(old), field.ty, &mut Vec::new(), Some(&mut Vec::new()), 0) != *attr {
+                if value(ValueRef::from(old), field.ty, &mut Vec::new(), Some(&mut Vec::new()), &mut Vec::new(), 0) != *attr {
                     sets.push(format!("{} = ?", quote(names.get(c).ok_or_else(|| self.shape_error())?)));
                     args.push(sql_value(attr, field.ty));
                 }
@@ -616,6 +616,7 @@ impl SqliteEditTable {
                     field.ty,
                     &mut Vec::new(),
                     Some(&mut Vec::new()),
+                    &mut Vec::new(),
                     0,
                 );
             }
@@ -664,7 +665,7 @@ impl SqliteEditTable {
             ValueRef::Blob(b) if sqlite_blob::is_empty(b) => Some(None),
             ValueRef::Blob(b) => {
                 let (_, _, body) = sqlite_blob::split_blob(b)?;
-                self.src.reproject.geometry(wkb::decode(body.as_ref())?).map(Some)
+                self.src.reproject.to_lonlat_geometry(wkb::decode(body.as_ref())?).map(Some)
             }
             _ => None,
         }

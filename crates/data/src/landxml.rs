@@ -20,7 +20,7 @@ use crate::{DataError, Dataset, Field, FieldType, Geometry, GeometryType, ReadRe
 /// LandXML file types (often plain `.xml`, read when its contents say so).
 pub const EXTENSIONS: &[&str] = &["landxml"];
 
-/// The most TIN faces read from one surface.
+/// The most TIN faces read from a LandXML file.
 const MAX_FACES: usize = 2_000_000;
 
 pub fn is_landxml_name(name: &str) -> bool {
@@ -41,6 +41,31 @@ fn elements<'a, 'i>(n: &Node<'a, 'i>, name: &'static str) -> impl Iterator<Item 
     n.descendants().filter(move |c| c.is_element() && local(c) == name)
 }
 
+/// Direct `<P>` and `<F>` descendants of `s`, stopping at any nested `<Surface>` so each surface
+/// keeps its own point-ID namespace and every node is visited once even under deep nesting.
+fn surface_nodes<'a, 'i>(s: &Node<'a, 'i>) -> Result<(Vec<Node<'a, 'i>>, Vec<Node<'a, 'i>>)> {
+    let (mut pts, mut fcs) = (Vec::new(), Vec::new());
+    let mut stack: Vec<Node<'a, 'i>> = s.children().rev().collect();
+    let mut visited = 0usize;
+    while let Some(node) = stack.pop() {
+        if visited.is_multiple_of(1024) {
+            crate::progress::check()?;
+        }
+        visited += 1;
+        if !node.is_element() {
+            continue;
+        }
+        match local(&node) {
+            "Surface" => continue,
+            "P" => pts.push(node),
+            "F" => fcs.push(node),
+            _ => {}
+        }
+        stack.extend(node.children().rev());
+    }
+    Ok((pts, fcs))
+}
+
 fn text_of(n: &Node) -> String {
     n.children().filter(|t| t.is_text()).filter_map(|t| t.text()).collect::<String>()
 }
@@ -58,6 +83,10 @@ fn nez(s: &str) -> Option<(Coord, Option<f64>)> {
 /// Reads a LandXML file into its layers (those with features). `crs` is the coordinate system of
 /// a file that doesn't say.
 pub fn read(file_name: &str, bytes: &[u8], crs: Option<Crs>) -> Result<Vec<(Dataset, ReadReport)>> {
+    read_with_max_faces(file_name, bytes, crs, MAX_FACES)
+}
+
+fn read_with_max_faces(file_name: &str, bytes: &[u8], crs: Option<Crs>, max_faces: usize) -> Result<Vec<(Dataset, ReadReport)>> {
     let name = std::path::Path::new(file_name).file_stem().and_then(|s| s.to_str()).unwrap_or("landxml").to_string();
     let text = std::str::from_utf8(bytes).map_err(|_| DataError::Format(format!("{file_name} is not UTF-8 text")))?;
     let opts = ParsingOptions { allow_dtd: false, nodes_limit: crate::io::XML_NODES, ..ParsingOptions::default() };
@@ -71,14 +100,19 @@ pub fn read(file_name: &str, bytes: &[u8], crs: Option<Crs>) -> Result<Vec<(Data
     let crs = crs.or_else(|| file_crs.and_then(Crs::from_epsg));
     match (crs, file_crs) {
         (Some(_), _) => {}
-        (None, Some(code)) => report.messages.push(format!(
-            "the file's coordinate system, EPSG:{code}, isn't one HuaGIS converts (give \"crs\" as a WKT or another code): coordinates are kept as they are"
-        )),
+        (None, Some(code)) => report.messages.push(crate::loss::Note::loss(crate::loss::LossCode::AssumedCrs, format!(
+            "the file's coordinate system, EPSG:{code}, isn't one RustGIS converts (give \"crs\" as a WKT or another code): coordinates are kept as they are"
+        ))),
         (None, None) => report
             .messages
-            .push("the file doesn't say its coordinate system (give \"crs\", such as EPSG:2263): coordinates are kept as they are".into()),
+            .push(crate::loss::Note::loss(crate::loss::LossCode::AssumedCrs, "the file doesn't say its coordinate system (give \"crs\", such as EPSG:2263): coordinates are kept as they are")),
     }
     let mut skipped = 0usize;
+    let mut missing_parcels = 0usize;
+    let mut missing_alignments = 0usize;
+    // Point references (a Start or End) left out of a shape that is kept, unreadable or naming a
+    // point that isn't there: geometry lost, not features, which `skipped` counts.
+    let mut vertices = 0usize;
 
     // Coordinate geometry points, by name too (parcels and alignments may refer to them).
     let mut points = Dataset::new(
@@ -112,7 +146,8 @@ pub fn read(file_name: &str, bytes: &[u8], crs: Option<Crs>) -> Result<Vec<(Data
         named.get(n.attribute("pntRef")?).copied()
     };
     // The points along a CoordGeom: each Line, Curve or Spiral's start (and end).
-    let path = |cg: &Node, skipped: &mut usize| -> Vec<Coord> {
+    // `unread` counts the point references (a Start or End) that can't be read.
+    let path = |cg: &Node, unread: &mut usize| -> Vec<Coord> {
         let mut pts: Vec<Coord> = Vec::new();
         for seg in cg.children().filter(|c| c.is_element() && matches!(local(c), "Line" | "Curve" | "Spiral" | "IrregularLine")) {
             // A curve's PI (where its tangents meet) is off the curve: its chord runs Start to End.
@@ -121,7 +156,7 @@ pub fn read(file_name: &str, bytes: &[u8], crs: Option<Crs>) -> Result<Vec<(Data
                     match pt(&n) {
                         Some(c) if pts.last() != Some(&c) => pts.push(c),
                         Some(_) => {}
-                        None => *skipped += 1,
+                        None => *unread += 1,
                     }
                 }
             }
@@ -135,8 +170,12 @@ pub fn read(file_name: &str, bytes: &[u8], crs: Option<Crs>) -> Result<Vec<(Data
         vec![Field::new("name", FieldType::Text), Field::new("area", FieldType::Double), Field::new("desc", FieldType::Text)],
     );
     for p in elements(&root, "Parcel") {
-        let Some(cg) = p.children().find(|c| c.is_element() && local(c) == "CoordGeom") else { continue };
-        let mut ring = path(&cg, &mut skipped);
+        let Some(cg) = p.children().find(|c| c.is_element() && local(c) == "CoordGeom") else {
+            missing_parcels += 1;
+            continue;
+        };
+        let mut unread = 0usize;
+        let mut ring = path(&cg, &mut unread);
         if ring.first() != ring.last()
             && let Some(f) = ring.first().copied()
         {
@@ -146,6 +185,7 @@ pub fn read(file_name: &str, bytes: &[u8], crs: Option<Crs>) -> Result<Vec<(Data
             skipped += 1;
             continue;
         }
+        vertices += unread;
         let area = p.attribute("area").and_then(|a| a.parse::<f64>().ok()).map(Value::Float).unwrap_or_default();
         let attr = |k: &str| p.attribute(k).map(|v| Value::Text(v.to_string())).unwrap_or_default();
         parcels.push_next(Some(Geometry::Polygon(vec![vec![ring]])), vec![attr("name"), area, attr("desc")]);
@@ -157,12 +197,19 @@ pub fn read(file_name: &str, bytes: &[u8], crs: Option<Crs>) -> Result<Vec<(Data
         vec![Field::new("name", FieldType::Text), Field::new("length", FieldType::Double), Field::new("staStart", FieldType::Double)],
     );
     for a in elements(&root, "Alignment") {
-        let Some(cg) = a.children().find(|c| c.is_element() && local(c) == "CoordGeom") else { continue };
-        let line = path(&cg, &mut skipped);
+        // An alignment without its CoordGeom has no shape to draw: left out, and counted, as a
+        // parcel without one is.
+        let Some(cg) = a.children().find(|c| c.is_element() && local(c) == "CoordGeom") else {
+            missing_alignments += 1;
+            continue;
+        };
+        let mut unread = 0usize;
+        let line = path(&cg, &mut unread);
         if line.len() < 2 {
             skipped += 1;
             continue;
         }
+        vertices += unread;
         let num = |k: &str| a.attribute(k).and_then(|v| v.parse::<f64>().ok()).map(Value::Float).unwrap_or_default();
         alignments.push_next(
             Some(Geometry::Line(vec![line])),
@@ -176,26 +223,47 @@ pub fn read(file_name: &str, bytes: &[u8], crs: Option<Crs>) -> Result<Vec<(Data
         GeometryType::Polygon,
         vec![Field::new("surface", FieldType::Text), Field::new("elevation", FieldType::Double)],
     );
+    // Surface points that can't be read (`P` without an id or coordinates).
+    let mut surface_points = 0usize;
+    // The surfaces cut at the face limit, said together after them.
+    let mut over_limit: Vec<String> = Vec::new();
+    let mut faces_left_out = 0usize;
+    let mut total_faces = 0usize;
     for s in elements(&root, "Surface") {
+        crate::progress::check()?;
         let sname = s.attribute("name").unwrap_or("").to_string();
+        let (surf_pts, surf_faces) = surface_nodes(&s)?;
         let mut pnts: HashMap<&str, (Coord, Option<f64>)> = HashMap::new();
-        for p in elements(&s, "P") {
+        for (pi, p) in surf_pts.into_iter().enumerate() {
+            if pi.is_multiple_of(1024) {
+                crate::progress::check()?;
+            }
+            // A point that can't be read isn't kept. The faces that name it are left out, and
+            // counted as features, so the point is said on its own without a code.
             match (p.attribute("id"), nez(&text_of(&p))) {
                 (Some(id), Some(v)) => {
                     pnts.insert(id, v);
                 }
-                _ => skipped += 1,
+                _ => surface_points += 1,
             }
         }
-        for (i, f) in elements(&s, "F").enumerate() {
-            if i >= MAX_FACES {
-                report.messages.push(format!("surface '{sname}' has more than {MAX_FACES} faces: the rest are left out"));
-                break;
+        // Invisible faces (i="1") are holes in the surface, never read, so the cap counts the
+        // faces that are.
+        let mut s_over_limit = false;
+        for (fi, f) in surf_faces.into_iter().filter(|f| f.attribute("i") != Some("1")).enumerate() {
+            if fi.is_multiple_of(1024) {
+                crate::progress::check()?;
             }
-            // Invisible faces (i="1") are holes in the surface.
-            if f.attribute("i") == Some("1") {
+            // Past the file-wide limit, a face is only counted, so the notice says how many are left out.
+            if total_faces >= max_faces {
+                if !s_over_limit {
+                    over_limit.push(sname.clone());
+                    s_over_limit = true;
+                }
+                faces_left_out += 1;
                 continue;
             }
+            total_faces += 1;
             let tri: Option<Vec<(Coord, Option<f64>)>> = text_of(&f).split_whitespace().map(|id| pnts.get(id).copied()).collect();
             match tri.as_deref() {
                 Some([a, b, c]) => {
@@ -211,9 +279,61 @@ pub fn read(file_name: &str, bytes: &[u8], crs: Option<Crs>) -> Result<Vec<(Data
         }
     }
 
-    report.skipped = skipped;
+    if surface_points > 0 {
+        let what = if surface_points == 1 { "surface point couldn't be read and was" } else { "surface points couldn't be read and were" };
+        report.messages.push(format!("{surface_points} LandXML {what} left out"));
+    }
+    match over_limit.as_slice() {
+        [] => {}
+        [one] => report.messages.push(crate::loss::Note::loss(
+            crate::loss::LossCode::DroppedOverLimit,
+            format!("the file has more than {max_faces} faces: the {faces_left_out} past the limit are left out, from surface '{one}' on"),
+        )),
+        many => {
+            let shown: Vec<String> = many.iter().take(10).map(|n| format!("'{n}'")).collect();
+            let more = if many.len() > 10 { format!(" and {} more", many.len() - 10) } else { String::new() };
+            report.messages.push(crate::loss::Note::loss(
+                crate::loss::LossCode::DroppedOverLimit,
+                format!(
+                    "the file has more than {max_faces} faces: the {faces_left_out} past the limit are left out, across {} surfaces ({}{more})",
+                    many.len(),
+                    shown.join(", ")
+                ),
+            ));
+        }
+    }
+    if missing_parcels > 0 {
+        let (parcels, verb) = if missing_parcels == 1 { ("parcel", "was") } else { ("parcels", "were") };
+        report.messages.push(crate::loss::Note::loss(
+            crate::loss::LossCode::DroppedFeature,
+            format!("{missing_parcels} LandXML {parcels} without CoordGeom {verb} left out"),
+        ));
+    }
+    if missing_alignments > 0 {
+        let (alignments, verb) = if missing_alignments == 1 { ("alignment", "was") } else { ("alignments", "were") };
+        report.messages.push(crate::loss::Note::loss(
+            crate::loss::LossCode::DroppedFeature,
+            format!("{missing_alignments} LandXML {alignments} without CoordGeom {verb} left out"),
+        ));
+    }
+    report.skipped = skipped + missing_parcels + missing_alignments;
     if skipped > 0 {
-        report.messages.push(format!("{skipped} points, faces or figures couldn't be read and were left out"));
+        report.messages.push(crate::loss::Note::loss(
+            crate::loss::LossCode::DroppedFeature,
+            if skipped == 1 {
+                "1 point, face or figure couldn't be read and was left out".to_string()
+            } else {
+                format!("{skipped} points, faces or figures couldn't be read and were left out")
+            },
+        ));
+    }
+    if vertices > 0 {
+        let what = if vertices == 1 {
+            "point reference (a Start or End) couldn't be read and was left out of its shape"
+        } else {
+            "point references (a Start or End) couldn't be read and were left out of their shapes"
+        };
+        report.messages.push(crate::loss::Note::loss(crate::loss::LossCode::DroppedGeometry, format!("{vertices} LandXML {what}")));
     }
     let mut out: Vec<(Dataset, ReadReport)> = Vec::new();
     let transformer = match crs.filter(|c| *c != Crs::LonLat) {
@@ -227,22 +347,21 @@ pub fn read(file_name: &str, bytes: &[u8], crs: Option<Crs>) -> Result<Vec<(Data
         // What the file as a whole said goes with its first layer only.
         let mut rep = if out.is_empty() { report.clone() } else { ReadReport::default() };
         if let Some((t, c)) = &transformer {
-            let mut lost = 0usize;
-            for f in &mut ds.features {
-                if let Some(g) = f.geometry.take() {
-                    let out = g.map_coords(&|p| t.to_lonlat(p).unwrap_or(Coord::new(f64::NAN, f64::NAN)));
-                    let mut ok = true;
-                    out.for_each_coord(|p| ok &= p.is_finite());
-                    if ok {
-                        f.geometry = Some(out);
-                    } else {
-                        lost += 1;
+            // Kept as the file holds them, in its system; counted where they have no place in
+            // longitude/latitude.
+            ds.held_in = *c;
+            let (mut lost, mut placed, mut beyond) = (0usize, 0usize, 0usize);
+            for g in ds.features.iter().filter_map(|f| f.geometry.as_ref()) {
+                match crate::io::places_lonlat_extent(g, t) {
+                    Some(e) => {
+                        placed += 1;
+                        beyond += usize::from(e.beyond_lonlat());
                     }
+                    None => lost += 1,
                 }
             }
-            if lost > 0 {
-                rep.messages.push(format!("{lost} features couldn't be converted from {}", c.label()));
-            }
+            rep.messages.extend(crate::io::kept_unplaced_note("features", lost, placed == 0, *c));
+            rep.messages.extend(crate::io::beyond_lonlat_note("features", beyond, *c));
         }
         out.push((ds, rep));
     }
@@ -255,6 +374,18 @@ pub fn read(file_name: &str, bytes: &[u8], crs: Option<Crs>) -> Result<Vec<(Data
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn xml_loss_parcels_without_coordgeom_are_counted() {
+        let xml = br#"<LandXML><CoordinateSystem epsgCode="4326"/><CgPoints><CgPoint name="kept">1 2</CgPoint></CgPoints><Parcels><Parcel name="lost"/><Parcel name="also lost"/></Parcels></LandXML>"#;
+        let layers = read("a.xml", xml, None).unwrap();
+        assert_eq!(layers.len(), 1);
+        assert_eq!(layers[0].0.features[0].geometry, Some(Geometry::Point(Coord::new(2.0, 1.0))));
+        assert_eq!(layers[0].0.value(0, 0), &Value::Text("kept".into()));
+        assert_eq!(layers[0].1.messages.texts().collect::<Vec<_>>(), ["2 LandXML parcels without CoordGeom were left out"]);
+        let clean = br#"<LandXML><CoordinateSystem epsgCode="4326"/><CgPoints><CgPoint name="kept">1 2</CgPoint></CgPoints></LandXML>"#;
+        assert!(read("a.xml", clean, None).unwrap()[0].1.messages.is_empty());
+    }
 
     const LANDXML: &str = r#"<?xml version="1.0"?>
 <LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" version="1.2">
@@ -279,6 +410,61 @@ mod tests {
 </Pnts><Faces><F>1 2 3</F><F>1 3 4</F><F i="1">1 2 4</F><F>1 2 9</F></Faces></Definition></Surface></Surfaces>
 </LandXML>"#;
 
+    /// A surface point that can't be read is said, without a code: the faces that name it are
+    /// counted as the features left out.
+    #[test]
+    fn an_unreadable_surface_point_is_said() {
+        let xml = r#"<LandXML><Surfaces><Surface name="g"><Definition surfType="TIN"><Pnts>
+  <P id="1">0 0 1</P><P id="2">0 1 1</P><P id="3">1 0 1</P><P id="4">x y</P>
+</Pnts><Faces><F>1 2 3</F></Faces></Definition></Surface></Surfaces></LandXML>"#;
+        let layers = read("s.xml", xml.as_bytes(), None).unwrap();
+        let said: Vec<_> = layers[0].1.messages.iter().filter(|m| m.contains("surface point")).map(|m| (m.as_str(), m.loss)).collect();
+        assert_eq!(said, [("1 LandXML surface point couldn't be read and was left out", None)]);
+    }
+
+    /// An alignment without its CoordGeom has no shape: it is left out, and said with the
+    /// features left out.
+    #[test]
+    fn an_alignment_without_coordgeom_is_said_left_out() {
+        let xml = r#"<LandXML><Alignments><Alignment name="no shape"/></Alignments><CgPoints><CgPoint name="1">0 0</CgPoint></CgPoints></LandXML>"#;
+        let layers = read("a.xml", xml.as_bytes(), None).unwrap();
+        assert_eq!(layers[0].1.skipped, 1);
+        let said: Vec<_> = layers[0].1.messages.iter().filter(|m| m.contains("left out")).map(|m| (m.as_str(), m.loss)).collect();
+        assert_eq!(said, [("1 LandXML alignment without CoordGeom was left out", Some(crate::loss::LossCode::DroppedFeature))]);
+    }
+
+    /// A point reference (a Start or End) a parcel's CoordGeom gives that can't be read is left
+    /// out of a parcel that is still kept: its geometry's loss, said apart from the features left
+    /// out. Each reference counts once, as the notice says, whether or not two of them meant the
+    /// same point.
+    #[test]
+    fn a_point_reference_left_out_is_said_apart_from_features() {
+        let xml = r#"<LandXML><Parcels><Parcel name="kept"><CoordGeom>
+  <Line><Start>0 0</Start><End>1 0</End></Line>
+  <Line><Start pntRef="missing"/><End>1 1</End></Line>
+  <Line><Start>1 1</Start><End>0 1</End></Line>
+</CoordGeom></Parcel></Parcels></LandXML>"#;
+        let layers = read("v.xml", xml.as_bytes(), None).unwrap();
+        assert_eq!(layers[0].0.features.len(), 1, "the parcel is kept");
+        assert_eq!(layers[0].1.skipped, 0, "no feature is left out");
+        let said: Vec<_> = layers[0].1.messages.iter().filter(|m| m.contains("left out")).map(|m| (m.as_str(), m.loss)).collect();
+        assert_eq!(
+            said,
+            [(
+                "1 LandXML point reference (a Start or End) couldn't be read and was left out of its shape",
+                Some(crate::loss::LossCode::DroppedGeometry)
+            )]
+        );
+        // One line's End and the next one's Start, both unreadable: two references.
+        let junction = xml.replace(
+            "<Start pntRef=\"missing\"/><End>1 1</End>",
+            "<Start>1 0</Start><End>x y</End></Line><Line><Start>x y</Start><End>1 1</End>",
+        );
+        let layers = read("j.xml", junction.as_bytes(), None).unwrap();
+        let said: Vec<_> = layers[0].1.messages.texts().filter(|m| m.contains("point reference")).collect();
+        assert_eq!(said, ["2 LandXML point references (a Start or End) couldn't be read and were left out of their shapes"]);
+    }
+
     #[test]
     fn reads_landxml() {
         assert!(looks_like_landxml(LANDXML));
@@ -287,6 +473,8 @@ mod tests {
         assert_eq!(names, ["site points", "site parcels", "site alignments", "site surfaces"]);
         let pts = &layers[0].0;
         assert_eq!(pts.features.len(), 3);
+        // Held in its own system; placed in longitude/latitude.
+        let pts = pts.in_lonlat().unwrap().into_owned();
         let Some(Geometry::Point(c)) = &pts.features[0].geometry else { panic!() };
         assert!((c.x - 15.0).abs() < 1e-6 && (c.y - 42.0).abs() < 0.01, "UTM 33N from the file: {c:?}");
         assert_eq!(pts.features[0].attrs[3], Value::Float(100.5));
@@ -302,6 +490,9 @@ mod tests {
         assert_eq!(faces.features.len(), 2, "the invisible face is a hole; the face naming a missing point is skipped");
         assert_eq!(faces.features[0].attrs[1], Value::Float(102.0));
         assert!(layers[0].1.skipped >= 2);
+        // The point and the face left out are features; nothing in this file loses a vertex.
+        let said: Vec<_> = layers[0].1.messages.iter().filter(|m| m.contains("left out")).map(|m| (m.as_str(), m.loss)).collect();
+        assert_eq!(said, [("2 points, faces or figures couldn't be read and were left out", Some(crate::loss::LossCode::DroppedFeature))]);
         assert!(looks_like_landxml(&format!("<LandXML>{}é", " ".repeat(4087))), "a head cut inside a character");
         // A given system wins; none at all keeps the coordinates.
         let plain = LANDXML.replace("<CoordinateSystem epsgCode=\"32633\"/>", "");
@@ -310,7 +501,7 @@ mod tests {
         assert_eq!((c.x, c.y), (500000.0, 4649776.0));
         assert!(layers[0].1.messages.iter().any(|m| m.contains("\"crs\"")));
         let layers = read("site.xml", plain.as_bytes(), Crs::from_epsg(32633)).unwrap();
-        let Some(Geometry::Point(c)) = &layers[0].0.features[0].geometry else { panic!() };
+        let Some(Geometry::Point(c)) = &layers[0].0.in_lonlat().unwrap().features[0].geometry else { panic!() };
         assert!((c.x - 15.0).abs() < 1e-6);
     }
 
@@ -321,5 +512,96 @@ mod tests {
         for cut in (0..LANDXML.len()).step_by(97) {
             let _ = read("x.xml", LANDXML.as_bytes().get(..cut).unwrap_or_default(), None);
         }
+    }
+
+    #[test]
+    fn nested_surfaces_do_not_multiply_faces_and_cap_is_file_wide() {
+        let nested = r#"<LandXML><CoordinateSystem epsgCode="4326"/><Surfaces>
+            <Surface name="outer">
+                <Surface name="inner_a">
+                    <Definition surfType="TIN">
+                        <Pnts><P id="1">0 0 1</P><P id="2">0 1 1</P><P id="3">1 0 1</P></Pnts>
+                        <Faces><F>1 2 3</F></Faces>
+                    </Definition>
+                </Surface>
+                <Surface name="inner_b">
+                    <Definition surfType="TIN">
+                        <Pnts><P id="1">10 10 5</P><P id="2">10 11 5</P><P id="3">11 10 5</P></Pnts>
+                        <Faces><F>1 2 3</F></Faces>
+                    </Definition>
+                </Surface>
+            </Surface>
+        </Surfaces></LandXML>"#;
+        let layers = read("nested.xml", nested.as_bytes(), None).unwrap();
+        assert_eq!(layers.len(), 1);
+        assert_eq!(layers[0].0.features.len(), 2, "nested <Surface> elements must not duplicate faces");
+        assert_eq!(layers[0].0.value(0, 0), &Value::Text("inner_a".into()));
+        assert_eq!(layers[0].0.value(0, 1), &Value::Float(1.0));
+        assert_eq!(layers[0].0.value(1, 0), &Value::Text("inner_b".into()));
+        assert_eq!(layers[0].0.value(1, 1), &Value::Float(5.0));
+        assert_eq!(
+            layers[0].0.features[0].geometry,
+            Some(Geometry::Polygon(vec![vec![vec![
+                Coord::new(0.0, 0.0),
+                Coord::new(1.0, 0.0),
+                Coord::new(0.0, 1.0),
+                Coord::new(0.0, 0.0),
+            ]]]))
+        );
+        assert_eq!(
+            layers[0].0.features[1].geometry,
+            Some(Geometry::Polygon(vec![vec![vec![
+                Coord::new(10.0, 10.0),
+                Coord::new(11.0, 10.0),
+                Coord::new(10.0, 11.0),
+                Coord::new(10.0, 10.0),
+            ]]]))
+        );
+
+        let two_surfaces = r#"<LandXML><CoordinateSystem epsgCode="4326"/><Surfaces>
+            <Surface name="a"><Definition surfType="TIN">
+                <Pnts><P id="1">0 0 1</P><P id="2">0 1 1</P><P id="3">1 0 1</P></Pnts>
+                <Faces><F>1 2 3</F><F>1 2 3</F><F>1 2 3</F></Faces>
+            </Definition></Surface>
+            <Surface name="b"><Definition surfType="TIN">
+                <Pnts><P id="1">0 0 2</P><P id="2">0 1 2</P><P id="3">1 0 2</P></Pnts>
+                <Faces><F>1 2 3</F><F>1 2 3</F><F>1 2 3</F></Faces>
+            </Definition></Surface>
+        </Surfaces></LandXML>"#;
+        let layers = read_with_max_faces("two.xml", two_surfaces.as_bytes(), None, 4).unwrap();
+        assert_eq!(layers[0].0.features.len(), 4, "file-wide face cap must bound sibling surfaces");
+        assert!(layers[0].1.messages.iter().any(|m| {
+            m.loss == Some(crate::loss::LossCode::DroppedOverLimit)
+                && m.as_str() == "the file has more than 4 faces: the 2 past the limit are left out, from surface 'b' on"
+        }));
+
+        let three_surfaces = r#"<LandXML><CoordinateSystem epsgCode="4326"/><Surfaces>
+            <Surface name="a"><Definition surfType="TIN">
+                <Pnts><P id="1">0 0 1</P><P id="2">0 1 1</P><P id="3">1 0 1</P></Pnts>
+                <Faces><F>1 2 3</F><F>1 2 3</F><F>1 2 3</F></Faces>
+            </Definition></Surface>
+            <Surface name="b"><Definition surfType="TIN">
+                <Pnts><P id="1">0 0 2</P><P id="2">0 1 2</P><P id="3">1 0 2</P></Pnts>
+                <Faces><F>1 2 3</F><F>1 2 3</F></Faces>
+            </Definition></Surface>
+            <Surface name="c"><Definition surfType="TIN">
+                <Pnts><P id="1">0 0 3</P><P id="2">0 1 3</P><P id="3">1 0 3</P></Pnts>
+                <Faces><F>1 2 3</F><F>1 2 3</F></Faces>
+            </Definition></Surface>
+        </Surfaces></LandXML>"#;
+        let layers = read_with_max_faces("three.xml", three_surfaces.as_bytes(), None, 4).unwrap();
+        assert_eq!(layers[0].0.features.len(), 4);
+        assert!(layers[0].1.messages.iter().any(|m| {
+            m.loss == Some(crate::loss::LossCode::DroppedOverLimit)
+                && m.as_str() == "the file has more than 4 faces: the 3 past the limit are left out, across 2 surfaces ('b', 'c')"
+        }));
+    }
+
+    #[test]
+    fn a_cancelled_landxml_surface_read_stops() {
+        let probe = std::sync::Arc::new(crate::progress::tests::Counted::default());
+        probe.cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+        let _g = crate::progress::install(Some(probe));
+        assert!(matches!(read("site.xml", LANDXML.as_bytes(), None), Err(DataError::Cancelled)));
     }
 }

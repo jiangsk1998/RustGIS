@@ -5,7 +5,21 @@
 //! [`export_land`] says what was written, as the command would have. The admitted operation owns
 //! preparation, file commit and delivery; a completed write remains written even if delivery
 //! is subsequently refused.
+//!
+//! The browser has no filesystem to write a path in ([`Session::downloads_files`]): there
+//! [`write_here`] names the export after the path's file, its work gives the bytes back instead
+//! of writing them ([`place`]), and the front end offers them as a download, as it does a tool's
+//! file output (`gp.fileDelivered`). A command that saves, packages or shares a file at once
+//! ([`file_command`], [`download_command`]) is downloaded the same way, and one that needs the
+//! file to stay where it is refuses.
 
+use std::borrow::Cow;
+use std::io::Write;
+use std::sync::Arc;
+
+use rustgis_data::capped::Limit;
+use rustgis_data::{DataError, Dataset};
+use serde::Serialize;
 use serde_json::Value;
 
 use crate::{CmdResult, Session};
@@ -14,13 +28,18 @@ use crate::{CmdResult, Session};
 /// was exported, unless `then` says it).
 pub struct Wrote {
     pub(crate) answer: Value,
-    pub(crate) notes: Vec<String>,
+    /// What it says once written, each loss with its code.
+    pub(crate) notes: rustgis_data::loss::Notes,
     /// Drawing diagnostics available before the session finalizer, with their original severity.
     pub(crate) diagnostics: Vec<(rustgis_data::diagnostics::Severity, String)>,
     /// Source failures to report if delivery cannot update their live layers.
     pub(crate) refused_notes: Vec<String>,
     /// A physical write completed, even if authority to deliver its result is later refused.
+    /// With `download` it is the download's name, and nothing is written yet.
     pub(crate) written_path: Option<String>,
+    /// The file's bytes when it is downloaded rather than written ([`place`]): what it says
+    /// (`notes`, `then`) is said once the front end has taken the download.
+    pub(crate) download: Option<Arc<Vec<u8>>>,
     /// What it does to the session once written, after its notes, and adds to its answer (a
     /// GeoPackage table replaced: the layers reading it read it again).
     pub(crate) then: Option<Then>,
@@ -34,13 +53,19 @@ pub struct Wrote {
 }
 
 impl Wrote {
-    fn completion_notes(&self) -> Vec<String> {
-        self.notes.iter().chain(self.diagnostics.iter().map(|(_, text)| text)).chain(&self.refused_notes).cloned().collect()
+    /// What it will say or has said of the file, as plain text.
+    pub(crate) fn completion_notes(&self) -> Vec<String> {
+        self.notes
+            .texts()
+            .chain(self.diagnostics.iter().map(|(_, text)| text.as_str()))
+            .chain(self.refused_notes.iter().map(String::as_str))
+            .map(str::to_string)
+            .collect()
     }
 }
 
-/// What an export does to the session once its file is written, and adds to its answer; or the
-/// failure it says once what came before it was said (a layout's warnings, then its error).
+/// Completes an export on the live session and may update its answer. A field package's finalizer
+/// checks that its home still accepts the new area or identity before installing the staged file.
 pub(crate) type Then = Box<dyn FnOnce(&mut Session, &mut Value) -> Result<(), String> + Send>;
 
 /// The writing of an export, its inputs read: it needs no session.
@@ -58,9 +83,12 @@ pub(crate) const IN_BACKGROUND: &[(&str, &str, Start)] = &[
     ("share.exportRaster", "Export Raster", super::raster::export_work),
     ("share.exportMap", "Export Map", super::share::map_work),
     ("map.exportOrbit", "Export Orbit", super::view::orbit_work),
+    ("map.exportBlock", "Export Block", super::block_model::export_work),
     ("layout.export", "Export Layout", super::layout::export_work),
     ("report.export", "Export Report", super::report::export_work),
     ("source.publish", "Publish to Source", super::publish::publish_work),
+    #[cfg(not(target_arch = "wasm32"))]
+    ("offline.package", "Package for the Field", super::field::export_work),
 ];
 
 /// `command` and what it is called, when the app writes its file on another thread (see
@@ -69,22 +97,510 @@ pub fn runs_in_background(command: &str) -> Option<(&'static str, &'static str)>
     IN_BACKGROUND.iter().find(|(c, ..)| *c == command).map(|(c, name, _)| (*c, *name))
 }
 
-/// `command`'s export written here: it says what it wrote.
+/// Puts an export's finished file where it goes: written at `path`, or, when it is downloaded
+/// (`download`, [`Session::downloads_files`]), given back for [`Wrote::download`]. The bytes are
+/// never copied: a file a layer holds is shared with the download.
+pub(crate) fn place(download: bool, path: &str, bytes: impl Into<Arc<Vec<u8>>>) -> Result<Option<Arc<Vec<u8>>>, String> {
+    let bytes = bytes.into();
+    if download {
+        return Ok(Some(bytes));
+    }
+    rustgis_data::io::write_atomic(std::path::Path::new(path), &bytes).map_err(|e| format!("{path}: {e}"))?;
+    Ok(None)
+}
+
+/// The most files that wait for download at once.
+pub(crate) const MAX_DOWNLOADS: usize = 8;
+
+/// The room for one more download: what the files waiting leave of the most bytes they may hold
+/// in all ([`Session::download_room`]).
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Room {
+    pub(crate) bytes: usize,
+    /// What the files already waiting hold.
+    pub(crate) waiting: usize,
+}
+
+impl Room {
+    /// Why `path`'s file, stopped as it passed the room, can't be downloaded, and what to do.
+    pub(crate) fn refusal(self, path: &str) -> String {
+        let cap = mib(self.bytes.saturating_add(self.waiting));
+        if self.waiting == 0 {
+            format!("{path}: stopped once the file passed the {cap} MiB a command can download in the browser; {SMALLER}")
+        } else {
+            format!(
+                "{path}: stopped once the file passed what is left of the {cap} MiB that downloads can hold in the browser, {} MiB of it taken by those already waiting; split the task, model, or script into smaller runs, {SMALLER}",
+                mib(self.waiting)
+            )
+        }
+    }
+
+    /// `path`'s file as `make` encodes it, stopped as soon as it passes the room, so no more of
+    /// it is ever held.
+    pub(crate) fn encode<T>(self, path: &str, make: impl FnOnce(&Limit) -> rustgis_data::Result<T>) -> Result<T, String> {
+        let limit = Limit::new(self.bytes);
+        make(&limit).map_err(|e| if limit.passed() { self.refusal(path) } else { format!("{path}: {e}") })
+    }
+}
+
+/// What `make` makes of a file held to the limit it is given. Where the file is downloaded
+/// (`download`: the room it has, and its name) that is the room, and a file stopped as it passed
+/// it is refused as such; where it is written, there is no limit but memory.
+pub(crate) fn held_to<T, E: std::fmt::Display>(
+    download: Option<(Room, &str)>,
+    make: impl FnOnce(&Limit) -> Result<T, E>,
+) -> Result<T, String> {
+    let limit = download.map_or_else(Limit::none, |(room, _)| Limit::new(room.bytes));
+    make(&limit).map_err(|why| match download {
+        Some((room, path)) if limit.passed() => room.refusal(path),
+        _ => why.to_string(),
+    })
+}
+
+/// What to do about a file too large to download.
+pub(crate) const SMALLER: &str = "make a smaller file (fewer features or layers, a smaller size or fewer pages), or use the desktop app";
+
+/// The file a command makes at once ([`file_command`]): the path it is for, and, where it is
+/// downloaded, the room it has. A file that is written has no limit here but memory.
+#[derive(Clone, Copy)]
+pub(crate) struct Output<'a> {
+    pub(crate) path: &'a str,
+    room: Option<Room>,
+}
+
+impl<'a> Output<'a> {
+    /// A file that is written, or kept in the session: nothing limits it here.
+    pub(crate) const UNLIMITED: Output<'static> = Output { path: "", room: None };
+
+    /// A file the front end gets from the session itself, held to the room a download has where
+    /// files are downloaded. Its name isn't known until it is made, so a refusal calls it `path`,
+    /// what kind of file it is.
+    pub(crate) fn here(s: &Session, path: &'a str) -> Result<Output<'a>, String> {
+        Ok(Output { path, room: s.download_room()? })
+    }
+
+    /// Whether it is held to a limit: downloaded, to a front end that has one.
+    pub(crate) fn limited(self) -> bool {
+        self.most() != NO_DOWNLOAD_LIMIT
+    }
+
+    /// Whether it is made to be downloaded.
+    pub(crate) fn downloads(self) -> bool {
+        self.room.is_some()
+    }
+
+    /// [`held_to`] for this file.
+    pub(crate) fn held_to<T, E: std::fmt::Display>(self, make: impl FnOnce(&Limit) -> Result<T, E>) -> Result<T, String> {
+        held_to(self.room.map(|room| (room, self.path)), make)
+    }
+
+    /// The most bytes it may come to.
+    pub(crate) fn most(self) -> usize {
+        self.room.map_or(usize::MAX, |room| room.bytes)
+    }
+
+    /// Why it can't be downloaded, having passed the room.
+    pub(crate) fn refusal(self) -> String {
+        self.room.map_or_else(|| format!("{}: the file would be too large", self.path), |room| room.refusal(self.path))
+    }
+
+    /// Refuses once `held` bytes of the file, or of what it is made of, pass the room.
+    pub(crate) fn check(self, held: usize) -> Result<(), String> {
+        if held > self.most() { Err(self.refusal()) } else { Ok(()) }
+    }
+
+    /// The file `write` makes, stopped as soon as it passes the room.
+    pub(crate) fn file(self, write: impl FnOnce(&mut dyn Write) -> Result<(), String>) -> Result<Vec<u8>, String> {
+        self.file_up_to(usize::MAX, || self.refusal(), write)
+    }
+
+    /// [`Output::file`] for a kind of file that holds `most` bytes, refused past them with
+    /// `too_large`; where the room is less, past that, with its refusal.
+    pub(crate) fn file_up_to(
+        self,
+        most: usize,
+        too_large: impl FnOnce() -> String,
+        write: impl FnOnce(&mut dyn Write) -> Result<(), String>,
+    ) -> Result<Vec<u8>, String> {
+        let limit = Limit::new(most.min(self.most()));
+        let made = made_within(&limit, write);
+        if limit.passed() {
+            return Err(if self.most() < most { self.refusal() } else { too_large() });
+        }
+        made
+    }
+
+    /// `value` as compact JSON, stopped at the room.
+    pub(crate) fn json<T: Serialize + ?Sized>(self, value: &T) -> Result<Vec<u8>, String> {
+        self.file(|out| serde_json::to_writer(out, value).map_err(|e| e.to_string()))
+    }
+
+    /// `value` as indented JSON, stopped at the room.
+    pub(crate) fn json_pretty<T: Serialize + ?Sized>(self, value: &T) -> Result<Vec<u8>, String> {
+        self.file(|out| serde_json::to_writer_pretty(out, value).map_err(|e| e.to_string()))
+    }
+
+    /// A zip archive whose entries are made one at a time ([`Parts`]).
+    pub(crate) fn parts(self) -> Parts<'a> {
+        Parts { out: self, held: 0, entries: Vec::new() }
+    }
+}
+
+/// The file `write` makes within `limit` ([`Limit::file`]), or why it didn't, in its own words.
+fn made_within(limit: &Limit, write: impl FnOnce(&mut dyn Write) -> Result<(), String>) -> Result<Vec<u8>, String> {
+    let mut failed = None;
+    let made = limit.file(|out| {
+        // A serializer writes a token at a time, each a call into `out` and a look at the limit.
+        let mut pieces = std::io::BufWriter::with_capacity(16 << 10, out);
+        match write(&mut pieces) {
+            Ok(()) => Ok(pieces.flush()?),
+            Err(why) => {
+                // What is left unwritten goes with the file, rather than be written as it is dropped.
+                let _ = pieces.into_parts();
+                failed = Some(why);
+                Err(DataError::Format(String::new()))
+            }
+        }
+    });
+    made.map_err(|e| failed.unwrap_or_else(|| e.to_string()))
+}
+
+/// The entries of a zip archive as they are made, together held to its file's room, then the
+/// archive made within what they leave of it ([`rustgis_data::zip::write_within`]).
+pub(crate) struct Parts<'a> {
+    out: Output<'a>,
+    held: usize,
+    entries: Vec<(String, Vec<u8>)>,
+}
+
+impl Parts<'_> {
+    /// Adds the entry `name` that `write` makes, stopped as the entries pass the room.
+    pub(crate) fn make(&mut self, name: String, write: impl FnOnce(&mut dyn Write) -> Result<(), String>) -> Result<(), String> {
+        let limit = Limit::new(self.out.most().saturating_sub(self.held));
+        let made = made_within(&limit, write);
+        if limit.passed() {
+            return Err(self.out.refusal());
+        }
+        self.push(name, made?)
+    }
+
+    /// Adds the entry `name`, made already, refused once the entries pass the room.
+    pub(crate) fn push(&mut self, name: String, mut bytes: Vec<u8>) -> Result<(), String> {
+        // Spare room counts against the archive's limit while it is made.
+        bytes.shrink_to_fit();
+        self.held = self.held.saturating_add(bytes.len());
+        self.out.check(self.held)?;
+        self.entries.push((name, bytes));
+        Ok(())
+    }
+
+    /// The archive of the entries.
+    pub(crate) fn zip(self) -> Result<Vec<u8>, String> {
+        match self.out.room {
+            None => rustgis_data::zip::write(&self.entries),
+            Some(room) => room.encode(self.out.path, |limit| rustgis_data::zip::write_within(&self.entries, limit)),
+        }
+    }
+}
+
+/// `bytes` in MiB, rounded up.
+pub(crate) fn mib(bytes: usize) -> usize {
+    bytes.div_ceil(1 << 20)
+}
+
+/// The most feature storage a layer read in place may take while its download is made, and the
+/// most the files waiting for download may hold. The features and the file are held at once, in
+/// the browser's memory. A fixed figure: the browser can't say what memory it has free, so
+/// `rustgis_data::memory::planned` would give its floor there.
+pub const MAX_DOWNLOAD_BYTES: usize = 256 << 20;
+
+/// What [`Session::offer_files`] is given for files that nothing limits but memory.
+pub const NO_DOWNLOAD_LIMIT: usize = usize::MAX;
+
+/// Every feature of layer `l`, read in place, for a file made in memory to be downloaded: refused
+/// past [`MAX_DOWNLOAD_BYTES`] of features, before any is read when the source's count alone says
+/// so. A definition query is applied after the read, so it doesn't make the read smaller. Where
+/// the file has no limit, neither has the read.
+pub(super) fn read_for_download(l: &rustgis_map::Layer, room: Room) -> Result<(Dataset, rustgis_map::Unreadable), String> {
+    if room.bytes == NO_DOWNLOAD_LIMIT { l.load_all_counted() } else { read_for_download_after(l, 0) }
+}
+
+/// [`read_for_download`] for a file made of several layers, `held` bytes of whose features were
+/// read before this one's: together they are held to [`MAX_DOWNLOAD_BYTES`].
+pub(super) fn read_for_download_after(l: &rustgis_map::Layer, held: usize) -> Result<(Dataset, rustgis_map::Unreadable), String> {
+    let needs = if held == 0 { "the layer needs" } else { "with the layers read before it, the layer needs" };
+    let refusal = format!(
+        "{}: {needs} more than the {} MiB of features the web app reads for a download; zoom in, select the features you need, use Make Layer From Selected Features and export that layer, or use the desktop app",
+        l.name,
+        MAX_DOWNLOAD_BYTES >> 20
+    );
+    l.load_all_counted_up_to(MAX_DOWNLOAD_BYTES.saturating_sub(held) as u64, &refusal)
+}
+
+/// Export `command`'s parameters when its file is downloaded: `path` cut to the download's name,
+/// with what to say of that once it is downloaded. A Shapefile, several files, is downloaded as
+/// a `.zip`. Refused here, before anything is read, for a path with no file name and for the
+/// formats the browser can't write.
+fn for_download<'a>(command: &str, p: &'a Value) -> Result<(Cow<'a, Value>, Vec<String>), String> {
+    // No path, or parameters that aren't an object: the export says what it needs.
+    let Some(path) = super::ps(p, "path") else { return Ok((Cow::Borrowed(p), Vec::new())) };
+    let mut name = path.rsplit(['/', '\\']).next().unwrap_or_default().to_string();
+    if matches!(name.as_str(), "" | "." | "..") {
+        return Err(format!(
+            "{path}: the browser downloads a file under the name its path ends in, and this one has none; end it in a file name, such as map.png"
+        ));
+    }
+    let folder = name != path;
+    let mut notes = Vec::new();
+    if matches!(command, "share.exportLayer" | "share.exportTable") {
+        let named = std::path::Path::new(&name);
+        match named.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase().as_str() {
+            "gpkg" | "fgb" => {
+                return Err(format!(
+                    "{path}: the web app can't write GeoPackage or FlatGeobuf files; export to .geojson, .csv, .parquet, .zip (a Shapefile), .kml, .kmz or .gpx, which it downloads, or use the desktop app"
+                ));
+            }
+            "shp" => {
+                name = named.with_extension("zip").to_string_lossy().into_owned();
+                notes.push(format!("{name}: a Shapefile is several files, so the browser downloads them in one .zip"));
+            }
+            _ => {}
+        }
+    }
+    if folder {
+        notes.push(format!("{name}: the browser chooses where downloads go, so the folder in '{path}' wasn't used"));
+    }
+    let mut p = p.clone();
+    if let Some(params) = p.as_object_mut() {
+        params.insert("path".into(), Value::String(name));
+    }
+    Ok((Cow::Owned(p), notes))
+}
+
+/// Exports that render map, layout, report, presentation or scene text with installed fonts.
+fn uses_fonts(command: &str) -> bool {
+    matches!(command, "share.exportMap" | "layout.export" | "report.export" | "presentation.export" | "map.exportOrbit" | "map.exportBlock")
+}
+
+/// Why a font-drawing export is refused while the CJK font folders are still being scanned.
+const CJK_PENDING: &str = "CJK font folder scan is still running; try exporting again in a moment";
+
+/// What is said of an export during which that scan started.
+const CJK_STARTED: &str = "CJK font folder scan started during this export; re-run it once the scan finishes if CJK text is missing.";
+
+#[cfg(test)]
+thread_local! {
+    static TEST_CJK_SCAN_PENDING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+fn cjk_scan_pending() -> bool {
+    #[cfg(test)]
+    if TEST_CJK_SCAN_PENDING.get() {
+        return true;
+    }
+    rustgis_render::fonts::cjk_roots_pending()
+}
+
+/// `command`'s export written here: it says what it wrote. Where files are downloaded
+/// ([`Session::downloads_files`]) it answers that the download is pending instead, and says what
+/// it wrote when the front end acknowledges it.
 pub(crate) fn write_here(s: &mut Session, p: &Value, command: &str) -> CmdResult {
     let &(_, name, start) = IN_BACKGROUND.iter().find(|(c, ..)| *c == command).ok_or_else(|| format!("{command} isn't an export"))?;
+    if uses_fonts(command) && cjk_scan_pending() {
+        return Err(CJK_PENDING.into());
+    }
+    // Only an export that takes a path is named after it (Publish to Source writes the layer's
+    // own source, and says itself what the browser can't do).
+    let takes_path = s.registry.get(command).and_then(|c| c.param_keys()).is_some_and(|keys| keys.contains(&"path"));
+    let (p, renamed) = if s.downloads_files() && takes_path { for_download(command, p)? } else { (Cow::Borrowed(p), Vec::new()) };
     let owner = s.continuation()?;
     owner.check()?;
     let current = owner.clone();
     let still = std::sync::Arc::new(move || current.check().is_ok());
     // The probe keeps authority checks at file commit even when the user cannot cancel this run.
     let control = if s.stoppable { rustgis_analysis::control::Control::stoppable() } else { rustgis_analysis::control::Control::new() };
-    let wrote = crate::render::rustgis_tiles::cache::with_still(still, || {
-        let work = start(s, p)?;
-        written_under(name, &control, work)
+    let (mut wrote, pending_cjk) = crate::render::rustgis_tiles::cache::with_still(still, || {
+        let work = start(s, &p)?;
+        if uses_fonts(command) {
+            let (res, hit) = rustgis_render::fonts::track_pending_cjk(|| written_under(name, &control, work));
+            Ok::<_, String>((res?, hit))
+        } else {
+            Ok((written_under(name, &control, work)?, false))
+        }
     })?;
-    s.check_continuation(&owner)
-        .map_err(|why| completion_with_notes(command, wrote.written_path.as_deref(), &wrote.completion_notes(), why))?;
+    if pending_cjk {
+        wrote.diagnostics.push((rustgis_data::diagnostics::Severity::Warning, CJK_STARTED.into()));
+    }
+    s.check_continuation(&owner).map_err(|why| {
+        // A download not yet offered wrote nothing.
+        let written = wrote.written_path.as_deref().filter(|_| wrote.download.is_none());
+        completion_with_notes(command, written, &wrote.completion_notes(), why)
+    })?;
+    if wrote.download.is_some() {
+        for (i, note) in renamed.into_iter().enumerate() {
+            wrote.notes.insert(i, note);
+        }
+        return super::gp::queue_export(s, wrote);
+    }
     said(s, wrote)
+}
+
+/// A file a command makes at once, on the thread that runs it ([`file_command`]).
+pub(crate) struct Made {
+    pub(crate) bytes: Vec<u8>,
+    /// What the command answers once the file is written, or its download is taken.
+    pub(crate) answer: Value,
+    /// What it says once the file is out, after what making it said.
+    pub(crate) notes: rustgis_data::loss::Notes,
+    /// The line saying the file is out. Without one, a download says it was offered.
+    pub(crate) done: Option<String>,
+    /// What a download does to the session once taken.
+    pub(crate) taken: Option<Box<dyn FnOnce(&mut Session) + Send>>,
+}
+
+impl Made {
+    /// `bytes`, answered with `answer`, with nothing more to say of them.
+    pub(crate) fn new(bytes: Vec<u8>, answer: Value) -> Self {
+        Made { bytes, answer, notes: Default::default(), done: None, taken: None }
+    }
+}
+
+/// `command`'s file, made by `build` for the path it is given: written there, or, where files are
+/// downloaded ([`Session::downloads_files`]), offered as a download ([`download_command`]).
+pub(crate) fn file_command(
+    s: &mut Session,
+    command: &str,
+    p: &Value,
+    build: impl FnOnce(&mut Session, Output<'_>) -> Result<Made, String>,
+) -> CmdResult {
+    if s.downloads_files() {
+        return download_command(s, command, p, build);
+    }
+    // A file drawn with installed fonts waits for their folders to be read, as the downloaded
+    // one does, and says when a scan started while it was drawn.
+    if uses_fonts(command) && cjk_scan_pending() {
+        return Err(CJK_PENDING.into());
+    }
+    let mark = s.notice_mark();
+    let path = super::ps(p, "path").ok_or("path is required")?;
+    let out = Output { path, room: None };
+    let (made, pending_cjk) =
+        if uses_fonts(command) { rustgis_render::fonts::track_pending_cjk(|| build(s, out)) } else { (build(s, out), false) };
+    let made = made?;
+    rustgis_data::io::write_atomic(std::path::Path::new(path), &made.bytes).map_err(|e| format!("{path}: {e}"))?;
+    for note in made.notes {
+        s.say(note);
+    }
+    if pending_cjk {
+        s.warn(CJK_STARTED);
+    }
+    s.retain_written_notices(mark);
+    if let Some(done) = made.done {
+        s.notify_written(done);
+    }
+    Ok(made.answer)
+}
+
+/// Queues the file `build` makes for the front end to offer as a download, under the file name
+/// `p`'s path ends in. `build` is given that name and the room the downloads waiting leave
+/// ([`Session::download_room`], refused before anything is made when no more can wait), and
+/// makes the file within it. The answer says it is pending, with what will be said of it; that
+/// is said, and `command`'s answer given, once the front end has taken the download
+/// (`gp.fileDelivered`). A download not taken says only why.
+pub(crate) fn download_command(
+    s: &mut Session,
+    command: &str,
+    p: &Value,
+    build: impl FnOnce(&mut Session, Output<'_>) -> Result<Made, String>,
+) -> CmdResult {
+    if uses_fonts(command) && cjk_scan_pending() {
+        return Err(CJK_PENDING.into());
+    }
+    let (p, renamed) = for_download(command, p)?;
+    let name = super::ps(&p, "path").ok_or("path is required")?.to_string();
+    let owner = s.continuation()?;
+    owner.check()?;
+    let out = Output { path: &name, room: s.download_room()? };
+    // What making the file says waits with it.
+    let (made, held) = s.holding_notices(|s| {
+        let (made, pending_cjk) =
+            if uses_fonts(command) { rustgis_render::fonts::track_pending_cjk(|| build(s, out)) } else { (build(s, out), false) };
+        let mut made = made?;
+        for note in std::mem::take(&mut made.notes) {
+            s.say(note);
+        }
+        if pending_cjk {
+            s.warn(CJK_STARTED);
+        }
+        Ok::<_, String>(made)
+    });
+    let made = match made.and_then(|made| s.check_continuation(&owner).map(|()| made)) {
+        Ok(made) => made,
+        // No file: said as a command that fails says it.
+        Err(why) => {
+            for notice in held {
+                s.relay_notice(notice);
+            }
+            return Err(why);
+        }
+    };
+    let said: Vec<String> = held.iter().map(|notice| notice.text.clone()).collect();
+    // Said if the queue refuses the file, as when it isn't made.
+    let unsent = held.clone();
+    let Made { bytes, answer, done, taken, .. } = made;
+    // A front end that offers the file says so itself.
+    let done = (!s.offers_files()).then(|| done.unwrap_or_else(|| format!("Download offered: {name}")));
+    let then: Then = Box::new(move |s: &mut Session, _: &mut Value| {
+        if let Some(taken) = taken {
+            taken(s);
+        }
+        if let Some(done) = done {
+            s.notify_written(done);
+        }
+        let mark = s.notice_mark();
+        for notice in held {
+            s.relay_notice(notice);
+        }
+        s.retain_written_notices(mark);
+        Ok(())
+    });
+    let wrote = Wrote {
+        answer,
+        notes: renamed.into_iter().collect(),
+        diagnostics: Vec::new(),
+        refused_notes: Vec::new(),
+        written_path: Some(name),
+        download: Some(Arc::new(bytes)),
+        then: Some(then),
+        #[cfg(not(target_arch = "wasm32"))]
+        owner: None,
+        #[cfg(not(target_arch = "wasm32"))]
+        crs_used: Vec::new(),
+    };
+    let mut out = match super::gp::queue_export(s, wrote) {
+        Ok(out) => out,
+        Err(why) => {
+            for notice in unsent {
+                s.relay_notice(notice);
+            }
+            return Err(why);
+        }
+    };
+    if let Some(messages) = out["messages"].as_array_mut() {
+        messages.extend(said.into_iter().map(Value::String));
+    }
+    Ok(out)
+}
+
+/// Refuses, where files are downloaded, a `path` a command would write for a layer to read its
+/// pixels from: a download can't be read back.
+pub(crate) fn no_layer_file(s: &Session, p: &Value) -> Result<(), String> {
+    match super::ps(p, "path").map(str::trim).filter(|path| !path.is_empty()) {
+        Some(path) if s.downloads_files() => Err(format!(
+            "{path}: the web app can't write a file for the layer to read; leave out path (the project keeps the result), then download it with share.exportRaster"
+        )),
+        _ => Ok(()),
+    }
 }
 
 /// Keeps a completed file visible when its result cannot be delivered to the session.
@@ -123,7 +639,7 @@ fn written_under(name: &str, control: &std::sync::Arc<rustgis_analysis::control:
 }
 
 /// Says what an export wrote, and gives its answer (or the failure its `then` says).
-fn said(s: &mut Session, wrote: Wrote) -> CmdResult {
+pub(super) fn said(s: &mut Session, wrote: Wrote) -> CmdResult {
     let Wrote { mut answer, notes, diagnostics, then, written_path, .. } = wrote;
     let mark = s.notice_mark();
     say(s, diagnostics);
@@ -132,9 +648,9 @@ fn said(s: &mut Session, wrote: Wrote) -> CmdResult {
     }
     for note in notes {
         if written_path.is_some() {
-            s.notify_written(note, false);
+            s.say_written(note);
         } else {
-            s.notify(note, false);
+            s.say(note);
         }
     }
     if let Some(then) = then {
@@ -150,12 +666,52 @@ fn said(s: &mut Session, wrote: Wrote) -> CmdResult {
 /// then that it was written to `path`, or why not. A cancelled one says only that it was cancelled.
 pub(crate) fn drawn(
     maps: &[rustgis_map::Map],
-    notices: Vec<(rustgis_data::diagnostics::Severity, String)>,
+    mut notices: Vec<(rustgis_data::diagnostics::Severity, String)>,
     written: Result<Value, String>,
     path: String,
 ) -> Result<Wrote, String> {
     if let (Err(e), Err(_)) = (&written, rustgis_data::progress::check()) {
         return Err(e.clone());
+    }
+    // Held layers' places the drawing couldn't give in longitude/latitude ([`rustgis_map::Layer::unplaced`]):
+    // drawn without them, and said of this export, as the screen says them of the map.
+    let (mut unplaced, mut partly, mut undrawn) = (0usize, Vec::new(), Vec::new());
+    for m in maps {
+        for l in &m.layers {
+            let named = format!("map '{}', layer '{}'", m.name, l.name);
+            // Only the layers this export drew: a hidden one, or a map the layout doesn't
+            // show, keeps a count from an earlier drawing.
+            match l.unplaced_drawn() {
+                Some(Ok(n)) if *n > 0 => {
+                    unplaced += n;
+                    partly.push(format!("{named} ({n})"));
+                }
+                Some(Err(e)) => undrawn.push(format!("{named}: {e}")),
+                _ => {}
+            }
+        }
+    }
+    if written.is_ok() {
+        let warn = rustgis_data::diagnostics::Severity::Warning;
+        if unplaced > 0 {
+            notices.push((
+                warn,
+                format!(
+                    "{path}: {unplaced} feature(s) have a place that can't be given in longitude/latitude, drawn without it ({})",
+                    crate::listed(&partly)
+                ),
+            ));
+        }
+        if !undrawn.is_empty() {
+            notices.push((
+                warn,
+                format!(
+                    "{path}: {} layer(s) aren't drawn, as their system can't be given in longitude/latitude: {}",
+                    undrawn.len(),
+                    crate::listed(&undrawn)
+                ),
+            ));
+        }
     }
     // Each by its live layer, with the source it failed on: one the user removed, or opened
     // afresh meanwhile (`SourceLayer::same_opening`), is left as it is.
@@ -213,15 +769,20 @@ pub(crate) fn drawn(
         // already reported above retain their screen markers, so this cannot duplicate them.
         s.notice_landed_pixels();
         written?;
-        s.notify_written(format!("Exported {path}"), false);
+        // A front end that offers the file says so itself.
+        if !s.offers_files() {
+            s.notify_written(format!("Exported {path}"));
+        }
         Ok(())
     });
     Ok(Wrote {
         answer,
-        notes: Vec::new(),
+        notes: Default::default(),
         diagnostics: notices,
         refused_notes,
         written_path,
+        // Its caller's, which placed the file ([`place`]).
+        download: None,
         then: Some(then),
         #[cfg(not(target_arch = "wasm32"))]
         owner: None,
@@ -230,21 +791,47 @@ pub(crate) fn drawn(
     })
 }
 
-/// What drawing an export on `copy` (a copy of the session) said, each notice with its severity,
-/// to say again where the export lands; past the notices a session keeps, how many earlier ones
-/// there were. `path` names the file in that count.
-pub(crate) fn copy_notices(copy: &mut Session, path: &str) -> Vec<(rustgis_data::diagnostics::Severity, String)> {
+/// [`drawn`] for an export drawn on `copy`, a copy of the session: what drawing it said, a loss
+/// kept with its code and said with the export's notes ([`copy_notices_coded`]).
+pub(crate) fn drawn_on(copy: &mut Session, written: Result<Value, String>, path: String) -> Result<Wrote, String> {
+    let (coded, said): (Vec<_>, Vec<_>) = copy_notices_coded(copy, &path).into_iter().partition(|(_, note)| note.loss.is_some());
+    let said = said.into_iter().map(|(severity, note)| (severity, note.text)).collect();
+    let mut wrote = drawn(&copy.project.maps, said, written, path)?;
+    wrote.notes.extend(coded.into_iter().map(|(_, note)| note));
+    Ok(wrote)
+}
+
+/// What drawing an export on `copy` (a copy of the session) said, each notice with its severity
+/// and its loss code, to say again where the export lands; past the notices a session keeps, how
+/// many earlier ones there were. `path` names the file in that count.
+pub(crate) fn copy_notices_coded(copy: &mut Session, path: &str) -> Vec<(rustgis_data::diagnostics::Severity, rustgis_data::loss::Note)> {
     let kept = std::mem::take(&mut copy.notices);
     let earlier = copy.notices_given().saturating_sub(kept.len() as u64);
     let mut said = Vec::new();
     if earlier > 0 {
         said.push((
             rustgis_data::diagnostics::Severity::Warning,
-            format!("{path}: {earlier} earlier notices from drawing it aren't shown"),
+            rustgis_data::loss::Note::plain(format!("{path}: {earlier} earlier notices from drawing it aren't shown")),
         ));
     }
-    said.extend(kept.into_iter().map(|n| (n.severity, n.text)));
+    said.extend(kept.into_iter().map(|n| (n.severity, rustgis_data::loss::Note { loss: n.loss(), text: n.text, tally: None })));
     said
+}
+
+/// [`say`] for notices with their loss codes: one with a code is said as that loss.
+pub(crate) fn say_coded(s: &mut Session, notices: Vec<(rustgis_data::diagnostics::Severity, rustgis_data::loss::Note)>) {
+    use rustgis_data::diagnostics::Severity;
+    for (severity, note) in notices {
+        if note.loss.is_some() {
+            s.say(note);
+            continue;
+        }
+        match severity {
+            Severity::Error => s.notify(note.text, true),
+            Severity::Warning => s.warn(note.text),
+            Severity::Info => s.notify(note.text, false),
+        }
+    }
 }
 
 /// Says `notices` (what an export said on a copy of the session) in `s`, each as it was said.
@@ -297,21 +884,35 @@ impl ExportRun {
         self.started.clone()
     }
 
-    /// Writes the file, blocking until it's written; `control` stops it and counts its progress
-    /// (see [`rustgis_analysis::control`]). A cancelled export leaves no file, or the one there
-    /// before.
+    /// Writes the file, or stages it if installing it needs the live session. `control` stops the
+    /// work and counts its progress (see [`rustgis_analysis::control`]). A cancelled export leaves
+    /// no file, or the one there before.
+    ///
+    /// On Linux, font-drawing exports wait for any in-flight background CJK font-folder scan off
+    /// the UI thread so exported files do not omit CJK glyphs; that one-time bounded scan
+    /// (`MAX_DIRS = 2_000`, `MAX_FILES = 20_000`) does not observe `control` Cancel while waiting.
     pub fn run(self, control: &std::sync::Arc<rustgis_analysis::control::Control>) -> Result<Wrote, String> {
         let inputs = self.started.capture_inputs.then(rustgis_data::provenance::Capture::start);
         let ExportRun { name, work, started } = self;
+        let command = started.command;
         let owner = started.owner;
         owner.check()?;
         let current = owner.clone();
         let still = std::sync::Arc::new(move || current.check().is_ok());
         // A bug in a writer must not take the app down.
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            crate::render::rustgis_tiles::cache::with_still(still, || written_under(name, control, work))
+            crate::render::rustgis_tiles::cache::with_still(still, || {
+                if uses_fonts(command) {
+                    rustgis_render::fonts::with_blocking_cjk_scan(|| written_under(name, control, work))
+                } else {
+                    written_under(name, control, work)
+                }
+            })
         }))
-        .unwrap_or_else(|_| Err(format!("{name} failed unexpectedly")))
+        .unwrap_or_else(|payload| {
+            let incident = rustgis_data::incident::caught(payload.as_ref());
+            Err(rustgis_data::incident::message(name, false, &incident.id))
+        })
         .map(|w| Wrote { owner: Some(owner), crs_used: rustgis_data::raster::crs::take_used(), ..w });
         if let Some(inputs) = inputs {
             started.inputs.lock().unwrap_or_else(|e| e.into_inner()).extend(inputs.inputs());
@@ -362,6 +963,15 @@ pub(crate) fn export_start_raw(s: &mut Session, op: crate::policy::Authorized<cr
 /// its answer: the troubleshooting history files what it says (its failure too) under that
 /// command, and the session's log has its entry, as when it runs here.
 pub fn export_land(s: &mut Session, started: Started, done: Result<Wrote, String>) -> CmdResult {
+    let landed = export_land_floored(s, started, done);
+    // A landed export (a field package's) may record ids packages hold: kept as any command's are.
+    s.keep_field_floors();
+    landed
+}
+
+/// [`export_land`], before field packages' id floors are kept.
+#[cfg(not(target_arch = "wasm32"))]
+fn export_land_floored(s: &mut Session, started: Started, done: Result<Wrote, String>) -> CmdResult {
     let _inputs = s.log.on().then(rustgis_data::provenance::Capture::start);
     rustgis_data::provenance::record(started.inputs.lock().unwrap_or_else(|e| e.into_inner()).iter().cloned());
     let Started { command, params, at, start, owner, project, .. } = started;
@@ -417,8 +1027,9 @@ mod tests {
                 answer: serde_json::json!({"path": "x"}),
                 diagnostics: Vec::new(),
                 refused_notes: Vec::new(),
-                notes: vec!["Exported x".into()],
+                notes: ["Exported x"].into_iter().collect(),
                 written_path: Some("x".into()),
+                download: None,
                 then: None,
                 #[cfg(not(target_arch = "wasm32"))]
                 owner: None,
@@ -436,5 +1047,60 @@ mod tests {
             Err("cancelled".into())
         });
         assert!(written_under("Export Raster", &control, work).err().unwrap().contains("was cancelled"));
+    }
+
+    #[test]
+    fn write_here_rejects_font_exports_while_cjk_scan_is_pending() {
+        struct PendingGuard;
+        impl Drop for PendingGuard {
+            fn drop(&mut self) {
+                TEST_CJK_SCAN_PENDING.set(false);
+            }
+        }
+
+        let mut s = Session::new(crate::Project::default());
+        TEST_CJK_SCAN_PENDING.set(true);
+        let _guard = PendingGuard;
+
+        // Font-drawing synchronous exports fail fast rather than blocking the UI thread or writing missing glyphs.
+        let err = write_here(&mut s, &serde_json::json!({"path": "out.png"}), "share.exportMap").unwrap_err();
+        assert!(err.contains("CJK font folder scan is still running"), "{err}");
+
+        // Non-font exports (e.g. tables) are unaffected by a pending CJK scan and proceed to normal validation.
+        let table_err =
+            write_here(&mut s, &serde_json::json!({"layer": "NoSuchLayer", "path": "out.csv"}), "share.exportTable").unwrap_err();
+        assert!(!table_err.contains("CJK font folder scan"), "{table_err}");
+
+        // A file command that draws with fonts waits on the desktop too, before anything is made.
+        let made = std::cell::Cell::new(false);
+        let build = |_: &mut Session, _: Output<'_>| {
+            made.set(true);
+            Err::<Made, String>("not reached".into())
+        };
+        let err = file_command(&mut s, "presentation.export", &serde_json::json!({"path": "deck.pdf"}), build).unwrap_err();
+        assert!(err.contains("CJK font folder scan is still running"), "{err}");
+        assert!(!made.get());
+    }
+
+    /// A download the queue refuses (a file not made within the room, past the limit) says what
+    /// making it said, as one that isn't made does. The command here only reads the project, so
+    /// its failure withdraws no warnings.
+    #[test]
+    fn a_download_the_queue_refuses_says_what_making_it_said() {
+        let mut s = Session::new(crate::Project::default());
+        s.queue_gp_files = true;
+        s.download_cap = Some(10);
+        let big_file = crate::CommandSpec::new("test.bigFile", "Big file", "Test", |s, p| {
+            download_command(s, "test.bigFile", p, |s, _| {
+                s.warn("made it with a note");
+                Ok(Made::new(vec![0; 100], serde_json::Value::Null))
+            })
+        });
+        s.registry.commands.push(big_file.view());
+        let mark = s.notice_mark();
+        let err = s.run("test.bigFile", &serde_json::json!({"path": "big.bin"})).unwrap_err();
+        assert!(err.contains("big.bin"), "{err}");
+        assert!(s.notices_since(mark).iter().any(|n| n.text == "made it with a note"), "{:?}", s.notices_since(mark));
+        assert!(s.take_gp_files().is_empty());
     }
 }
