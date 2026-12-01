@@ -63,7 +63,7 @@ cask "rustgis" do
   zap trash: [
     "~/Library/Application Support/HuaGIS",
     "~/Library/Caches/HuaGIS",
-    "~/Library/Saved Application State/org.rustgis.RustGIS.savedState",
+    "~/Library/Saved Application State/org.huagis.HuaGIS.savedState",
   ]
 end
 RUBY

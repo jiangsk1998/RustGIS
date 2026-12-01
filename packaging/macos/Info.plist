@@ -4,7 +4,7 @@
 <dict>
   <key>CFBundleName</key><string>HuaGIS</string>
   <key>CFBundleDisplayName</key><string>HuaGIS</string>
-  <key>CFBundleIdentifier</key><string>org.rustgis.RustGIS</string>
+  <key>CFBundleIdentifier</key><string>org.huagis.HuaGIS</string>
   <key>CFBundleVersion</key><string>@VERSION@</string>
   <key>CFBundleShortVersionString</key><string>@VERSION@</string>
   <key>CFBundleExecutable</key><string>rustgis</string>
