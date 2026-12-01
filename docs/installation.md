@@ -2,14 +2,14 @@
 
 ## Install with an agent
 
-Point your agent at the [RustGIS skill](https://github.com/opengeos/RustGIS/blob/main/skills/rustgis/SKILL.md)
-and ask it to install RustGIS. The skill picks the platform, installs the app and `rustgis-cli`,
+Point your agent at the [HuaGIS skill](https://github.com/huagis/HuaGIS/blob/main/skills/huagis/SKILL.md)
+and ask it to install HuaGIS. The skill picks the platform, installs the app and `huagis-cli`,
 checks the release checksum, and registers the MCP server. The same skill is how an agent manages
 the desktop app that is already open.
 
 ## Microsoft Store
 
-On Windows 10 and 11, the easiest way to install RustGIS is from the Microsoft Store, which
+On Windows 10 and 11, the easiest way to install HuaGIS is from the Microsoft Store, which
 signs the app and keeps it up to date:
 
 [![Get it from Microsoft](https://get.microsoft.com/images/en-us%20dark.svg){ width="200" }](https://apps.microsoft.com/detail/9ppjw8h561lq?mode=direct)
@@ -21,8 +21,8 @@ Google Play for Android and on the App Store for iPhone and iPad:
 
 <div class="store-badges" markdown>
 
-[![Get it on Google Play](https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png){ .store-badge-play }](https://play.google.com/store/apps/details?id=org.rustgis.mobile)
-[![Download on the App Store](https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg)](https://apps.apple.com/app/rustgis/id6834987896)
+[![Get it on Google Play](https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png){ .store-badge-play }](https://play.google.com/store/apps/details?id=org.huagis.mobile)
+[![Download on the App Store](https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg)](https://apps.apple.com/app/huagis/id6834987896)
 
 </div>
 
@@ -31,47 +31,47 @@ Play.
 
 ## Download
 
-Each [GitHub release](https://github.com/opengeos/RustGIS/releases/latest) carries ready-to-run
-builds of the desktop app and `rustgis-cli`. The same files, grouped by platform, are mirrored at
-**[downloads.rustgis.app](https://downloads.rustgis.app)**:
+Each [GitHub release](https://github.com/huagis/HuaGIS/releases/latest) carries ready-to-run
+builds of the desktop app and `huagis-cli`. The same files, grouped by platform, are mirrored at
+**[downloads.huagis.app](https://downloads.huagis.app)**:
 
 | Platform | File |
 | --- | --- |
-| Windows x64 / arm64 (installer, no admin rights) | `RustGIS-<version>-windows-x86_64-setup.exe` / `RustGIS-<version>-windows-aarch64-setup.exe` |
-| Windows x64 / arm64 (installer for all users) | `RustGIS-<version>-windows-x86_64.msi` / `RustGIS-<version>-windows-aarch64.msi` |
-| Windows x64 / arm64 (no install) | `RustGIS-<version>-windows-x86_64-portable.zip` / `RustGIS-<version>-windows-aarch64-portable.zip` (unzip and run `rustgis.exe`) |
-| Windows x64 / arm64 (Microsoft Store package) | `RustGIS-<version>-windows-x86_64.msix` / `RustGIS-<version>-windows-aarch64.msix` |
-| macOS Apple Silicon | `RustGIS-<version>-macos-aarch64.dmg` |
-| macOS Intel | `RustGIS-<version>-macos-x86_64.dmg` |
-| Linux x64 / arm64 (Debian, Ubuntu) | `rustgis_<version>_amd64.deb` / `rustgis_<version>_arm64.deb` |
-| Linux x64 / arm64 (Fedora, RHEL, openSUSE) | `rustgis-<version>-1.x86_64.rpm` / `rustgis-<version>-1.aarch64.rpm` |
-| Linux x64 / arm64 (any distribution, no install) | `RustGIS-<version>-linux-x86_64.AppImage` / `RustGIS-<version>-linux-aarch64.AppImage` |
-| Linux x64 / arm64 (other) | `RustGIS-<version>-linux-x86_64.tar.gz` / `RustGIS-<version>-linux-aarch64.tar.gz` |
-| Android arm64 / x86_64 (phones, tablets and emulators; see [Field Work](user-guide/field-work.md)) | `RustGIS-<version>-android-arm64.apk` / `RustGIS-<version>-android-x86_64.apk` |
+| Windows x64 / arm64 (installer, no admin rights) | `HuaGIS-<version>-windows-x86_64-setup.exe` / `HuaGIS-<version>-windows-aarch64-setup.exe` |
+| Windows x64 / arm64 (installer for all users) | `HuaGIS-<version>-windows-x86_64.msi` / `HuaGIS-<version>-windows-aarch64.msi` |
+| Windows x64 / arm64 (no install) | `HuaGIS-<version>-windows-x86_64-portable.zip` / `HuaGIS-<version>-windows-aarch64-portable.zip` (unzip and run `huagis.exe`) |
+| Windows x64 / arm64 (Microsoft Store package) | `HuaGIS-<version>-windows-x86_64.msix` / `HuaGIS-<version>-windows-aarch64.msix` |
+| macOS Apple Silicon | `HuaGIS-<version>-macos-aarch64.dmg` |
+| macOS Intel | `HuaGIS-<version>-macos-x86_64.dmg` |
+| Linux x64 / arm64 (Debian, Ubuntu) | `huagis_<version>_amd64.deb` / `huagis_<version>_arm64.deb` |
+| Linux x64 / arm64 (Fedora, RHEL, openSUSE) | `huagis-<version>-1.x86_64.rpm` / `huagis-<version>-1.aarch64.rpm` |
+| Linux x64 / arm64 (any distribution, no install) | `HuaGIS-<version>-linux-x86_64.AppImage` / `HuaGIS-<version>-linux-aarch64.AppImage` |
+| Linux x64 / arm64 (other) | `HuaGIS-<version>-linux-x86_64.tar.gz` / `HuaGIS-<version>-linux-aarch64.tar.gz` |
+| Android arm64 / x86_64 (phones, tablets and emulators; see [Field Work](user-guide/field-work.md)) | `HuaGIS-<version>-android-arm64.apk` / `HuaGIS-<version>-android-x86_64.apk` |
 
-On macOS the command-line tool is a separate `rustgis-cli-<version>-macos-<arch>.tar.gz`;
-the other packages include it (the Windows installers and the MSIX add `rustgis-cli` to every
+On macOS the command-line tool is a separate `huagis-cli-<version>-macos-<arch>.tar.gz`;
+the other packages include it (the Windows installers and the MSIX add `huagis-cli` to every
 new terminal). `SHA256SUMS` lists the checksum of every file.
 
 The AppImages carry update information, so tools such as Gear Lever can update them to the
 latest release. AppImageUpdate, and AppImageLauncher through the AppImageUpdate library, download
 only the parts that changed, with the `.zsync` file published beside each AppImage.
 
-On Windows, `setup.exe` installs for your account in `%LOCALAPPDATA%\Programs\RustGIS` and needs
+On Windows, `setup.exe` installs for your account in `%LOCALAPPDATA%\Programs\HuaGIS` and needs
 no admin rights; the `.msi` installs for every user in `Program Files` and suits managed
-deployment (`msiexec /i RustGIS-<version>-windows-<arch>.msi /qn`, where `<arch>` is `x86_64` or
+deployment (`msiexec /i HuaGIS-<version>-windows-<arch>.msi /qn`, where `<arch>` is `x86_64` or
 `aarch64`). Both add a Start menu
-entry, open `.rgis` projects, list RustGIS under **Open with** for `.geojson`, and
+entry, open `.rgis` projects, list HuaGIS under **Open with** for `.geojson`, and
 uninstall from **Settings › Apps**.
 
-RustGIS installed with `setup.exe` (by hand or by winget, which runs it) updates itself: **Help ›
+HuaGIS installed with `setup.exe` (by hand or by winget, which runs it) updates itself: **Help ›
 Check for Updates** shows a newer release's version and notes, and **Download and Install**
 downloads that release's `setup.exe` for your computer and checks it against the release's
 `SHA256SUMS` before it may run. That catches a damaged or incomplete download; it can't tell a
 replaced release, whose checksums would be replaced too, until Windows builds are signed.
-**Install and Restart** then closes RustGIS (asking to save unsaved changes first), installs the
+**Install and Restart** then closes HuaGIS (asking to save unsaved changes first), installs the
 update over it and opens it again; settings, plugins and data stay where they are. Chosen and
-then cancelled at the save question, the update installs the next time RustGIS closes. The next
+then cancelled at the save question, the update installs the next time HuaGIS closes. The next
 start says whether the new version arrived. The `.msi`, the Store and the portable zip update
 their own way.
 
@@ -87,44 +87,44 @@ publisher, choose **More info › Run anyway**.
 
 ## Package managers
 
-RustGIS is also published to these package managers, which keep it up to date:
+HuaGIS is also published to these package managers, which keep it up to date:
 
 | Platform | Command |
 | --- | --- |
-| Windows x64 ([winget](https://learn.microsoft.com/windows/package-manager/)) | `winget install OpenGeos.RustGIS` (x64 only for now: on ARM64, use the ARM64 setup.exe or .msi above) |
-| macOS and Linux ([Homebrew](https://github.com/Homebrew/homebrew-cask/blob/main/Casks/r/rustgis.rb)) | `brew install --cask rustgis` (the DMG on macOS, the AppImage on Linux) |
-| macOS and Linux, command-line tool only (Homebrew) | `brew install opengeos/rustgis/rustgis-cli` |
-| Arch Linux ([AUR](https://aur.archlinux.org/packages/rustgis-bin)) | `yay -S rustgis-bin` (or any AUR helper) |
-| Fedora ([COPR](https://copr.fedorainfracloud.org/coprs/giswqs/rustgis/)) | `sudo dnf copr enable giswqs/rustgis && sudo dnf install rustgis` |
+| Windows x64 ([winget](https://learn.microsoft.com/windows/package-manager/)) | `winget install OpenGeos.HuaGIS` (x64 only for now: on ARM64, use the ARM64 setup.exe or .msi above) |
+| macOS and Linux ([Homebrew](https://github.com/Homebrew/homebrew-cask/blob/main/Casks/r/huagis.rb)) | `brew install --cask huagis` (the DMG on macOS, the AppImage on Linux) |
+| macOS and Linux, command-line tool only (Homebrew) | `brew install huagis/huagis/huagis-cli` |
+| Arch Linux ([AUR](https://aur.archlinux.org/packages/huagis-bin)) | `yay -S huagis-bin` (or any AUR helper) |
+| Fedora ([COPR](https://copr.fedorainfracloud.org/coprs/giswqs/huagis/)) | `sudo dnf copr enable giswqs/huagis && sudo dnf install huagis` |
 
 winget installs for your account with the setup.exe; add `--scope machine` for the `.msi`. Close
-RustGIS and `rustgis-cli` before `winget upgrade`: the setup.exe, run silently, waits 30 seconds
+HuaGIS and `huagis-cli` before `winget upgrade`: the setup.exe, run silently, waits 30 seconds
 for each to close and otherwise stops without installing (exit code 2), rather than replace only
 part of it. The same goes for Help › Check for Updates › Install and Restart: close any other
-RustGIS window first, or the update waits for it and then isn't installed (RustGIS says so).
-The `rustgis` cask is in Homebrew's own repository, so it needs no tap. The `rustgis-cli`
-formula comes from the opengeos/rustgis tap; installing it by that full name trusts just that
+HuaGIS window first, or the update waits for it and then isn't installed (HuaGIS says so).
+The `huagis` cask is in Homebrew's own repository, so it needs no tap. The `huagis-cli`
+formula comes from the huagis/huagis tap; installing it by that full name trusts just that
 formula, with no separate `brew trust` step. If you installed the app from that tap
-before (`opengeos/rustgis/rustgis`), it keeps updating from there; to move to Homebrew's cask,
-run `brew uninstall --cask opengeos/rustgis/rustgis && brew install --cask rustgis`.
+before (`huagis/huagis/huagis`), it keeps updating from there; to move to Homebrew's cask,
+run `brew uninstall --cask huagis/huagis/huagis && brew install --cask huagis`.
 Each package is the same build as the release page, and a new release reaches the package
 managers shortly after it is published (winget after Microsoft's review).
 
 ## From source
 
-RustGIS builds from source with a recent stable Rust toolchain (1.90 or later), a C compiler (for
+HuaGIS builds from source with a recent stable Rust toolchain (1.90 or later), a C compiler (for
 the C code some dependencies bundle; see [Architecture](architecture.md#pure-rust)) and `curl`
 (to download the sample data).
 
 ```sh
-git clone https://github.com/opengeos/RustGIS.git
-cd RustGIS
-cargo run --release -p rustgis            # the desktop app
-cargo build --release -p rustgis-cli      # the command-line tool
+git clone https://github.com/huagis/HuaGIS.git
+cd HuaGIS
+cargo run --release -p huagis            # the desktop app
+cargo build --release -p huagis-cli      # the command-line tool
 ```
 
 The build downloads the Natural Earth sample data from
-[rustgis-assets](https://github.com/opengeos/rustgis-assets). To build offline, download
+[huagis-assets](https://github.com/huagis/huagis-assets). To build offline, download
 `countries.geojson`, `cities.geojson`, `rivers.geojson` and `lakes.geojson` from `https://assets.rustgis.app/data/` once and point the build at them:
 
 ```sh
@@ -138,14 +138,14 @@ RUSTGIS_DATA_DIR=/path/to/data cargo build --release
 | Linux (X11 and Wayland) | Supported |
 | macOS | Supported |
 | Windows | Supported |
-| Android | The [field app](user-guide/field-work.md) from [Google Play](https://play.google.com/store/apps/details?id=org.rustgis.mobile), or the signed APKs with each release from v0.7.0 on |
-| iOS and iPadOS | The [field app](user-guide/field-work.md) from the [App Store](https://apps.apple.com/app/rustgis/id6834987896) |
-| Web browser | Supported: [web.rustgis.app](https://web.rustgis.app) (WebGPU or WebGL2), installable as an app on iOS, Android and desktops ([how](#install-the-web-app)) |
+| Android | The [field app](user-guide/field-work.md) from [Google Play](https://play.google.com/store/apps/details?id=org.huagis.mobile), or the signed APKs with each release from v0.7.0 on |
+| iOS and iPadOS | The [field app](user-guide/field-work.md) from the [App Store](https://apps.apple.com/app/huagis/id6834987896) |
+| Web browser | Supported: [web.huagis.app](https://web.huagis.app) (WebGPU or WebGL2), installable as an app on iOS, Android and desktops ([how](#install-the-web-app)) |
 
 ## Web app
 
-RustGIS also runs in the browser, compiled to WebAssembly: open
-**[web.rustgis.app](https://web.rustgis.app)**. It is the same app, with these differences:
+HuaGIS also runs in the browser, compiled to WebAssembly: open
+**[web.huagis.app](https://web.huagis.app)**. It is the same app, with these differences:
 
 - **Open** and **Add Data** use the browser's file picker, and you can drop files on the page.
   GeoJSON, CSV, GeoTIFF, ASCII grids, `.rgis` projects and the other formats in
@@ -154,14 +154,14 @@ RustGIS also runs in the browser, compiled to WebAssembly: open
 - **Save** and **Export** download the file. **Save As**, and the first **Save** of a project,
   ask for the file name first; the browser decides which folder downloads go to (Firefox, for
   one, saves to its Downloads folder unless told to ask). A project opened from a file is named
-  after it, and **Save** downloads it under that name again. The browser doesn't tell RustGIS
+  after it, and **Save** downloads it under that name again. The browser doesn't tell HuaGIS
   whether it saved a download (its save prompt can be cancelled), so **Save** keeps any unsaved
   changes, and **Save As** to a different name makes the project unsaved. Closing or leaving
   the tab asks first while there are unsaved changes; an unchanged project stays clean.
 - The interface uses the built-in font, because a web page can't read installed fonts. Choosing
   Chinese, Japanese, Korean or Persian downloads a font for that script.
 - Process plugins (including Python plugins), and the formats read through GDAL or DuckDB,
-  need the desktop app or `rustgis-cli`.
+  need the desktop app or `huagis-cli`.
 
 The web app opens the way **Settings › Start-up** says (remembered in the browser). The URL can
 override that for one visit: add `?blank` to start with an empty project,
@@ -207,17 +207,17 @@ opens a Sentinel-2 scene of Lake Geneva.
 `?embed` runs the app inside another page, as the [Python package's notebook widget](python.md)
 does: it starts blank, keeps its settings in memory rather than in the browser, and exchanges
 the project with the page that frames it through `postMessage` (the messages are described in
-`apps/rustgis-web/src/embed.rs`).
+`apps/huagis-web/src/embed.rs`).
 
 ### Install the web app
 
 The web app installs like an app on phones, tablets and computers, with its own icon and a window
 without the browser's toolbars, and starts without a network connection once it has been opened
-online. Nothing is downloaded from an app store, and it updates itself from web.rustgis.app.
+online. Nothing is downloaded from an app store, and it updates itself from web.huagis.app.
 
 | Platform | How |
 | --- | --- |
-| iPhone and iPad | Open web.rustgis.app in Safari, tap **Share**, then **Add to Home Screen** |
+| iPhone and iPad | Open web.huagis.app in Safari, tap **Share**, then **Add to Home Screen** |
 | Android | Open it in Chrome, tap the **⋮** menu, then **Install app** (or **Add to Home screen**) |
 | Windows, macOS, Linux, ChromeOS | In Chrome or Edge, click the install icon at the right of the address bar (or **⋮ › Cast, save and share › Install page as app**) |
 | Mac (Safari 17 or later) | **File › Add to Dock** |
@@ -238,7 +238,7 @@ distributions' clang can; on macOS, Apple's can't, so install `llvm` with Homebr
 `bin` first on your `PATH`. Then:
 
 ```sh
-cd apps/rustgis-web
+cd apps/huagis-web
 trunk serve          # http://127.0.0.1:8772
 trunk build --release   # output in dist/web
 cargo xtask web-pwa ../../dist/web   # add the service worker (offline start), as the deploy does
@@ -249,15 +249,15 @@ stale cache.
 
 ### Self-host the static build
 
-Download `RustGIS-<version>-web.zip` from the
-[GitHub release](https://github.com/opengeos/RustGIS/releases) and unzip it into a directory of
+Download `HuaGIS-<version>-web.zip` from the
+[GitHub release](https://github.com/huagis/HuaGIS/releases) and unzip it into a directory of
 its own (or the document root, if the server serves nothing else). Serve it over HTTP, rather
 than opening `index.html` as a local file. For a local preview, run `python3 -m http.server 8080`
 from the extracted directory and open `http://localhost:8080/`. Browsers do not let a page opened
 as a local file start the app, so it shows these steps instead.
 
 The archive uses relative URLs, so it can be hosted at the root or under a path such as
-`https://example.com/rustgis/` (with the trailing slash). Use HTTPS, or `localhost` for local
+`https://example.com/huagis/` (with the trailing slash). Use HTTPS, or `localhost` for local
 use, to install the app and start it offline. The ZIP includes the service worker and contains
 no analytics tag.
 
@@ -267,7 +267,7 @@ A ready-made image of the web app, served by nginx, is published to the GitHub C
 Registry for x86-64 and arm64, so you need only [Docker](https://docs.docker.com/get-docker/):
 
 ```sh
-docker run --rm -p 8080:8080 ghcr.io/opengeos/rustgis   # http://localhost:8080
+docker run --rm -p 8080:8080 ghcr.io/huagis/huagis   # http://localhost:8080
 ```
 
 `latest` (also tagged `edge`) is the newest build of `main`; `0.5.0` or `0.5` is a given
@@ -277,47 +277,47 @@ To build the image yourself, the `Dockerfile` at the root of the repository buil
 the way the deploy does:
 
 ```sh
-docker build -t rustgis .
-docker run --rm -p 8080:8080 rustgis
+docker build -t huagis .
+docker run --rm -p 8080:8080 huagis
 ```
 
 The image holds only the built files and runs nginx as a non-root user on port 8080. Its pages
 check for a newer build on every load, so the app's new-version notice offers the next image you
-deploy. Unlike web.rustgis.app, it carries no analytics. Put it behind a reverse proxy that
+deploy. Unlike web.huagis.app, it carries no analytics. Put it behind a reverse proxy that
 serves HTTPS: browsers install the app and start its service worker only over HTTPS (or on
 `localhost`). The app's addresses are relative, so the proxy can also serve it under a path,
-such as `https://example.com/rustgis/`, passing requests on without the path. Signing in to
+such as `https://example.com/huagis/`, passing requests on without the path. Signing in to
 ArcGIS from your copy needs an OAuth app of your own whose redirect URLs list the copy's
-`oauth-callback.html`, as RustGIS's own app accepts only web.rustgis.app's (see
+`oauth-callback.html`, as HuaGIS's own app accepts only web.huagis.app's (see
 [Secured ArcGIS services](user-guide/data-formats.md#secured-arcgis-services)).
 
 The image is for the platform of the machine that builds it. To build it for another, such as
 on an Apple silicon Mac for an x86-64 server, add `--platform linux/amd64` to `docker build`.
 With a builder that can build several platforms (one made by `docker buildx create --use`, or
 Docker Desktop's containerd image store),
-`docker buildx build --platform linux/amd64,linux/arm64 -t <registry>/rustgis --push .`
+`docker buildx build --platform linux/amd64,linux/arm64 -t <registry>/huagis --push .`
 publishes one image for both. The app itself is WebAssembly, so it is compiled once, on the
 machine that builds it, whichever platforms the image is for.
 
 ### The command line in Docker
 
-`ghcr.io/opengeos/rustgis-cli` holds the [command line](cli.md), `rustgis-cli`, on a slim Debian,
+`ghcr.io/huagis/huagis-cli` holds the [command line](cli.md), `huagis-cli`, on a slim Debian,
 for x86-64 and arm64, with the same tags. It runs in `/data`, so mount the folder to work on
 there:
 
 ```sh
-docker run --rm -v "$PWD:/data" ghcr.io/opengeos/rustgis-cli info cities.geojson
-docker run --rm -v "$PWD:/data" ghcr.io/opengeos/rustgis-cli render cities.geojson map.png --basemap ocean
+docker run --rm -v "$PWD:/data" ghcr.io/huagis/huagis-cli info cities.geojson
+docker run --rm -v "$PWD:/data" ghcr.io/huagis/huagis-cli render cities.geojson map.png --basemap ocean
 ```
 
 It runs as a user with ID 1000, the first user on most Linux systems, so the files it writes are
 yours; elsewhere, add `--user "$(id -u):$(id -g)" -e HOME=/tmp`. The optional GDAL, DuckDB and
 GeoLibre programs aren't in the image. To build it yourself:
-`docker build -f packaging/docker/cli.Dockerfile -t rustgis-cli .`
+`docker build -f packaging/docker/cli.Dockerfile -t huagis-cli .`
 
 ## Fonts
 
-RustGIS uses an installed sans-serif when it finds one (Segoe UI, San Francisco, Arial, Inter,
+HuaGIS uses an installed sans-serif when it finds one (Segoe UI, San Francisco, Arial, Inter,
 Noto Sans, Open Sans or DejaVu Sans) and falls back to a built-in face. Set
 `RUSTGIS_BUILTIN_FONTS=1` to always use the built-in face.
 
@@ -327,17 +327,17 @@ The desktop app and the command line keep their files in three folders:
 
 | Folder | Holds | Windows | macOS | Linux |
 | --- | --- | --- | --- | --- |
-| Settings | preferences (`prefs.json`), the crash log, AI Assistant sign-ins and skills | `%APPDATA%\RustGIS` | `~/Library/Application Support/RustGIS` | `$XDG_CONFIG_HOME/rustgis` (`~/.config/rustgis`) |
-| Data | installed plugins and what they remember (`plugins/settings/`), the GeoLibre runner and recovery copies of unsaved work | `%LOCALAPPDATA%\RustGIS` | `~/Library/Application Support/RustGIS` | `$XDG_DATA_HOME/rustgis` (`~/.local/share/rustgis`) |
-| Cache | GDAL and DuckDB conversions | `%LOCALAPPDATA%\RustGIS\cache` | `~/Library/Caches/RustGIS` | `$XDG_CACHE_HOME/rustgis` (`~/.cache/rustgis`) |
+| Settings | preferences (`prefs.json`), the crash log, AI Assistant sign-ins and skills | `%APPDATA%\HuaGIS` | `~/Library/Application Support/HuaGIS` | `$XDG_CONFIG_HOME/huagis` (`~/.config/huagis`) |
+| Data | installed plugins and what they remember (`plugins/settings/`), the GeoLibre runner and recovery copies of unsaved work | `%LOCALAPPDATA%\HuaGIS` | `~/Library/Application Support/HuaGIS` | `$XDG_DATA_HOME/huagis` (`~/.local/share/huagis`) |
+| Cache | GDAL and DuckDB conversions | `%LOCALAPPDATA%\HuaGIS\cache` | `~/Library/Caches/HuaGIS` | `$XDG_CACHE_HOME/huagis` (`~/.cache/huagis`) |
 
 Set `RUSTGIS_CONFIG_DIR`, `RUSTGIS_APP_DATA_DIR` or `RUSTGIS_CACHE_DIR` to use another folder
-instead, for a portable install on a USB drive, for example. The folder is used as is, and RustGIS
+instead, for a portable install on a USB drive, for example. The folder is used as is, and HuaGIS
 keeps the same files in it (`plugins/`, `geolibre/` and `recovery/` in the data folder, `gdal/` and `duckdb/`
 in the cache folder). `RUSTGIS_PLUGINS_DIR`, `RUSTGIS_GDAL_CACHE` and `RUSTGIS_DUCKDB_CACHE` name
 the plugins folder and the GDAL and DuckDB caches themselves, ahead of these.
 
-## If RustGIS closes unexpectedly
+## If HuaGIS closes unexpectedly
 
 The desktop app writes its internal errors to `crash.log` in its
 [settings folder](#settings-data-and-cache-folders): one that closed the app, and also one it
@@ -345,9 +345,9 @@ recovered from (an error in the AI Assistant, for example, stops the request and
 chat instead of closing the app). The next launch moves the log to `crash-last.log` and names the
 file in a notice.
 
-Attach it to a [bug report](https://github.com/opengeos/RustGIS/issues/new?template=bug_report.yml).
-It holds the version, the operating system, the error message and where in RustGIS it happened.
-An error message can quote what RustGIS was working on, such as a file path or a layer name, so
+Attach it to a [bug report](https://github.com/huagis/HuaGIS/issues/new?template=bug_report.yml).
+It holds the version, the operating system, the error message and where in HuaGIS it happened.
+An error message can quote what HuaGIS was working on, such as a file path or a layer name, so
 read the log first and remove anything you don't want to share.
 
 Unsaved work isn't lost with it: the next launch offers the copy autosave kept (see
@@ -359,15 +359,15 @@ The desktop app draws its window with the graphics card through Direct3D 12 on W
 macOS and Vulkan on Linux, with OpenGL as a fallback. A graphics driver that crashes there closes
 the app before it can open a window or write `crash.log`. Choose another graphics interface with
 `--backend` (`dx12`, `vulkan`, `gl` or `metal`, or several separated by commas), from a terminal
-or in the target of a shortcut to `rustgis.exe`:
+or in the target of a shortcut to `huagis.exe`:
 
 ```sh
-rustgis --backend gl       # OpenGL
-rustgis --backend dx12     # Direct3D 12 (Windows)
-rustgis --backend vulkan   # Vulkan
-rustgis --backend metal    # Metal (macOS)
+huagis --backend gl       # OpenGL
+huagis --backend dx12     # Direct3D 12 (Windows)
+huagis --backend vulkan   # Vulkan
+huagis --backend metal    # Metal (macOS)
 ```
 
 The `WGPU_BACKEND` environment variable takes the same names, for every launch. On Windows,
-RustGIS uses Vulkan only when asked like this: some Vulkan drivers, such as Intel's for UHD 600
+HuaGIS uses Vulkan only when asked like this: some Vulkan drivers, such as Intel's for UHD 600
 series graphics, crash as the app starts. Updating the graphics driver may also help.

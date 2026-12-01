@@ -164,7 +164,7 @@ pub(crate) fn split_blob(b: &[u8]) -> Option<(GeometryFormat, Option<Extent>, Co
         return Some((GeometryFormat::Gpkg, envelope, Cow::Borrowed(body)));
     }
     if let Some(class) = spatialite_class(b) {
-        // It is a SpatiaLite blob: one RustGIS can't read (empty, compressed) is refused rather
+        // It is a SpatiaLite blob: one HuaGIS can't read (empty, compressed) is refused rather
         // than decoded as WKB.
         let (envelope, body) = spatialite(b, class)?;
         return Some((GeometryFormat::SpatiaLite, envelope, body));

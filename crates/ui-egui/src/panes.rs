@@ -3267,7 +3267,7 @@ fn no_geolibre_here(ui: &mut Ui, t: &Tokens) {
             ui.label(egui::RichText::new(tl!("Whitebox and GeoLibre tools")).font(semibold(13.0)));
             ui.label(
                 egui::RichText::new(tl!(
-                    "Not on a phone: these tools run as a program of their own, which a phone can't run. Use them in RustGIS on a computer."
+                    "Not on a phone: these tools run as a program of their own, which a phone can't run. Use them in HuaGIS on a computer."
                 ))
                 .size(11.5)
                 .color(t.text_dim),
@@ -3367,8 +3367,15 @@ fn geolibre_card(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens) {
                     }
                     ui.add_space(2.0);
                     ui.horizontal_wrapped(|ui| {
-                        ui.label(egui::RichText::new(tl!("Or")).size(11.0).color(t.text_dim));
-                        ui.add(egui::Hyperlink::from_label_and_url(tl!("Download the GeoLibre runner"), download).open_in_new_tab(true));
+                        // The manual download is an upstream link: shown in the browser build only;
+                        // the button above installs the runner in place on the desktop.
+                        #[cfg(target_arch = "wasm32")]
+                        {
+                            ui.label(egui::RichText::new(tl!("Or")).size(11.0).color(t.text_dim));
+                            ui.add(egui::Hyperlink::from_label_and_url(tl!("Download the GeoLibre runner"), download).open_in_new_tab(true));
+                        }
+                        #[cfg(not(target_arch = "wasm32"))]
+                        let _ = &download;
                         #[cfg(not(target_arch = "wasm32"))]
                         if ui.small_button(tl!("Locate…")).clicked()
                             && let Some(path) =
@@ -3398,7 +3405,7 @@ fn geolibre_card(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens) {
 }
 
 /// Why a GeoLibre runner that was found (or remembered from Locate…) isn't used, its version
-/// being outside the range this RustGIS works with: which one and how to fix it, shown on the card
+/// being outside the range this HuaGIS works with: which one and how to fix it, shown on the card
 /// and, while another runner is in use, under the tools' heading. Once: on the card
 /// (`shown_below`), not when the Locate… error drawn below it already says it.
 fn geolibre_passed_over(app: &RustGisApp, ui: &mut Ui, t: &Tokens, shown_below: bool) {
@@ -6438,10 +6445,10 @@ fn history_menu(app: &mut RustGisApp, ui: &mut Ui, i: usize, h: &rustgis_engine:
     let replay = rustgis_engine::cmd::history::replay(h);
     let why = replay.as_ref().err().cloned().unwrap_or_default();
     for (label, kind, hint) in [
-        ("Copy as Python", "python", "A call for the rustgis Python package"),
+        ("Copy as Python", "python", "A call for the Python package"),
         ("Copy as Command", "command", "A line for the Script pane"),
         // Quoted for a POSIX shell: cmd.exe and PowerShell read quotes otherwise.
-        ("Copy as CLI Command", "cli", "A rustgis-cli command, for a POSIX shell (macOS, Linux, WSL, Git Bash)"),
+        ("Copy as CLI Command", "cli", "A huagis-cli command, for a POSIX shell (macOS, Linux, WSL, Git Bash)"),
     ] {
         let r = ui.add_enabled(replay.is_ok(), egui::Button::new(tl!(label)));
         if r.on_hover_text(tl!(hint)).on_disabled_hover_text(why.as_str()).clicked() {

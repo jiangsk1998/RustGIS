@@ -2196,7 +2196,7 @@ fn qgis_annotation_pictures_charge_the_budget_only_once_placed() {
     assert!(notes.iter().any(|n| n.ends_with("picture past the 1 KiB of pictures an import takes")), "{notes:?}");
 }
 
-/// A text QGIS draws under a shape of its layer (a lower z) is drawn over it, as RustGIS draws a
+/// A text QGIS draws under a shape of its layer (a lower z) is drawn over it, as HuaGIS draws a
 /// layer's texts last: noted, with how many. A text on top, or a layer of texts only, isn't.
 #[test]
 fn qgis_annotation_texts_under_shapes_are_noted() {
@@ -2224,7 +2224,7 @@ fn qgis_annotation_texts_under_shapes_are_noted() {
 }
 
 /// An annotation layer's texts under a layer above that draws more than texts (here a marker)
-/// are noted, as RustGIS draws them over it; the top layer's own texts, with nothing above, aren't.
+/// are noted, as HuaGIS draws them over it; the top layer's own texts, with nothing above, aren't.
 #[test]
 fn qgis_annotation_texts_under_layers_above_are_noted() {
     let mut s = world();
@@ -2301,7 +2301,7 @@ fn qgis_layer_tree_groups_import_as_layer_groups() {
     assert_eq!((outer.visible, outer.expanded, outer.parent), (true, false, None));
     assert_eq!((inner.visible, inner.parent), (false, Some(outer.id)));
     assert_eq!((one.transparency, one.parent), (75.0, None));
-    // Its visibility range, in RustGIS's scales.
+    // Its visibility range, in HuaGIS's scales.
     let q = rustgis_map::qgis::QGIS_SCALE;
     assert_eq!((one.min_scale, one.max_scale), (Some(50_000.0 * q), Some(1000.0 * q)));
     assert!(empty.children.is_empty(), "kept, as QGIS keeps it");
@@ -2318,7 +2318,7 @@ fn qgis_layer_tree_groups_import_as_layer_groups() {
     assert!(notes.contains("its place in the group Outer: a web tile layer, added outside the group"), "{notes}");
     assert!(notes.contains("its place in the group Drawn as one and the opacity of a group drawn as one holding it"), "{notes}");
     assert!(notes.contains("opacity of groups drawn as one (1: Drawn as one)"), "{notes}");
-    assert!(!notes.contains("RustGIS doesn't read QGIS's group layers"), "{notes}");
+    assert!(!notes.contains("HuaGIS doesn't read QGIS's group layers"), "{notes}");
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -2404,7 +2404,7 @@ fn qgis_bookmarks_relations_rotation_and_time_import() {
         m.bookmarks[0].camera.res,
         north.camera.res
     );
-    assert!(notes.contains("its bookmarks in a coordinate system RustGIS can't read (1: Odd)"), "{notes}");
+    assert!(notes.contains("its bookmarks in a coordinate system HuaGIS can't read (1: Odd)"), "{notes}");
     assert!(notes.contains("its bookmarks whose place lies outside their coordinate system's area (1: Beyond)"), "{notes}");
     let rels = &m.editing.relationships;
     assert_eq!(rels.len(), 2, "{notes}");
@@ -2838,7 +2838,7 @@ fn qgis_categories_by_an_expression_class_by_it_where_it_reads() {
         assert_eq!(class.as_deref(), over.then_some("Big"), "row {row}");
     }
     // Boolean categories (as QGIS writes them) by such a field: matching its text "true" and
-    // "false" as they are, a boolean field's values as RustGIS prints them.
+    // "false" as they are, a boolean field's values as HuaGIS prints them.
     let bools = r#"<category value="true" type="bool" symbol="0"/><category value="false" type="bool" symbol="1"/>"#;
     // (A bare name is a field to the importer itself; one with a space is matched here.)
     for (ty, name) in [("text", "Is Big"), ("boolean", "Big Flag"), ("boolean", "big_bool")] {
@@ -2869,7 +2869,7 @@ fn qgis_categories_by_an_expression_class_by_it_where_it_reads() {
     for (row, (over, class)) in picks(l).iter().enumerate() {
         assert_eq!(class.as_deref(), Some(if *over { "true" } else { "false" }), "mixed row {row}");
     }
-    // By an expression, boolean categories match its value as RustGIS prints it.
+    // By an expression, boolean categories match its value as HuaGIS prints it.
     let by_expr = "&quot;pop_max&quot; &gt; 5000000";
     let r = s.run("style.importQgis", &json!({"layer": "Cities", "text": qml(by_expr, bools)})).unwrap();
     assert!(notes(&r).is_empty(), "{:?}", notes(&r));
@@ -3139,7 +3139,7 @@ fn label_expressions_say_what_they_lose() {
 #[test]
 fn a_qgis_styles_data_defined_settings_are_kept_where_they_read() {
     let mut s = world();
-    // Size by a field Cities has; fill by a QGIS function RustGIS lacks; outline by a field it hasn't.
+    // Size by a field Cities has; fill by a QGIS function HuaGIS lacks; outline by a field it hasn't.
     let dd = |name: &str, expr: &str| {
         format!(
             r#"<Option type="Map" name="{name}"><Option value="true" type="bool" name="active"/><Option value="{expr}" type="QString" name="expression"/><Option value="3" type="int" name="type"/></Option>"#
@@ -3693,7 +3693,7 @@ fn project_save_and_open_roundtrip() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
-/// RustGIS files are read only from regular files: a device that reports no size and never ends
+/// HuaGIS files are read only from regular files: a device that reports no size and never ends
 /// (`/dev/zero`) would exhaust memory, and a named pipe without a writer would hang the reader.
 #[cfg(unix)]
 #[test]
@@ -4361,7 +4361,7 @@ fn imported_tasks_name_outputs_and_steps_are_edited() {
     // plain output name stays in the session there too.
     assert!(!crate::cmd::items::touches_files(&s, "gp.spatialJoin", &json!({"target": "Cities", "join": "Countries", "output": "Joined"})));
     assert!(!crate::cmd::items::touches_files(&s, "gp.zonalStats", &json!({"raster": "dem", "polygons": "Countries", "output": "Zones"})));
-    // Only a plain layer name, only gp.run's (and those two's), only for RustGIS's own tools.
+    // Only a plain layer name, only gp.run's (and those two's), only for HuaGIS's own tools.
     for (command, params) in [
         ("gp.run", json!({"tool": "buffer", "params": {"output": "x.shp"}})),
         ("gp.run", json!({"tool": "buffer", "params": {"output": "sub/x"}})),
@@ -4369,7 +4369,7 @@ fn imported_tasks_name_outputs_and_steps_are_edited() {
         ("gp.run", json!({"tool": "buffer", "params": {"output": ".bashrc"}})),
         ("gp.run", json!({"tool": "geolibre:slope", "params": {"output": "slope"}})),
         ("gp.run", json!({"tool": "plugin:kit/hex", "params": {"output": "hex"}})),
-        // Not one of RustGIS's own tools, even without a prefix.
+        // Not one of HuaGIS's own tools, even without a prefix.
         ("gp.run", json!({"tool": "someOtherTool", "params": {"output": "x"}})),
         ("gp.run", json!({"tool": "buffer", "params": {"input": "Cities", "nested": {"output": "x"}}})),
         ("layer.rename", json!({"layer": "Cities", "output": "x"})),
@@ -4610,7 +4610,7 @@ fn vn2000_projection_command_and_project_persistence() {
     assert_eq!(s2.map().projection.label(), "VN-2000 / TM-3 (Vietnam) (lon_0=107.75)");
 }
 
-/// A map in NAD27 (EPSG:26717), whose most accurate datum transformation needs a grid RustGIS
+/// A map in NAD27 (EPSG:26717), whose most accurate datum transformation needs a grid HuaGIS
 /// doesn't have yet: the session says so once, naming the system, however often it draws.
 #[test]
 fn a_missing_datum_grid_is_said_once() {
@@ -5213,7 +5213,7 @@ fn raster_masks_hide_values() {
 }
 
 /// Shards of `hostile_params_never_panic`: each takes every eighth command, so the parts run side by
-/// side (opengeos/RustGIS#1201).
+/// side (huagis/HuaGIS#1201).
 const HOSTILE_SHARDS: usize = 8;
 const _: () = assert!(HOSTILE_SHARDS == 8, "add a hostile_params_never_panic_N test for each shard");
 
@@ -5381,7 +5381,7 @@ fn hostile_params_never_panic(shard: usize) {
                 | "boundaries.countries"
                 // Asks Source Cooperative for its featured products.
                 | "sourcecoop.products"
-                // Starts a sign-in's callback server (RustGIS's own app on ArcGIS Online).
+                // Starts a sign-in's callback server (HuaGIS's own app on ArcGIS Online).
                 | "arcgis.signIn"
                 // Signs every session out, which the process's other tests use (its junk is
                 // covered by an_arcgis_token_in_a_service_address_reaches_its_layers).
@@ -16195,15 +16195,15 @@ fn registry_downloads_are_checked() {
     assert_eq!(crate::cmd::plugins::entry_status(&e)["installed"], "1.0.0");
     assert_eq!(crate::cmd::plugins::entry_status(&e)["runtime"], "wasm");
     assert!(crate::cmd::plugins::entry_status(&e).get("unavailable").is_none());
-    // A newer release needing a newer RustGIS is listed, not installed or offered as the update
-    // (#1405); one this RustGIS meets is.
+    // A newer release needing a newer HuaGIS is listed, not installed or offered as the update
+    // (#1405); one this HuaGIS meets is.
     let needs = rustgis_plugins::registry::Entry { version: "2.0.0".into(), min_rustgis_version: "999.0.0".into(), ..e.clone() };
     assert_eq!(needs.needs_rustgis(), Some("999.0.0"));
     let err = crate::cmd::plugins::install_checked(&needs, &bytes).unwrap_err();
-    assert!(err.starts_with("Reg needs RustGIS 999.0.0 or newer (this is ") && err.ends_with("; it wasn't installed"), "{err}");
+    assert!(err.starts_with("Reg needs HuaGIS 999.0.0 or newer (this is ") && err.ends_with("; it wasn't installed"), "{err}");
     let status = crate::cmd::plugins::entry_status(&needs);
     assert_eq!((&status["available"], &status["update"]), (&json!(false), &json!(false)));
-    assert!(status["unavailable"].as_str().is_some_and(|w| w.starts_with("Reg needs RustGIS 999.0.0")), "{status}");
+    assert!(status["unavailable"].as_str().is_some_and(|w| w.starts_with("Reg needs HuaGIS 999.0.0")), "{status}");
     let meets = rustgis_plugins::registry::Entry { min_rustgis_version: "0.1.0".into(), ..needs.clone() };
     assert_eq!(meets.needs_rustgis(), None);
     assert_eq!(crate::cmd::plugins::entry_status(&meets)["update"], json!(true));
@@ -16547,11 +16547,11 @@ fn jupyter_python_notebooks_survive_open_and_save() {
         assert_eq!(opened.cells[0].output.as_deref(), Some("2\nab"));
         s.run("notebook.remove", &json!({"notebook": s.project.notebooks.len() - 1})).unwrap();
     }
-    // A notebook with more cells than RustGIS holds is refused rather than cut short.
+    // A notebook with more cells than HuaGIS holds is refused rather than cut short.
     let many = json!({"nbformat": 4, "cells": vec![json!({"cell_type": "markdown", "source": "x"}); 1001]});
     let e = s.run("notebook.open", &json!({"text": many.to_string()})).unwrap_err();
     assert!(e.contains("1001 cells"), "{e}");
-    // So is one too large in RustGIS's own format.
+    // So is one too large in HuaGIS's own format.
     let many = json!({"name": "Big", "cells": vec![json!({"kind": "markdown", "source": "x"}); 1001]});
     assert!(s.run("notebook.open", &json!({"text": many.to_string()})).unwrap_err().contains("1001 cells"));
     // Nor one with a cell that isn't an object.
@@ -16560,7 +16560,7 @@ fn jupyter_python_notebooks_survive_open_and_save() {
     // Nor is an nbformat 3 notebook, whose cells are in worksheets.
     let v3 = json!({"nbformat": 3, "worksheets": [{"cells": [{"cell_type": "code", "input": "1"}]}]});
     assert!(s.run("notebook.open", &json!({"text": v3.to_string()})).unwrap_err().contains("nbformat 3"));
-    // Nor is a cell longer than RustGIS keeps.
+    // Nor is a cell longer than HuaGIS keeps.
     let long = json!({"nbformat": 4, "cells": [{"cell_type": "code", "source": "x".repeat(200_001)}]});
     assert!(s.run("notebook.open", &json!({"text": long.to_string()})).unwrap_err().contains("cell 1"));
     let long = json!({"name": "Long", "cells": [{"kind": "code", "source": "x".repeat(200_001)}]});
@@ -16652,7 +16652,7 @@ fn jupyter_python_notebooks_survive_open_and_save() {
     let id = saved["cells"][4]["id"].as_str().unwrap();
     assert!(!id.is_empty() && !["intro", "load", "boom", "raw"].contains(&id), "{id}");
     assert_eq!(saved["cells"][4]["outputs"], json!([]));
-    // A RustGIS command notebook saved as Jupyter still opens as commands.
+    // A HuaGIS command notebook saved as Jupyter still opens as commands.
     s.run("notebook.new", &json!({"name": "Commands"})).unwrap();
     s.run("notebook.save", &json!({"path": path.to_str().unwrap()})).unwrap();
     s.run("notebook.open", &json!({"path": path.to_str().unwrap()})).unwrap();
@@ -18969,7 +18969,7 @@ fn serve_files(files: Vec<(String, Vec<u8>)>) -> (String, std::sync::Arc<std::sy
     (base, asked)
 }
 
-/// A registry that lists a platform's package RustGIS can't use (#1821) says so, with which;
+/// A registry that lists a platform's package HuaGIS can't use (#1821) says so, with which;
 /// one read whole says nothing.
 #[test]
 fn a_skipped_platform_package_is_said() {
@@ -20259,7 +20259,7 @@ fn adding_a_collection_of_3d_tiles_says_why_it_is_left_out() {
     let url = "https://x.example.org/ogc/v1/collections";
     let doc = r#"{"collections": [{"id": "gebouwen", "title": "3D Tiles Gebouwen", "itemType": "feature", "links": [{"rel": "items", "type": "application/json+3dtiles", "href": "https://x.example.org/ogc/v1/collections/gebouwen/3dtiles?f=json"}]}]}"#;
     let e = s.run("service.add", &json!({"url": url, "text": doc, "layer": "Gebouwen"})).unwrap_err();
-    assert!(e.contains("no layer 'Gebouwen': collection 'gebouwen' offers 3D Tiles, which RustGIS doesn't draw"), "{e}");
+    assert!(e.contains("no layer 'Gebouwen': collection 'gebouwen' offers 3D Tiles, which HuaGIS doesn't draw"), "{e}");
     let e = s.run("service.add", &json!({"url": url, "text": doc, "layer": "gebouwen_x"})).unwrap_err();
     assert!(e.ends_with("(service.layers lists them)"), "{e}");
 }
@@ -20509,7 +20509,7 @@ fn a_wms_layer_past_the_time_cap_says_its_times_are_left_out() {
     assert!(s.notices_since(mark).iter().all(|n| !n.text.contains("times are left out")), "{:?}", s.notices_since(mark));
     // 50,000 times go to the first 50 layers.
     s.run("service.add", &json!({"url": url, "layer": "c55", "text": wms})).unwrap();
-    let said = "C55: 1000 of its times are left out: RustGIS keeps at most 1000 for a layer and 50000 for one document's layers";
+    let said = "C55: 1000 of its times are left out: HuaGIS keeps at most 1000 for a layer and 50000 for one document's layers";
     assert!(s.notices_since(mark).iter().any(|n| n.text == said), "{:?}", s.notices_since(mark));
     let e = s.run("service.add", &json!({"url": url, "layer": "c55", "text": wms, "time": "slider"})).unwrap_err();
     assert!(e.contains("its 1000 times are left out, past the 50000"), "{e}");
@@ -20521,7 +20521,7 @@ fn a_wms_layer_past_the_time_cap_says_its_times_are_left_out() {
     let mut own_cap = Session::new(Project::default());
     let mark = own_cap.notice_mark();
     own_cap.run("service.add", &json!({"url": url, "layer": "long", "text": long})).unwrap();
-    let said = "Long: 100 of its times are left out: RustGIS keeps at most 1000 for a layer and 50000 for one document's layers";
+    let said = "Long: 100 of its times are left out: HuaGIS keeps at most 1000 for a layer and 50000 for one document's layers";
     assert!(own_cap.notices_since(mark).iter().any(|n| n.text == said), "{:?}", own_cap.notices_since(mark));
 }
 
@@ -20970,7 +20970,7 @@ fn services_list_and_add_layers() {
     let r = s.run("service.add", &json!({"url": api, "layer": "lakes", "text": collections})).unwrap();
     assert_eq!(r["features"], 1);
     assert!(s.map().layer_by_name("Lakes").is_some());
-    // A document on the web can't send RustGIS into the local network.
+    // A document on the web can't send HuaGIS into the local network.
     let inward = WMS.replace("https://maps.example.com/wms?", "http://127.0.0.1:8080/wms?");
     let v = s.run("service.layers", &json!({"url": url, "text": inward})).unwrap();
     assert_eq!(v["count"], 0);
@@ -21393,8 +21393,8 @@ fn arcgis_layer_read_in_protocol_buffer_pages() {
 }
 
 /// An ArcGIS layer added through service.add is drawn as its description's `drawingInfo` says:
-/// its symbol and transparency, with a notice of what RustGIS draws otherwise; a layer whose
-/// description says nothing keeps RustGIS's own symbol (#2080), and one whose description couldn't
+/// its symbol and transparency, with a notice of what HuaGIS draws otherwise; a layer whose
+/// description says nothing keeps HuaGIS's own symbol (#2080), and one whose description couldn't
 /// be read keeps it too, said (#2152).
 #[test]
 fn an_arcgis_layer_comes_in_with_its_services_symbology() {
@@ -21436,13 +21436,13 @@ fn an_arcgis_layer_comes_in_with_its_services_symbology() {
     s.run("service.add", &json!({"url": url, "layer": "Plain", "text": service})).unwrap();
     let plain = s.map().layer_by_name("Plain").unwrap();
     let rustgis_map::Renderer::Single(sym) = &plain.renderer else { panic!("{:?}", plain.renderer) };
-    assert!(sym.default_seed(plain.geometry_type()).is_some(), "RustGIS's own symbol: {sym:?}");
+    assert!(sym.default_seed(plain.geometry_type()).is_some(), "HuaGIS's own symbol: {sym:?}");
     assert!(!s.notices.iter().any(|n| n.text.starts_with("Plain")));
     s.run("service.add", &json!({"url": url, "layer": "Broken", "text": service})).unwrap();
     let broken = s.map().layer_by_name("Broken").unwrap();
     assert!(matches!(&broken.renderer, rustgis_map::Renderer::Single(_)), "{:?}", broken.renderer);
     let texts: Vec<_> = s.notices.iter().map(|n| n.text.as_str()).filter(|t| t.starts_with("Broken")).collect();
-    let (failed, drawn) = ("Broken: its service's symbology, which RustGIS couldn't read (", "), drawn with RustGIS's single symbol");
+    let (failed, drawn) = ("Broken: its service's symbology, which HuaGIS couldn't read (", "), drawn with HuaGIS's single symbol");
     assert!(texts.iter().any(|t| t.starts_with(failed) && t.contains("404") && t.ends_with(drawn)), "{texts:?}");
 }
 
@@ -21473,7 +21473,7 @@ fn a_service_download_is_added_with_the_drawing_info_given() {
     assert!(texts.contains(&"Zones: the service's symbology came in, except: hatched fills, drawn solid"), "{texts:?}");
     let other = s.map().layer_by_name("Not a service").unwrap();
     let rustgis_map::Renderer::Single(sym) = &other.renderer else { panic!("{:?}", other.renderer) };
-    assert!(sym.default_seed(other.geometry_type()).is_some(), "RustGIS's own symbol: {sym:?}");
+    assert!(sym.default_seed(other.geometry_type()).is_some(), "HuaGIS's own symbol: {sym:?}");
 }
 
 /// An ArcGIS layer's description, read before its features, doesn't count against their budget:
@@ -21697,7 +21697,7 @@ fn a_long_document_address_lists_fewer_layers() {
     let cut = format!("only the first {listed} of 600 layers are listed; service.add takes any of them by name");
     assert_eq!(long["listedNote"], json!(cut));
     let why = format!(
-        "each listed layer repeats its document's address, {bytes} bytes long here, and RustGIS lists at most 8 MiB of them (at least one layer)"
+        "each listed layer repeats its document's address, {bytes} bytes long here, and HuaGIS lists at most 8 MiB of them (at least one layer)"
     );
     assert!(says(&long, &why) && says(&long, &cut), "{}", long["notes"]);
     let e = s.run("service.add", &json!({"url": url, "layer": "nao", "text": text})).unwrap_err();
@@ -21783,7 +21783,7 @@ fn a_search_does_not_repeat_the_listings_notice() {
     }
 }
 
-/// A layer past what RustGIS reads of a document is refused for that reason, not as absent.
+/// A layer past what HuaGIS reads of a document is refused for that reason, not as absent.
 #[test]
 fn a_layer_past_the_read_limit_is_refused_saying_so() {
     let wfs: String = (1..=100_001).map(|i| format!("<FeatureType><Name>t:{i}</Name></FeatureType>")).collect();
@@ -21797,14 +21797,14 @@ fn a_layer_past_the_read_limit_is_refused_saying_so() {
     assert_eq!(
         listed["notes"],
         json!([
-            "RustGIS reads at most 100000 feature types from one document: 1 left out",
+            "HuaGIS reads at most 100000 feature types from one document: 1 left out",
             "only the first 2000 of the 100000 layers read are listed; service.add takes any of them by name",
         ])
     );
     let e = s.run("service.add", &json!({"url": url, "layer": "t:100001", "text": wfs})).unwrap_err();
     assert!(
         e.contains(
-            "no layer 't:100001' (service.layers lists the first 2000 of the 100000 layers read; RustGIS reads at most 100000 feature types"
+            "no layer 't:100001' (service.layers lists the first 2000 of the 100000 layers read; HuaGIS reads at most 100000 feature types"
         ),
         "{e}"
     );
@@ -21815,7 +21815,7 @@ fn a_layer_past_the_read_limit_is_refused_saying_so() {
     let e = s.run("service.coverage", &p).unwrap_err();
     assert!(
         e.contains(
-            "no coverage 'c100001' (service.layers lists the first 2000 of the 100000 layers read; RustGIS reads at most 100000 coverages"
+            "no coverage 'c100001' (service.layers lists the first 2000 of the 100000 layers read; HuaGIS reads at most 100000 coverages"
         ),
         "{e}"
     );
@@ -21845,7 +21845,7 @@ fn a_layer_past_the_read_limit_is_refused_saying_so() {
     let p = json!({"url": url, "layer": "l2001", "text": json!({"layers": layers}).to_string()});
     let e = s.run("service.add", &p).unwrap_err();
     assert!(
-        e.contains("no layer 'l2001' (service.layers lists those read; RustGIS reads at most 2000 layers from one document: 1 left out)"),
+        e.contains("no layer 'l2001' (service.layers lists those read; HuaGIS reads at most 2000 layers from one document: 1 left out)"),
         "{e}"
     );
 }
@@ -21873,7 +21873,7 @@ fn wfs_axes_judged_against_the_type_bounds() {
     s.run("service.add", &json!({"url": format!("{}/wfs", ibge.base), "layer": "PNADC:uf", "text": text, "name": "UF"})).unwrap();
     let e = s.map().layer_by_name("UF").unwrap().extent();
     assert_eq!([e.min_x, e.min_y, e.max_x, e.max_y], [-63.3, -29.7, -36.5, -5.8]);
-    // RustGIS asked for EPSG:4326, as the type doesn't list CRS84.
+    // HuaGIS asked for EPSG:4326, as the type doesn't list CRS84.
     assert!(ibge.requests().iter().all(|r| r.query.iter().any(|(k, v)| k == "SRSNAME" && v == "EPSG:4326")));
 
     let text = caps(&hamburg.base, "app:bezirke", "urn:ogc:def:crs:EPSG::25832", "8.41 53.39", "10.34 53.97");
@@ -21930,7 +21930,7 @@ fn service_downloads_require_a_url_before_consuming_bytes() {
 }
 
 /// A WCS coverage (from a local server) becomes a raster of the view, asked for in EPSG:4326 within
-/// its bounds; an error answer is refused. A catalogue's records come with the links RustGIS can
+/// its bounds; an error answer is refused. A catalogue's records come with the links HuaGIS can
 /// follow, those pointing inward left out.
 #[test]
 fn wcs_coverages_and_catalogue_records() {
@@ -27612,7 +27612,7 @@ fn an_in_place_layer_that_cant_be_read_says_so() {
     assert_eq!(said(&s), 1);
 }
 
-/// A project an older RustGIS saved again (it didn't know `in_place`: the layer was missing there,
+/// A project an older HuaGIS saved again (it didn't know `in_place`: the layer was missing there,
 /// and saved without the key) reads its cloud-optimised GeoTIFF in place again: a raster layer
 /// whose path is a plain web address is read no other way.
 #[test]
@@ -27621,7 +27621,7 @@ fn a_project_an_older_rustgis_saved_again_reads_its_cog_in_place() {
     let mut s = Session::new(Project::default());
     s.map_mut().add_raster("Scene".to_string(), rustgis_map::raster::RasterLayer::unread_in_place(format!("{base}/scene.tif")));
     let mut text: Value = serde_json::to_value(&s.project).unwrap();
-    // As the older RustGIS saved it: the path, without `in_place`.
+    // As the older HuaGIS saved it: the path, without `in_place`.
     let raster = text.pointer_mut("/maps/0/layers/0/raster").and_then(Value::as_object_mut).unwrap();
     assert_eq!(raster.remove("in_place"), Some(json!(true)));
     let mut s = Session::new(Project::default());
@@ -28266,7 +28266,7 @@ fn osm_and_boundaries() {
     }
 }
 
-/// Search Open Data against a local CKAN site: datasets with their resources (what RustGIS can't
+/// Search Open Data against a local CKAN site: datasets with their resources (what HuaGIS can't
 /// add dropped, the best format first), one added by its address; bad requests are refused.
 #[test]
 fn open_data_portal_search_and_add() {
@@ -28830,7 +28830,7 @@ fn a_zarr_variable_summarised_over_time() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
-/// Where nothing but a shell waits on them (`rustgis-cli run`: `long_runs` set), a trend and a
+/// Where nothing but a shell waits on them (`huagis-cli run`: `long_runs` set), a trend and a
 /// summary tell their progress up to its end and give what they give anywhere else; and there a
 /// STAC trend's or summary's search takes more items than in the app (a state's four MODIS tiles
 /// over 25 years are 2,304).
@@ -30673,7 +30673,7 @@ fn saved_cubes_keep_their_look() {
     assert_eq!(s.map().tiles[0].time_urls[0].1, with_key);
     let text = std::fs::read_to_string(&path).unwrap();
     assert!(!text.contains("s3cret") && text.contains("https://h.example/2020.tif#range=0,1000"), "{text}");
-    // Opened again before RustGIS closes, it has its token back, with its look.
+    // Opened again before HuaGIS closes, it has its token back, with its look.
     t.run("project.open", &json!({"path": path})).unwrap();
     assert_eq!(t.map().tiles[0].time_urls[0].1, with_key);
 
@@ -34092,7 +34092,7 @@ fn a_run_is_copied_from_the_history_as_code() {
     );
     let cli = code(&mut s, 0, "cli").unwrap();
     assert!(
-        cli.starts_with("rustgis-cli run --project '")
+        cli.starts_with("huagis-cli run --project '")
             && cli.ends_with(
                 r#"--cmd 'gp.run={"params":{"dissolve":"None","distance":100,"input":"Cities","units":"Kilometers"},"tool":"buffer"}'"#
             ),
@@ -35339,7 +35339,7 @@ fn no_fill_again_is_no_step_to_undo() {
 }
 
 /// No Fill on again with nothing shown since keeps no record, so a project saved by an earlier
-/// RustGIS (No Fill on, nothing kept) still says nothing was kept.
+/// HuaGIS (No Fill on, nothing kept) still says nothing was kept.
 #[test]
 fn no_fill_again_without_a_change_starts_no_record_of_what_was_hidden() {
     let (mut s, id) = no_fill_layer(false);
@@ -35369,7 +35369,7 @@ fn restore_fill_on_a_layer_without_no_fill_is_no_step_to_undo() {
 }
 
 /// A record No Fill on again starts over a project that kept nothing (No Fill saved on by an
-/// earlier RustGIS) holds only what it hid, so Restore Fill still says the rest wasn't kept.
+/// earlier HuaGIS) holds only what it hid, so Restore Fill still says the rest wasn't kept.
 #[test]
 fn no_fill_again_over_nothing_kept_still_says_what_wasnt_kept() {
     for mixed in [false, true] {
@@ -38751,7 +38751,7 @@ fn postgis_edits_live() {
 }
 
 /// Dates in a live PostGIS table: `date`, `timestamp` and `timestamptz` read as dates whatever the
-/// database's own `DateStyle` and `TimeZone`, what RustGIS can't hold (`infinity`, a year BC) is
+/// database's own `DateStyle` and `TimeZone`, what HuaGIS can't hold (`infinity`, a year BC) is
 /// read as empty and said, and saving says which offsets its columns don't keep.
 /// `RUSTGIS_TEST_POSTGIS` names a database where the test may make and drop a table.
 #[cfg(not(target_arch = "wasm32"))]
@@ -38769,8 +38769,8 @@ fn postgis_dates_live() {
         }
     }
     let Ok(url) = std::env::var("RUSTGIS_TEST_POSTGIS") else { return };
-    // Settings that would give other text, on every connection the test and RustGIS make:
-    // RustGIS's own session doesn't follow them.
+    // Settings that would give other text, on every connection the test and HuaGIS make:
+    // HuaGIS's own session doesn't follow them.
     let url = if url.contains("://") {
         let sep = if url.contains('?') { '&' } else { '?' };
         format!("{url}{sep}options=-c%20DateStyle%3DSQL%2CDMY%20-c%20TimeZone%3DAmerica%2FChicago")
@@ -38851,7 +38851,7 @@ fn postgis_dates_live() {
 }
 
 /// Edits go back to one local GeoPackage table atomically, without replacing the file or
-/// losing columns RustGIS doesn't edit. No external database or program is needed.
+/// losing columns HuaGIS doesn't edit. No external database or program is needed.
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn geopackage_edits_save_back() {
@@ -45427,7 +45427,7 @@ fn obj_export_is_unchanged() {
     assert_eq!(name, "Mesh.obj");
     // Written by the exporter before the mesh builder was shared with STL.
     let golden = concat!(
-        "# Mesh exported by RustGIS\n",
+        "# Mesh exported by HuaGIS\n",
         "o Mesh\n",
         "v 0.00 0.00 -0.00\n",
         "v 1113.19 0.00 -0.00\n",
@@ -47141,21 +47141,21 @@ fn importing_a_file_that_is_neither_map_nor_project_says_so() {
     // Neither a map nor a project: the refusal names what the import takes, not a failed project.
     let mut s = world();
     let e = s.run("map.import", &json!({"text": r#"{"name": 5, "layers": 3}"#})).unwrap_err();
-    assert!(e.contains("not a RustGIS map file, project or package"), "{e}");
+    assert!(e.contains("not a HuaGIS map file, project or package"), "{e}");
     // Text that isn't JSON at all is said to be none of them the same way.
     let e = s.run("map.import", &json!({"text": "not json"})).unwrap_err();
-    assert!(e.contains("not a RustGIS map file, project or package"), "{e}");
-    assert!(!e.contains("not a RustGIS project"), "{e}");
+    assert!(e.contains("not a HuaGIS map file, project or package"), "{e}");
+    assert!(!e.contains("not a HuaGIS project"), "{e}");
     let e = s.run("style.import", &json!({"text": r#"{"name": 5, "layers": 3}"#})).unwrap_err();
-    assert!(e.contains("not a RustGIS layer file, map file or project"), "{e}");
+    assert!(e.contains("not a HuaGIS layer file, map file or project"), "{e}");
     let e = s.run("style.import", &json!({"text": "not json"})).unwrap_err();
-    assert!(e.contains("not a RustGIS layer file, map file or project"), "{e}");
-    // A project from a newer RustGIS keeps its advice.
+    assert!(e.contains("not a HuaGIS layer file, map file or project"), "{e}");
+    // A project from a newer HuaGIS keeps its advice.
     let e = s.run("map.import", &json!({"text": r#"{"format": 99999, "maps": 3}"#})).unwrap_err();
-    assert!(e.contains("Update RustGIS"), "{e}");
+    assert!(e.contains("Update HuaGIS"), "{e}");
 }
 
-/// A project of format 2 opens and is saved again in the format this RustGIS writes; one needing
+/// A project of format 2 opens and is saved again in the format this HuaGIS writes; one needing
 /// an unknown capability is refused naming it, and a newer format is refused as before.
 #[test]
 fn format_2_is_read_unless_it_needs_what_this_rustgis_cannot_read() {
@@ -47179,17 +47179,17 @@ fn format_2_is_read_unless_it_needs_what_this_rustgis_cannot_read() {
         assert_eq!(again["format"], json!(crate::project::FORMAT));
         assert!(again.get("requires").is_none());
     }
-    // A capability this RustGIS doesn't know, in format 2 or a format 1 file that names one:
+    // A capability this HuaGIS doesn't know, in format 2 or a format 1 file that names one:
     // refused, named once, with the advice to update.
     for format in [1, 2] {
         let e = Project::from_json(&as_format(format, Some(json!(["z-values", "z-values"])))).unwrap_err();
-        assert_eq!(e, "this project needs what this RustGIS can't read: z-values. Update RustGIS to open it.");
+        assert_eq!(e, "this project needs what this HuaGIS can't read: z-values. Update HuaGIS to open it.");
     }
     // A list that isn't one of names says so, whatever it holds instead.
     for requires in [json!("z-values"), json!([1]), json!(["a", [["deep"]]]), json!({"z": true}), json!(true)] {
         let e = Project::from_json(&as_format(2, Some(requires.clone()))).unwrap_err();
         assert!(
-            e.contains("lists what it needs (`requires`) as something other than names") && e.contains("update RustGIS"),
+            e.contains("lists what it needs (`requires`) as something other than names") && e.contains("update HuaGIS"),
             "{requires}: {e}"
         );
     }
@@ -47210,9 +47210,9 @@ fn format_2_is_read_unless_it_needs_what_this_rustgis_cannot_read() {
     // Names that look alike once flattened are said once.
     let e = Project::from_json(&as_format(2, Some(json!(["a\n", "a\r"])))).unwrap_err();
     assert!(e.contains("read: a. Update"), "{e}");
-    // Format 3 is still from a newer RustGIS, before its capabilities are looked at.
+    // Format 3 is still from a newer HuaGIS, before its capabilities are looked at.
     let e = Project::from_json(&as_format(3, Some(json!(["z-values"])))).unwrap_err();
-    assert!(e.contains("saved by a newer RustGIS (format 3)"), "{e}");
+    assert!(e.contains("saved by a newer HuaGIS (format 3)"), "{e}");
     // Importing maps from a format 2 project reads it too.
     let mut t = world();
     let maps = t.project.maps.len();
@@ -47223,19 +47223,19 @@ fn format_2_is_read_unless_it_needs_what_this_rustgis_cannot_read() {
 #[test]
 fn model_import_refusals_name_their_cause() {
     let mut s = world();
-    // A file that is no model or web tool is said to be one, not told to update RustGIS.
+    // A file that is no model or web tool is said to be one, not told to update HuaGIS.
     for text in [r#"{"type": "FeatureCollection", "features": []}"#, r#"{"version": 99, "name": "x"}"#] {
         let e = s.run("model.import", &json!({"text": text})).unwrap_err();
-        assert!(e.contains("not a RustGIS model or web tool (no graph or steps)"), "{e}");
+        assert!(e.contains("not a HuaGIS model or web tool (no graph or steps)"), "{e}");
     }
-    // A model by its schema, or a web tool by its format, from a newer RustGIS that holds
+    // A model by its schema, or a web tool by its format, from a newer HuaGIS that holds
     // something else is told to update.
     for text in [
         json!({"$schema": crate::model::SCHEMA, "version": "2.0.0", "name": "New", "nodes": []}),
-        json!({"format": "RustGIS web tool", "version": 2, "name": "New"}),
+        json!({"format": "HuaGIS web tool", "version": 2, "name": "New"}),
     ] {
         let e = s.run("model.import", &json!({"text": text.to_string()})).unwrap_err();
-        assert!(e.contains("Update RustGIS"), "{e}");
+        assert!(e.contains("Update HuaGIS"), "{e}");
     }
     // A model whose nodes would be dropped says the causes it may have.
     let graph = json!({"nodes": [{"id": "a", "kind": "input", "layer": "Cities"}, {"id": "a", "kind": "input", "layer": "Countries"}], "edges": []});
@@ -47288,7 +47288,7 @@ fn interpolation_says_the_features_it_leaves_out() {
 /// The Geostatistical Wizard makes its surface in a projected system (#1743): the one given as
 /// `crs`, else the environment's (`gp.env` `crs`, with a cell size in its units), else the projected
 /// one the layer was read in, and says so; `EPSG:4326` asks for degrees. The environment keeps its
-/// system apart from the degree cell size an older RustGIS reads, and saves it with the project.
+/// system apart from the degree cell size an older HuaGIS reads, and saves it with the project.
 #[test]
 fn interpolation_in_a_projected_coordinate_system() {
     use rustgis_data::raster::Crs;
@@ -49149,7 +49149,7 @@ fn a_clipped_colour_raster_stays_8_bit() {
     let (w, h) = (40u32, 40u32);
     let n = (w * h) as usize;
     let gt = GeoTransform { origin_x: 500_000.0, origin_y: 4_800_040.0, pixel_width: 1.0, pixel_height: -1.0 };
-    let dir = std::env::temp_dir().join(format!("rustgis-clip-colour-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("huagis-clip-colour-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     // Colours 10–249, opaque.
     let value = |i: usize, b: usize| if b == 3 { 255.0 } else { (10 + (i * 7 + b * 60) % 240) as f32 };
@@ -50727,7 +50727,7 @@ fn a_zarr_window_reads_only_its_chunks_by_range() {
     let mut ranges: Vec<&str> = v.iter().map(|(_, r)| r.as_str()).collect();
     ranges.sort();
     assert_eq!(ranges, ["-68", "36-47"], "{one:?}");
-    // From a folder: the same cells, kept in the project as a GeoTIFF (an older RustGIS would read
+    // From a folder: the same cells, kept in the project as a GeoTIFF (an older HuaGIS would read
     // the folder again by the label, whole), with the folder kept as where its store is.
     let r =
         s.run("layer.addZarr", &json!({"path": dir.join("s.zarr"), "variable": "v", "index": {"time": 1}, "cells": [2, 1, 5, 4]})).unwrap();

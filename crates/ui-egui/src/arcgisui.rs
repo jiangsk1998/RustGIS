@@ -105,7 +105,7 @@ fn fields(app: &mut RustGisApp, ui: &mut egui::Ui) {
     });
 }
 
-/// Shows RustGIS's own client id for an ArcGIS Online portal (blank, or an organization's
+/// Shows HuaGIS's own client id for an ArcGIS Online portal (blank, or an organization's
 /// address) when none is given, and takes it away for an Enterprise portal, which registers its own.
 /// A client id the user types is kept.
 fn prefill(s: &mut State) {

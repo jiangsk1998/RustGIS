@@ -74,7 +74,7 @@ and `stac.addAsset` with an item returned by `stac.search` (`"item"`) or an item
 (`"url"`) and `"asset"`. API searches return one page and a `"next"` address when there is another:
 
 ```sh
-rustgis-cli run --cmd 'stac.search={"collections":"sentinel-2-c1-l2a","bbox":[7.4,46.9,7.5,47],"datetime":"2024-07-01/2024-07-31","maxCloud":20}' --cmd 'stac.addAsset={"url":"https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2B_T32TLS_20240727T103439_L2A","asset":"scl"}'
+huagis-cli run --cmd 'stac.search={"collections":"sentinel-2-c1-l2a","bbox":[7.4,46.9,7.5,47],"datetime":"2024-07-01/2024-07-31","maxCloud":20}' --cmd 'stac.addAsset={"url":"https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2B_T32TLS_20240727T103439_L2A","asset":"scl"}'
 ```
 
 ### Searching by shape
@@ -85,7 +85,7 @@ from any of these, and the search looks there rather than where the map is:
 - **Draw point**, **Draw line**, **Draw polygon** and **Draw extent** (a box dragged on the map)
   draw on the map with the usual click-to-add, double-click-to-finish tools; Esc stops.
 - **Selected features** adds the selected features of the active layer.
-- **Load file…** adds the features of a file in any format RustGIS reads. A file that holds
+- **Load file…** adds the features of a file in any format HuaGIS reads. A file that holds
   several layers (KML, GPX, a zip) is read by its first layer, and a notice names the others: add
   the file with Add Data, pick the layer you mean, and use **Selected features**.
 - **Current extent** adds the map's extent as a polygon.
@@ -103,36 +103,36 @@ side of it.
 
 Several features are merged into one shape. Only the highest dimension present is kept
 (polygons, then lines, then points); polygons are dissolved, and positions are rounded to eight
-decimals. RustGIS says how many parts of a lower dimension it left out, and how many lines or
+decimals. HuaGIS says how many parts of a lower dimension it left out, and how many lines or
 polygons had too few positions to search with. A shape of more than 20,000 positions, or one
 off the globe, is refused.
 
 `"buffer"` (up to 1,000,000 metres, given in `"unit"`: `Meters`, `Feet`, `Kilometers` or `Miles`,
 default `Meters`; **Widen points and lines by** in the dialog, in your Distance units setting) widens a point
 or line into a polygon along the Earth's surface before searching, so scenes near it are found and
-not only those that cover it. A polygon is not widened, and RustGIS says so.
+not only those that cover it. A polygon is not widened, and HuaGIS says so.
 
-`stac.area` makes the shape without searching: from `"path"` (a file in any format RustGIS reads)
+`stac.area` makes the shape without searching: from `"path"` (a file in any format HuaGIS reads)
 or from a layer's selected features, with the same rules and `"buffer"`. It returns the GeoJSON
 to give `stac.search` as `"intersects"`. Run it first, then copy the `intersects` geometry it
 returns into the search (already widened, so the search needs no `"buffer"`):
 
 ```sh
-rustgis-cli run --cmd 'stac.area={"path":"parcel.shp","buffer":500}'
-rustgis-cli run --cmd 'stac.search={"collections":"sentinel-2-c1-l2a","intersects":<the geometry returned above>,"datetime":"2024-07-01/2024-07-31"}'
+huagis-cli run --cmd 'stac.area={"path":"parcel.shp","buffer":500}'
+huagis-cli run --cmd 'stac.search={"collections":"sentinel-2-c1-l2a","intersects":<the geometry returned above>,"datetime":"2024-07-01/2024-07-31"}'
 ```
 
 A shape is sent in the body of a `POST /search`; if the server refuses that, the search is asked
 again in the query when the shape is short enough for one (the pane and `stac.search` both do).
 A POST search returns no usable
-`"next"` address: raise `"limit"` or narrow the search to see more. RustGIS says when the answer
+`"next"` address: raise `"limit"` or narrow the search to see more. HuaGIS says when the answer
 shows that more items match than were loaded, but a server that gives neither a count nor a next
 link can't be told from one with no more.
 
 Assets can use HTTP(S) or `s3://` addresses. S3 assets use the saved connection serving their
 bucket, or anonymous AWS access when none matches; see [S3 buckets](data.md#s3-buckets).
 An item on the web can't point into the local network. A Planetary
-Computer asset (in Azure Blob Storage) is signed first: RustGIS asks the Planetary Computer's
+Computer asset (in Azure Blob Storage) is signed first: HuaGIS asks the Planetary Computer's
 token service for its storage container's token and reuses it for half an hour. The token is part
 of the layer's address, so a project saved with one reads it again only while the token lasts
 (about an hour): add the asset again after that. A `?stac=` link opens the web app on an item or a
@@ -196,7 +196,7 @@ and band, such as INPE's [Brazil Data Cube](https://data.inpe.br/bdc/) or Sentin
   trend: see [Trend analysis](analysis.md#trend-analysis).
 
 ```sh
-rustgis-cli run --cmd 'stac.addCube={"url":"https://data.inpe.br/bdc/stac/v1","collection":"S2-16D-2","asset":"NDVI","bbox":[-55.9,-12.6,-55.5,-12.35],"start":"2024-08-01","end":"2025-06-30","range":[0,0.9]}' --cmd 'time.export={"path":"ndvi.gif"}'
+huagis-cli run --cmd 'stac.addCube={"url":"https://data.inpe.br/bdc/stac/v1","collection":"S2-16D-2","asset":"NDVI","bbox":[-55.9,-12.6,-55.5,-12.35],"start":"2024-08-01","end":"2025-06-30","range":[0,0.9]}' --cmd 'time.export={"path":"ndvi.gif"}'
 ```
 
 ### A catalog of data cubes
@@ -251,7 +251,7 @@ The entries, all public and read in place:
 | [Digital Earth Australia](https://www.dea.ga.gov.au/) and [Digital Earth Africa](https://www.digitalearthafrica.org/) | the yearly frequency of water seen by Landsat (30 m, from 1986 and 1984) |
 | [ARCO-ERA5](https://cloud.google.com/storage/docs/public-datasets/era5) (Google Cloud, ECMWF) | hourly air temperature at 2 m, total precipitation and top-layer soil moisture (0.25°, from 1940), as a Zarr store the desktop reads |
 
-Only cubes RustGIS reads today are listed. Collections whose files sit behind signed addresses
+Only cubes HuaGIS reads today are listed. Collections whose files sit behind signed addresses
 (Planetary Computer), need a sign-in (NASA Earthdata) or charge the reader
 (Landsat Collection 2 on Earth Search) are left out. Copernicus Data Space's files are added one
 by one after a sign-in (see [Copernicus Data Space](#copernicus-data-space)). Digital Earth Australia's catalog sits behind
@@ -313,7 +313,7 @@ address is a web address (https or http), the dates are `YYYY-MM-DD`, and each i
 once; the list is checked when it is read.
 
 ```sh
-rustgis-cli run --cmd 'cube.catalog={"theme":"vegetation","bbox":[-43,-6,-42.5,-5.5]}' --cmd 'cube.open={"id":"bdc-mod13q1-ndvi","bbox":[-43,-6,-42.5,-5.5]}'
+huagis-cli run --cmd 'cube.catalog={"theme":"vegetation","bbox":[-43,-6,-42.5,-5.5]}' --cmd 'cube.open={"id":"bdc-mod13q1-ndvi","bbox":[-43,-6,-42.5,-5.5]}'
 ```
 
 ### Saved connections
@@ -341,7 +341,7 @@ time.
 address), and `stac.search` walks one, with `"phase"` (`"pre"` or `"post"`) for catalogs of events:
 
 ```sh
-rustgis-cli run --cmd 'stac.search={"url":"https://vantor-opendata.s3.amazonaws.com/events/catalog.json","phase":"post"}'
+huagis-cli run --cmd 'stac.search={"url":"https://vantor-opendata.s3.amazonaws.com/events/catalog.json","phase":"post"}'
 ```
 
 The services below are STAC Search opened on one API or catalog, with the dialog titled after
@@ -414,7 +414,7 @@ latest release (or one named with `"release"`). Two ways:
 tiles):
 
 ```sh
-rustgis-cli run --cmd 'map.zoomToExtent={"extent":[7.40,46.93,7.47,46.97]}' --cmd 'overture.add={"theme":"buildings"}' --cmd 'overture.add={"theme":"transportation"}' --cmd 'share.exportMap={"path":"bern.png"}'
+huagis-cli run --cmd 'map.zoomToExtent={"extent":[7.40,46.93,7.47,46.97]}' --cmd 'overture.add={"theme":"buildings"}' --cmd 'overture.add={"theme":"transportation"}' --cmd 'share.exportMap={"path":"bern.png"}'
 ```
 
 The data's licences differ by theme (OpenStreetMap's ODbL for most, CDLA Permissive 2.0 for
@@ -435,11 +435,11 @@ plugins need the network permission.
 
 **Home › Add › Web Data › Natural Earth…** is the Source Cooperative browser locked to
 [Natural Earth](https://www.naturalearthdata.com)'s public domain map data as Source Cooperative
-holds it (`opengeos/natural-earth`): countries, states, coastlines, land, ocean, rivers, lakes,
+holds it (`huagis/natural-earth`): countries, states, coastlines, land, ocean, rivers, lakes,
 glaciers, urban areas, airports, railways and more. It opens on the `pmtiles/` folder, whose
 archives are added as tile layers read in place; the `geoparquet/`, `geojson/`, `gpkg/` and
 `shapefiles/` folders hold the same themes as files, added as layers. With commands:
-`sourcecoop.list` (`{"account": "opengeos", "product": "natural-earth", "path": "pmtiles/"}`), then
+`sourcecoop.list` (`{"account": "huagis", "product": "natural-earth", "path": "pmtiles/"}`), then
 `layer.addUrl` with a file's `"url"`.
 
 ## Fields of the World
@@ -455,7 +455,7 @@ it. `fieldsOfTheWorld.add` does the same (`"year"`, `"draw"`:
 `both`, `fields` or `density`, `"minScore"`):
 
 ```sh
-rustgis-cli run --cmd 'map.goToXY={"lon":-93.6,"lat":42.03,"scale":40000}' --cmd 'fieldsOfTheWorld.add={"year":2024,"minScore":40}' --cmd 'share.exportMap={"path":"fields.png"}'
+huagis-cli run --cmd 'map.goToXY={"lon":-93.6,"lat":42.03,"scale":40000}' --cmd 'fieldsOfTheWorld.add={"year":2024,"minScore":40}' --cmd 'share.exportMap={"path":"fields.png"}'
 ```
 
 The look is the tile layer's own style layers (`map.addTiles` takes MapLibre style layers as
@@ -480,7 +480,7 @@ or provinces (`ADM1`) and finer divisions down to `ADM5` where they exist, simpl
 `boundaries.countries` lists the countries.
 
 ```sh
-rustgis-cli run --cmd 'osm.download={"bbox":[7.44,46.944,7.456,46.952],"preset":"buildings"}' --cmd 'boundaries.add={"country":"KEN","level":"ADM1"}'
+huagis-cli run --cmd 'osm.download={"bbox":[7.44,46.944,7.456,46.952],"preset":"buildings"}' --cmd 'boundaries.add={"country":"KEN","level":"ADM1"}'
 ```
 
 Both reach the network: the [AI Assistant](assistant.md) asks before it runs them, and plugins need
@@ -527,7 +527,7 @@ only over HTTPS to NASA's Earthdata data servers (`*.earthdatacloud.nasa.gov` an
 presigned address the file is served from) goes without it. A file the token doesn't open says
 so (an expired token, or a dataset whose EULA you haven't accepted on Earthdata Login).
 
-The token is kept until RustGIS closes, unless you tick **Remember on this computer** (off by
+The token is kept until HuaGIS closes, unless you tick **Remember on this computer** (off by
 default; `earthdata.login` with `"remember": true`). The desktop app then keeps it in the system's
 credential store (macOS Keychain, Windows Credential Manager, or the Secret Service on Linux) and
 reads it back the next time it is needed: when the pane opens or a file is read from a data
@@ -544,10 +544,10 @@ their files (they send no CORS headers), so GeoTIFFs are added in the desktop ap
 still opens a file in a new tab, where Earthdata Login asks you to sign in.
 
 ```sh
-rustgis-cli run --cmd 'earthdata.collections={"keyword":"GEDI biomass","cloudHosted":true}'
-rustgis-cli run --sample --cmd 'earthdata.granules={"shortName":"HLSL30","bbox":[-90,42.5,-89,43.5],"start":"2024-06-01","end":"2024-06-30"}' --cmd 'share.exportMap={"path":"hls.png"}'
-rustgis-cli run --sample --cmd 'earthdata.login={"token":"…"}' --cmd 'layer.addUrl={"url":"https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/HLSL30.020/…/….B04.tif"}'
-rustgis-cli run --sample --use-saved-secrets --cmd 'layer.addUrl={"url":"https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/HLSL30.020/…/….B04.tif"}'
+huagis-cli run --cmd 'earthdata.collections={"keyword":"GEDI biomass","cloudHosted":true}'
+huagis-cli run --sample --cmd 'earthdata.granules={"shortName":"HLSL30","bbox":[-90,42.5,-89,43.5],"start":"2024-06-01","end":"2024-06-30"}' --cmd 'share.exportMap={"path":"hls.png"}'
+huagis-cli run --sample --cmd 'earthdata.login={"token":"…"}' --cmd 'layer.addUrl={"url":"https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/HLSL30.020/…/….B04.tif"}'
+huagis-cli run --sample --use-saved-secrets --cmd 'layer.addUrl={"url":"https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/HLSL30.020/…/….B04.tif"}'
 ```
 
 ### Copernicus Data Space
@@ -559,7 +559,7 @@ Cover 100 m and 10 m, Tree Cover Density…) and the Sentinel-1 and Sentinel-2 m
 a free CDSE account. `copernicus.login` signs in with the account's username and password (and
 `"totp"`, the one-time code, for an account with two-factor authentication). The password is sent
 once, to CDSE's sign-in server (`identity.dataspace.copernicus.eu`), and never kept. The token it
-gives is kept until RustGIS closes, never in the project, and renewed before it expires; once it
+gives is kept until HuaGIS closes, never in the project, and renewed before it expires; once it
 can't be renewed any more (after a long pause), the sign-in ends and `copernicus.status` says so.
 The token is sent only over HTTPS to CDSE's data servers (`download.dataspace.copernicus.eu` and
 `zipper.dataspace.copernicus.eu`), never to the sign-in server, and a redirect away from them goes
@@ -573,13 +573,13 @@ Signing in is for the desktop app and the command line; it isn't remembered betw
 password typed in a command line stays in the shell's history).
 
 ```sh
-rustgis-cli run --cmd 'copernicus.login={"username":"you@example.org","password":"…"}' --cmd 'layer.addUrl={"url":"https://download.dataspace.copernicus.eu/odata/v1/Products(…)/Nodes(…)/Nodes(….tif)/$value","cog":true,"bbox":[-43.0,-20.84,-42.75,-20.65]}'
+huagis-cli run --cmd 'copernicus.login={"username":"you@example.org","password":"…"}' --cmd 'layer.addUrl={"url":"https://download.dataspace.copernicus.eu/odata/v1/Products(…)/Nodes(…)/Nodes(….tif)/$value","cog":true,"bbox":[-43.0,-20.84,-42.75,-20.65]}'
 ```
 
 ## Open-data portals
 
 **Home › Add › Web Data › Search Open Data…** (`portal.search`) finds datasets by text in an open-data
-portal and lists, for each, the resources RustGIS can add, the best format first:
+portal and lists, for each, the resources HuaGIS can add, the best format first:
 
 - **data.gov and CKAN catalogues**: [catalog.data.gov](https://catalog.data.gov) by default,
   using data.gov's own DCAT search, or a CKAN site by its address
@@ -599,8 +599,8 @@ features unless `"layer"` names one, or an ArcGIS map or image service's whole m
 lists up to 50 datasets.
 
 ```sh
-rustgis-cli run --cmd 'portal.search={"portal":"socrata","url":"data.cityofnewyork.us","query":"parks"}'
-rustgis-cli run --sample --cmd 'portal.add={"url":"https://data.cityofnewyork.us/resource/enfh-gkve.geojson?$limit=50000","name":"Parks","portal":"https://api.us.socrata.com"}'
+huagis-cli run --cmd 'portal.search={"portal":"socrata","url":"data.cityofnewyork.us","query":"parks"}'
+huagis-cli run --sample --cmd 'portal.add={"url":"https://data.cityofnewyork.us/resource/enfh-gkve.geojson?$limit=50000","name":"Parks","portal":"https://api.us.socrata.com"}'
 ```
 
 An address a portal lists is judged as one found in a document on the web: it may not point into
@@ -637,19 +637,19 @@ The search by place (OpenAerialMap, LiDAR HD, 3DEP) is always where the map is, 
 given, keep to the images or tiles that have them: OpenAerialMap's to 200 images where the map is
 at a time (**Load more** looks at older ones), LiDAR HD's to the first 50 tiles. A Hugging Face
 dataset lists its first 1,000 files, and the Ocean Data Platform's catalogue is read whole (a few
-hundred datasets) and searched in RustGIS. In the web app, the Ocean Data Platform's features are
+hundred datasets) and searched in HuaGIS. In the web app, the Ocean Data Platform's features are
 read through GeoLibre's relay (`tiles.geolibre.app`), the platform answering only its own site, so
 those requests pass through it.
 
 ```sh
-rustgis-cli run --cmd 'portal.search={"portal":"usgs-dem","bbox":[-122.25,46.15,-122.15,46.25]}'
-rustgis-cli run --cmd 'portal.files={"dataset":"giswqs/geospatial"}'
-rustgis-cli run --sample --cmd 'portal.add={"url":"https://data.geopf.fr/telechargement/download/LiDARHD-NUALID/NUALHD_1-0__LAZ_LAMB93_KE_2025-06-06/LHD_FXX_0652_6864_PTS_LAMB93_IGN69.copc.laz","name":"LiDAR HD 0652-6864"}'
+huagis-cli run --cmd 'portal.search={"portal":"usgs-dem","bbox":[-122.25,46.15,-122.15,46.25]}'
+huagis-cli run --cmd 'portal.files={"dataset":"giswqs/geospatial"}'
+huagis-cli run --sample --cmd 'portal.add={"url":"https://data.geopf.fr/telechargement/download/LiDARHD-NUALID/NUALHD_1-0__LAZ_LAMB93_KE_2025-06-06/LHD_FXX_0652_6864_PTS_LAMB93_IGN69.copc.laz","name":"LiDAR HD 0652-6864"}'
 ```
 
-When forwarding query options to addresses supplied by a service, RustGIS copies only
+When forwarding query options to addresses supplied by a service, HuaGIS copies only
 `collections`, `datetime`, `subset`, `subset-crs`, `crs`, `bgcolor` and `transparent`.
-Other settings, including keys, are inherited only by sub-addresses RustGIS constructs within
+Other settings, including keys, are inherited only by sub-addresses HuaGIS constructs within
 the original source path. Some discovery paths report withheld settings in a counted notice.
 An advertised WMS GetMap address can replace the discovery address without inheriting its query;
 this does not produce that notice.
@@ -692,10 +692,10 @@ default. For example, a daily layer at one day, a yearly map on the slider expor
 animation, and a layer whose only time is `current`:
 
 ```sh
-rustgis-cli run --cmd 'service.add={"url":"https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/1.0.0/WMTSCapabilities.xml","layer":"MODIS_Terra_CorrectedReflectance_TrueColor","time":"2024-06-01"}' --cmd 'share.exportMap={"path":"gibs.png"}'
-rustgis-cli run --cmd 'service.add={"url":"https://wms.geo.admin.ch/?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0","layer":"ch.swisstopo.pixelkarte-farbe-pk25.noscale"}' --cmd 'map.goToXY={"lon":7.4474,"lat":46.948,"scale":25000}' --cmd 'time.set={"interval":15}' --cmd 'time.export={"path":"bern.gif"}'
-rustgis-cli run --cmd 'service.add={"url":"https://wmts.geo.admin.ch/EPSG/3857/1.0.0/WMTSCapabilities.xml","layer":"ch.swisstopo.pixelkarte-farbe"}' --cmd 'share.exportMap={"path":"map.png"}'
-rustgis-cli run --cmd 'service.add={"url":"https://wmts.geo.admin.ch/EPSG/2056/1.0.0/WMTSCapabilities.xml","layer":"ch.swisstopo.pixelkarte-farbe"}' --cmd 'map.projection={"type":"EPSG:2056"}' --cmd 'map.goToXY={"lon":7.4474,"lat":46.948,"scale":20000}' --cmd 'share.exportMap={"path":"bern-lv95.tif"}'
+huagis-cli run --cmd 'service.add={"url":"https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/1.0.0/WMTSCapabilities.xml","layer":"MODIS_Terra_CorrectedReflectance_TrueColor","time":"2024-06-01"}' --cmd 'share.exportMap={"path":"gibs.png"}'
+huagis-cli run --cmd 'service.add={"url":"https://wms.geo.admin.ch/?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0","layer":"ch.swisstopo.pixelkarte-farbe-pk25.noscale"}' --cmd 'map.goToXY={"lon":7.4474,"lat":46.948,"scale":25000}' --cmd 'time.set={"interval":15}' --cmd 'time.export={"path":"bern.gif"}'
+huagis-cli run --cmd 'service.add={"url":"https://wmts.geo.admin.ch/EPSG/3857/1.0.0/WMTSCapabilities.xml","layer":"ch.swisstopo.pixelkarte-farbe"}' --cmd 'share.exportMap={"path":"map.png"}'
+huagis-cli run --cmd 'service.add={"url":"https://wmts.geo.admin.ch/EPSG/2056/1.0.0/WMTSCapabilities.xml","layer":"ch.swisstopo.pixelkarte-farbe"}' --cmd 'map.projection={"type":"EPSG:2056"}' --cmd 'map.goToXY={"lon":7.4474,"lat":46.948,"scale":20000}' --cmd 'share.exportMap={"path":"bern-lv95.tif"}'
 ```
 
 The last writes the view as a GeoTIFF in Swiss LV95 (EPSG:2056), placed on the ground, with the
@@ -733,7 +733,7 @@ the others as images the server draws). `nationalMap.services` lists them and `n
 (`"service"`: an id or title) adds one:
 
 ```sh
-rustgis-cli run --cmd 'nationalMap.add={"service":"basemap/USGSTopo"}' --cmd 'nationalMap.add={"service":"hydro/wbd"}' --cmd 'map.goToXY={"lon":-105.27,"lat":40.0,"scale":300000}' --cmd 'share.exportMap={"path":"topo.png"}'
+huagis-cli run --cmd 'nationalMap.add={"service":"basemap/USGSTopo"}' --cmd 'nationalMap.add={"service":"hydro/wbd"}' --cmd 'map.goToXY={"lon":-105.27,"lat":40.0,"scale":300000}' --cmd 'share.exportMap={"path":"topo.png"}'
 ```
 
 ### USGS NLDI
@@ -758,7 +758,7 @@ The NLDI's server is sometimes slow or fails for a point it hasn't seen before: 
 later, or another point.
 
 ```sh
-rustgis-cli run --sample --cmd 'nldi.flowline={"lon":-89.36083,"lat":43.08944}' --cmd 'nldi.basin={"comid":13293750}' --cmd 'nldi.navigate={"comid":13293750,"mode":"UM","distance":100}' --cmd 'nldi.navigate={"comid":13293750,"mode":"DM","distance":50,"source":"nwissite"}' --cmd 'share.exportMap={"path":"nldi.png"}'
+huagis-cli run --sample --cmd 'nldi.flowline={"lon":-89.36083,"lat":43.08944}' --cmd 'nldi.basin={"comid":13293750}' --cmd 'nldi.navigate={"comid":13293750,"mode":"UM","distance":100}' --cmd 'nldi.navigate={"comid":13293750,"mode":"DM","distance":50,"source":"nwissite"}' --cmd 'share.exportMap={"path":"nldi.png"}'
 ```
 
 ## Satellite embeddings
@@ -769,13 +769,13 @@ alike. Pick a dataset (its provider, model, resolution, years, coverage, licence
 shown), a year, and **Search where the map is**; the results are cards with **Zoom** and **Add**,
 their footprints drawn as a layer.
 
-| Dataset | What RustGIS does with it |
+| Dataset | What HuaGIS does with it |
 |---|---|
 | **AlphaEarth Foundations** (Google's Satellite Embedding; 64 values a 10 m pixel, 2017–2025) | Finds the year's UTM tiles where the map is in the dataset's GeoParquet index on [Source Cooperative](https://source.coop/tge-labs/aef), read in place (its bounding boxes, then the rows that meet the map). **Add** shows a tile as a cloud-optimised GeoTIFF read in place: three bands (**Bands**, from 1; A01, A16 and A09 by default) as red, green and blue, dequantised (`sign(v)·(v/127.5)²`) and stretched over ±**Stretch** (0.3). Only the three bands shown are read, a band at a time. **Apply to layers** shows other bands or another stretch on the tiles already added. With **All years, on the time slider**, the search finds each tile's file of every year (2017–2025, matched by place, since each year's files have names of their own) and **Add years** shows them as one tile layer that follows the time slider, a year a step (turned on over the years when it is off); a year a tile has no file for shows nothing, and is said. |
 | **Earth Index** (Earth Genome; 384 values every ~320 m, 2024) | Names the Sentinel-2 (MGRS) tiles where the map is and keeps those with a file. **Add points** reads the file's points in the view in place (every point's position, then the vectors of those in view: zoom to a few kilometres) and colours them by their vectors' first three principal components (64 colours); **Keep value** keeps one of each vector's values as the points' `value` field. |
 | **Tessera** (Cambridge; 128 values a 10 m pixel, 2017–2025) | **Add view** reads three bands (1, 2 and 3 by default) of the view from Tessera's [Zarr store](https://data.source.coop/tessera/tessera/zarr/v1.1-dclimate) in place (the shard's index, then the chunks the view needs: at most about 6 km a side, its centre when the view is larger), as a 32-bit raster in UTM. |
 | **OlmoEarth v1.3** (Ai2; 128 values a 10 m pixel, 2017–2025; the first 64 are a whole embedding on their own) | **Add view** reads three bands (1, 2 and 3 by default) of the view from OlmoEarth's [Zarr store](https://source.coop/olmoearth/olmoearth-v1-3-embeddings) in place, as for Tessera: the shard's index, then the chunks the view needs, of only the bands shown (a chunk holds 64 bands, so three of the first 64 read half the data): at most about 5 km a side, its centre when the view is larger. Values are dequantised (`sign(q)·(q/127.5)²`). Its licence, the OlmoEarth Artifact License, asks to cite Ai2 and forbids military, surveillance, policing and extractive uses (such as mining, drilling or deforestation), terms that go with what is made from it; `embeddings.add` returns them as `"license"`. |
-| **Clay**, **Major TOM**, **Copernicus-Embed** | Listed with links to their data and papers; RustGIS doesn't read them. |
+| **Clay**, **Major TOM**, **Copernicus-Embed** | Listed with links to their data and papers; HuaGIS doesn't read them. |
 
 AlphaEarth's tiles are tile layers that keep their look in their address
 (`#bands=2,17,10&range=-0.3,0.3&dequantize=aef`), which `map.setTiles` changes (`"bands"`,
@@ -788,10 +788,10 @@ where the map is over the years `"start"` to `"end"`, with `"bbox"`, `"bands"`, 
 most 32 tile layers on a map):
 
 ```sh
-rustgis-cli run --cmd 'map.zoomToExtent={"extent":[-122.55,37.7,-122.3,37.85]}' --cmd 'embeddings.search={"dataset":"alphaearth","year":2024}' --cmd 'embeddings.add={"dataset":"alphaearth","url":"https://data.source.coop/tge-labs/aef/v1/annual/2024/10N/xcyo46pot2fg6a61t-0000008192-0000000000.tiff"}' --cmd 'share.exportMap={"path":"aef.png"}'
-rustgis-cli run --cmd 'map.zoomToExtent={"extent":[-42.91,-20.78,-42.85,-20.735]}' --cmd 'embeddings.addCube={"dataset":"alphaearth"}' --cmd 'time.goTo={"date":"2017"}' --cmd 'share.exportMap={"path":"aef_2017.png"}' --cmd 'time.goTo={"date":"2025"}' --cmd 'share.exportMap={"path":"aef_2025.png"}'
-rustgis-cli run --cmd 'map.zoomToExtent={"extent":[-83.96,35.94,-83.9,35.98]}' --cmd 'embeddings.add={"dataset":"tessera","year":2024}' --cmd 'share.exportMap={"path":"tessera.png"}'
-rustgis-cli run --cmd 'map.zoomToExtent={"extent":[-42.91,-20.78,-42.85,-20.735]}' --cmd 'embeddings.add={"dataset":"olmoearth","year":2025}' --cmd 'share.exportMap={"path":"olmoearth.png"}'
+huagis-cli run --cmd 'map.zoomToExtent={"extent":[-122.55,37.7,-122.3,37.85]}' --cmd 'embeddings.search={"dataset":"alphaearth","year":2024}' --cmd 'embeddings.add={"dataset":"alphaearth","url":"https://data.source.coop/tge-labs/aef/v1/annual/2024/10N/xcyo46pot2fg6a61t-0000008192-0000000000.tiff"}' --cmd 'share.exportMap={"path":"aef.png"}'
+huagis-cli run --cmd 'map.zoomToExtent={"extent":[-42.91,-20.78,-42.85,-20.735]}' --cmd 'embeddings.addCube={"dataset":"alphaearth"}' --cmd 'time.goTo={"date":"2017"}' --cmd 'share.exportMap={"path":"aef_2017.png"}' --cmd 'time.goTo={"date":"2025"}' --cmd 'share.exportMap={"path":"aef_2025.png"}'
+huagis-cli run --cmd 'map.zoomToExtent={"extent":[-83.96,35.94,-83.9,35.98]}' --cmd 'embeddings.add={"dataset":"tessera","year":2024}' --cmd 'share.exportMap={"path":"tessera.png"}'
+huagis-cli run --cmd 'map.zoomToExtent={"extent":[-42.91,-20.78,-42.85,-20.735]}' --cmd 'embeddings.add={"dataset":"olmoearth","year":2025}' --cmd 'share.exportMap={"path":"olmoearth.png"}'
 ```
 
 AlphaEarth's 64 values have no meaning one by one, so a picture of three of them only shows where
@@ -815,8 +815,8 @@ app, not yet), and there is no button for them yet. Each adds its raster as a la
 saves its values as a GeoTIFF, and `share.exportMap` a PNG preview of the map:
 
 ```sh
-rustgis-cli run --cmd 'embeddings.similarity={"dataset":"alphaearth","year":2024,"point":[-42.88,-20.75],"bbox":[-42.91,-20.78,-42.85,-20.735]}' --cmd 'share.exportRaster={"layer":"AlphaEarth 2024 similarity","path":"aef_similarity.tif"}' --cmd 'share.exportMap={"path":"aef_similarity.png"}'
-rustgis-cli run --cmd 'embeddings.change={"dataset":"alphaearth","from":2017,"to":2025,"bbox":[-42.91,-20.78,-42.85,-20.735]}' --cmd 'share.exportRaster={"layer":"AlphaEarth change 2017–2025","path":"aef_change.tif"}' --cmd 'share.exportMap={"path":"aef_change.png"}'
+huagis-cli run --cmd 'embeddings.similarity={"dataset":"alphaearth","year":2024,"point":[-42.88,-20.75],"bbox":[-42.91,-20.78,-42.85,-20.735]}' --cmd 'share.exportRaster={"layer":"AlphaEarth 2024 similarity","path":"aef_similarity.tif"}' --cmd 'share.exportMap={"path":"aef_similarity.png"}'
+huagis-cli run --cmd 'embeddings.change={"dataset":"alphaearth","from":2017,"to":2025,"bbox":[-42.91,-20.78,-42.85,-20.735]}' --cmd 'share.exportRaster={"layer":"AlphaEarth change 2017–2025","path":"aef_change.tif"}' --cmd 'share.exportMap={"path":"aef_change.png"}'
 ```
 
 These reach the network: the AI Assistant asks first and plugins need the network permission.

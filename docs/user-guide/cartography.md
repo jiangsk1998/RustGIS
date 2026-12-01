@@ -144,7 +144,7 @@ in place of what it kept for those classes. A new symbology, colour scheme or fi
 turn No Fill off and draw the fills themselves, so Restore Fill is then no longer offered, and a
 notice counts the hidden fills that were dropped. On a mixed or streamed layer, where No Fill lays
 a transparent fill over the symbols, fill layers for the whole layer of any colour turn it off
-too, as they replace that fill. A project saved with No Fill on by an earlier RustGIS doesn't record the fills, so Restore Fill says what it couldn't put back.
+too, as they replace that fill. A project saved with No Fill on by an earlier HuaGIS doesn't record the fills, so Restore Fill says what it couldn't put back.
 On a polygon layer the symbols' fills show at the default opacity; on a mixed or streamed layer the symbols keep their own opacity, and fill layers the layer or its classes had don't come back. By command:
 
 ```text
@@ -366,7 +366,7 @@ twice as large; zoomed out to twice it, half as large (within 1/100 and 32 times
 layer.referenceScale={"layer":"Roads","scale":25000}
 ```
 
-Scales in RustGIS take a screen pixel to be 0.28 mm (the OGC standard pixel). Programs that take
+Scales in HuaGIS take a screen pixel to be 0.28 mm (the OGC standard pixel). Programs that take
 96 pixels to the inch (0.2646 mm) call the same view a larger scale; to match their sizes,
 multiply their reference scale by 0.2646 / 0.28 (about 0.945).
 
@@ -406,7 +406,7 @@ ramps with the `ramp.add` command (`{"path": "ramps.rgisramp"}`, or the JSON its
 **Add Color Ramp File** also reads the color ramp files other tools write, so a palette from
 QGIS, GDAL, GMT or a tool like Phosphor can be added without converting it first:
 
-| Format | Extension | What RustGIS reads |
+| Format | Extension | What HuaGIS reads |
 | --- | --- | --- |
 | QGIS style | `.xml` | Every gradient ramp (discrete ones as steps) and preset ramp (as a qualitative ramp) in a Style Manager export, with its name. ColorBrewer, cpt-city and random ramps hold no colors and are skipped. |
 | QGIS layer style | `.qml` | The layer's color ramp, or a raster's color map. |

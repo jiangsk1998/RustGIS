@@ -861,7 +861,7 @@ fn float(v: f64) -> Value {
     if v.is_finite() { Value::Float(v) } else { Value::Null }
 }
 
-/// Whether the floating-point serial has precision below the microsecond RustGIS stores.
+/// Whether the floating-point serial has precision below the microsecond HuaGIS stores.
 fn serial_rounds(days: f64) -> bool {
     crate::date::serial_datetime(days, -25_569).is_some_and(|(_, rounded)| rounded)
 }

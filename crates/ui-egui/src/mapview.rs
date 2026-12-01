@@ -4155,7 +4155,7 @@ fn popup(app: &mut RustGisApp, ui: &mut Ui, rect: Rect) {
     let mut open_image: Option<(String, u64)> = None;
     let picture_is_data = picture.is_some();
     // Without one, a picture from a web address in the values (`image_url`, a `.jpg` address…):
-    // fetched as the pop-up opens only from RustGIS's own asset server, from anywhere else only
+    // fetched as the pop-up opens only from HuaGIS's own asset server, from anywhere else only
     // once the user asks; kept for the session. Its address stays in the rows as a link.
     let web_picture = if picture.is_none() {
         crate::popupmedia::picture_link(attrs.iter().filter_map(|(k, v)| Some((k.as_str(), v.as_str()?)))).map(str::to_string)

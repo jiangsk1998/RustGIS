@@ -197,8 +197,8 @@ Assistant, the command line and the web app wait for each tool to finish.
 **Viewshed**, **IDW Interpolation** and **Kriging** have no work limit when you run them from their
 pane in the desktop app (the Tools or Analysis pane), nor does **Kernel Density** or **Deep
 Learning**: a large run shows its progress, and **Cancel** stops it within a moment, however wide
-its rows. Neither does `rustgis-cli run` typed at a terminal, which Ctrl-C stops. Where a run can't
-be stopped while it goes (a script, a model, the AI Assistant, Python, the web app, and `rustgis-cli
+its rows. Neither does `huagis-cli run` typed at a terminal, which Ctrl-C stops. Where a run can't
+be stopped while it goes (a script, a model, the AI Assistant, Python, the web app, and `huagis-cli
 run` called from another program, such as an agent or a CI job, which may wait with a timeout),
 Viewshed, IDW Interpolation and Kriging refuse a run that would take more than a second or two of
 work on one thread (a ray step, a cell-point pair), Kernel Density one whose points' search windows
@@ -218,7 +218,7 @@ counted before it starts as the most it can take: each cell within the radius a 
 between it and the observer (two with bilinear heights), though a ray stops where the ground first
 hides its cell and a cell with no data walks none. With no radius it covers the whole raster, so
 on a large one it can be refused where a run can't be stopped (listed above); a smaller radius, or
-a run from its pane on the desktop or with `rustgis-cli run` typed at a terminal, gets it through.
+a run from its pane on the desktop or with `huagis-cli run` typed at a terminal, gets it through.
 Nothing caps it there, so a whole-raster viewshed of a large DEM can take long: its steps are at
 most its cells times the raster's longer side (counted twice with bilinear heights). Its progress
 shows, and **Cancel** stops it. A tool's own default cell size still follows the one-thread limit,
@@ -233,8 +233,8 @@ Buffer and Select Layer By Location accept **Kilometers**, **Meters**, **Miles**
 
 The History pane lists each run with when it ran (in UTC). Its **⋯** menu, or a right-click on
 the tool's name, copies a run as code, with the parameters it ran with: **Copy as Python** (a
-call for the [`rustgis` package](../python.md), one parameter a line), **Copy as Command** (a
-line for the Script pane) and **Copy as CLI Command** (`rustgis-cli run --project … --cmd …`,
+call for the [`huagis` package](../python.md), one parameter a line), **Copy as Command** (a
+line for the Script pane) and **Copy as CLI Command** (`huagis-cli run --project … --cmd …`,
 quoted for a POSIX shell: macOS, Linux, WSL or Git Bash; on Windows' own shells, use the Python
 or the Script line). **Open in Tool** opens the tool's form with those values, to change and run
 again. **Save as Python Script…** writes the whole history as a script that opens the project
@@ -864,7 +864,7 @@ into a `target` table or layer based on matching key values:
   written. Leading zeros stay meaningful: a number that lost its zero (`1001` for `"01001"`) leaves its
   record unmatched, and a warning says how many records missed this way, with the first pair. A date
   key matches a text key holding its ISO 8601 text (`2026-03-05`), and a date-time key the text
-  as RustGIS writes it (`2026-03-05T14:30:00`, or `2026-03-05T14:30:00+02:00` with its offset). Two
+  as HuaGIS writes it (`2026-03-05T14:30:00`, or `2026-03-05T14:30:00+02:00` with its offset). Two
   date-time keys match by instant, so the same moment at different offsets matches. Other
   incompatible key data types (e.g. text vs floating point or boolean) are rejected, and the message
   suggests converting one key with Add Field and Calculate Field.
@@ -1318,37 +1318,37 @@ gp.run={"tool":"repairGeometry","params":{"input":"Parcels"}}
 ## GeoLibre tools
 
 The desktop app and the command line can also run the
-[GeoLibre](https://github.com/opengeos/geolibre-rust) tool suite: over 1,000 tools from
+[GeoLibre](https://github.com/huagis/geolibre-rust) tool suite: over 1,000 tools from
 Whitebox and GeoLibre for terrain analysis (slope, aspect, hillshade, curvature), hydrology
 (fill depressions, flow direction and accumulation, watersheds), image processing,
 interpolation and vector work. They run on the map's layers and add their outputs as new
 layers.
 
-The suite is an optional download, so RustGIS itself stays small: the **GeoLibre runner**, a
+The suite is an optional download, so HuaGIS itself stays small: the **GeoLibre runner**, a
 single `geolibre` program (about 20 MB to download). In the Tools pane, click
-**Install Whitebox and GeoLibre tools** under *Whitebox and GeoLibre tools*: RustGIS downloads the runner for your
+**Install Whitebox and GeoLibre tools** under *Whitebox and GeoLibre tools*: HuaGIS downloads the runner for your
 platform from the geolibre-rust release it was built and tested with
-([1.8.0](https://github.com/opengeos/geolibre-rust/releases/tag/v1.8.0), the same runner the browser
+([1.8.0](https://github.com/huagis/geolibre-rust/releases/tag/v1.8.0), the same runner the browser
 uses), checks it against its published SHA-256 checksum (which catches a corrupted download; the
 release itself is trusted as when you download it by hand), checks that it starts and reports a
-version RustGIS works with, and only then installs it in its data folder
-(by default `~/.local/share/rustgis/geolibre` on Linux, `~/Library/Application Support/RustGIS/geolibre`
-on macOS, `%LOCALAPPDATA%\RustGIS\geolibre` on Windows). `RUSTGIS_APP_DATA_DIR` overrides the
+version HuaGIS works with, and only then installs it in its data folder
+(by default `~/.local/share/huagis/geolibre` on Linux, `~/Library/Application Support/HuaGIS/geolibre`
+on macOS, `%LOCALAPPDATA%\HuaGIS\geolibre` on Windows). `RUSTGIS_APP_DATA_DIR` overrides the
 data folder; Linux also honours `XDG_DATA_HOME`. From the command line, `gp.installGeolibre`
 does the same.
 
 To remove it, click **Uninstall** beside *GeoLibre* at the top of the Tools pane, then
-**Confirm uninstall** (`gp.uninstallGeolibre` from the command line): RustGIS deletes the runner
+**Confirm uninstall** (`gp.uninstallGeolibre` from the command line): HuaGIS deletes the runner
 it installed and removes the `geolibre` folder only if it is empty. Other files there, a runner
-you located yourself, and one on your `PATH` are left alone; RustGIS looks for a runner again.
+you located yourself, and one on your `PATH` are left alone; HuaGIS looks for a runner again.
 You can install the tools again at any time. In the browser,
-**Remove** unloads the tools and stops loading them when RustGIS starts.
+**Remove** unloads the tools and stops loading them when HuaGIS starts.
 
 To install it yourself instead, download the archive for your platform
 (`geolibre-<version>-<platform>.tar.gz`, or `.zip` on Windows), unpack it anywhere, and click
-**Locate…** to pick the `geolibre` program; RustGIS remembers it.
+**Locate…** to pick the `geolibre` program; HuaGIS remembers it.
 
-RustGIS also finds the runner without asking when it is next to the RustGIS program (or in a
+HuaGIS also finds the runner without asking when it is next to the HuaGIS program (or in a
 `geolibre` folder beside it), on your `PATH`, or named by the `RUSTGIS_GEOLIBRE` environment
 variable (the command line uses these). The tools then appear under **GeoLibre** in the Tools
 pane and the Browser's toolboxes, grouped by the category and subcategory the runner gives
@@ -1356,7 +1356,7 @@ each tool (Conversion, Hydrology, LiDAR, Projection, Raster, Remote Sensing, Ter
 then e.g. **GeoLibre › Terrain › Derivatives**). A runner too old to list subcategories groups
 them by category only. Find Tools searches them.
 
-RustGIS works with GeoLibre runner 1.x (from 1.0.0, up to but not including 2.0.0). A runner
+HuaGIS works with GeoLibre runner 1.x (from 1.0.0, up to but not including 2.0.0). A runner
 outside that range, found or located, is passed over, and the Tools pane says which one and how to
 fix it (also when another runner is used instead; `gp.geolibre` gives it as `passedOver`): install
 the tools, or locate a runner in that range. A download that fails or is refused
@@ -1383,14 +1383,14 @@ list syntax, and check the tool's own help for what a weight field left blank me
   a file not open as a layer can be added too: type its path below the list and press Enter.
 - Raster outputs are kept inside the project, so they save and reopen with it. Table outputs
   become standalone tables; text reports appear in the tool's messages.
-- LiDAR and other inputs RustGIS doesn't open as layers take a file path, read like Add Data
+- LiDAR and other inputs HuaGIS doesn't open as layers take a file path, read like Add Data
   reads one. Outputs are written to a fresh scratch folder and loaded from there.
-- Each run is a separate `geolibre` process, so a tool that fails can't take RustGIS down.
+- Each run is a separate `geolibre` process, so a tool that fails can't take HuaGIS down.
 - From the command line: `gp.run={"tool":"geolibre:slope","params":{"input":"dem"}}`;
   `gp.tools` lists every tool's parameters, `gp.geolibre` shows the runner in use and
   `gp.setGeolibre={"path":"…"}` picks one.
 
-In the web app, click **Load Whitebox and GeoLibre tools** in the Tools pane instead. RustGIS
+In the web app, click **Load Whitebox and GeoLibre tools** in the Tools pane instead. HuaGIS
 loads geolibre-rust's WebAssembly runner (the `geolibre-wasm` package, from jsDelivr, about
 25 MB the first time, then from the browser's cache) and the tools run in the page, in an
 in-memory folder: nothing is uploaded. The web app remembers this and loads them again on your
@@ -1400,7 +1400,7 @@ since a web page has no file system.
 
 In the desktop app the Tools pane runs a GeoLibre tool in the background like any other; its
 **Cancel** stops the GeoLibre program at once, and nothing is added. On the
-command line RustGIS waits while a tool runs. In the web app the run
+command line HuaGIS waits while a tool runs. In the web app the run
 is started in the background and the result is added when it ends, but the tool itself runs
 in the page, so the page is busy while it computes.
 
@@ -1461,7 +1461,7 @@ clipping its geometry; an existing selection takes precedence and overlay inputs
 The environment can also set a projected coordinate system for the Geostatistical Wizard's rasters
 (`gp.env={"crs": "EPSG:32616"}`, or **Set Coordinate System**; `null` clears it), and
 `cellSize` is then in its units. That cell size is kept apart from the cell size in degrees, so an
-older RustGIS opening the project keeps making rasters in degrees; `gp.env` returns the system and
+older HuaGIS opening the project keeps making rasters in degrees; `gp.env` returns the system and
 its cell size as `projected` (`crs` there is the text to give it back), and `cellSize` stays the one
 in degrees. The Geostatistical Wizard
 uses the environment's extent, coordinate system and cell size; its own `crs` and `cellSize` win
@@ -1678,7 +1678,7 @@ The Imagery tab's groups open their tools in the Workflows pane. The tab belongs
   images are in another geographic system (NAD83, say), the run says so. A geographic `crs` other
   than EPSG:4326 is refused.
 - **Georeference** places a raster from control points (column, row, longitude, latitude) or
-  stretches it over the map view. Those only shift and scale a north-up grid, as RustGIS's
+  stretches it over the map view. Those only shift and scale a north-up grid, as HuaGIS's
   geotransform has no rotation. With `transform` (`raster.georeference`) the points are fitted by any
   of the Control Point Fit transforms and the raster is warped onto a new north-up grid covering the
   warped image: `{"layer": "scan", "transform": "spline", "points": [[column, row, x, y], …],
@@ -1773,7 +1773,7 @@ The Imagery tab's groups open their tools in the Workflows pane. The tab belongs
     more than three bands (for example RGBI, whose fourth band is data). Other unlabelled
     whole-number data uses 0. A three-band RGB image without alpha or no-data gains an alpha
     band for its outside cells.
-  - Datums are shifted as everywhere in RustGIS, through each system's transformation to WGS 84
+  - Datums are shifted as everywhere in HuaGIS, through each system's transformation to WGS 84
     (a Helmert step for SAD69 or Córrego Alegre, a few metres from the IBGE's grid shifts).
   - The result has to fit in memory (120 million values, cells times bands, or more on a computer
     with more memory; 32 million in the web app): a grid past that is refused, naming the limit. A raster read from its overview is
@@ -1895,16 +1895,16 @@ and a **Mann–Kendall** test of whether the trend is significant.
   It runs in the background with progress and Cancel.
 - **Long runs:** in the app, a trend run from the Script pane or the assistant waits with no
   Cancel, so it takes a tenth of the panes' limit on pairs compared (2 billion), as Python does.
-  `rustgis-cli run`, where nothing but a shell waits on it, takes the panes' limit (20 billion):
+  `huagis-cli run`, where nothing but a shell waits on it, takes the panes' limit (20 billion):
   Piauí's 576 composites at about 1 km with the seasonal test (about 4.4 billion pairs)
-  run in one call there, and `rustgis-cli run` prints its progress (`cube.trend: 42%`). There, a
+  run in one call there, and `huagis-cli run` prints its progress (`cube.trend: 42%`). There, a
   STAC collection's search also takes up to 10,000 items for a trend or a summary (a state's four
   MODIS tiles over 25 years are 2,304). In the app, whose Script pane and assistant wait for the
   search with no Cancel, and in Python, it takes 2,000, as a data cube on the time slider does.
 
 ```sh
-rustgis-cli run --cmd 'cube.trend={"layers":["ndvi_2015","ndvi_2016","ndvi_2017","ndvi_2018"],"per":"decade"}'
-rustgis-cli run --cmd 'cube.trend={"url":"https://data.inpe.br/bdc/stac/v1","collection":"mod13q1-6.1","asset":"NDVI","bbox":[-46,-10.95,-40.35,-2.7],"start":"2001","end":"2025","cellSize":1000,"test":"seasonal","seasons":23,"per":"decade"}' --save piaui.rgis
+huagis-cli run --cmd 'cube.trend={"layers":["ndvi_2015","ndvi_2016","ndvi_2017","ndvi_2018"],"per":"decade"}'
+huagis-cli run --cmd 'cube.trend={"url":"https://data.inpe.br/bdc/stac/v1","collection":"mod13q1-6.1","asset":"NDVI","bbox":[-46,-10.95,-40.35,-2.7],"start":"2001","end":"2025","cellSize":1000,"test":"seasonal","seasons":23,"per":"decade"}' --save piaui.rgis
 ```
 
 ### Summarising a data cube over time
@@ -1956,16 +1956,16 @@ over time does for a Zarr variable (see [Data](data.md)).
   outputs hold up to 32 million values (cells times groups; 8 million in the web app). A summary by
   month keeps every month's totals while it reads, up to five times the outputs' memory for
   **std** (three for mean, min, max, sum and countAbove), so a large area by month may need a
-  coarser cell size or a smaller area. `rustgis-cli run` takes a STAC collection's search up to
+  coarser cell size or a smaller area. `huagis-cli run` takes a STAC collection's search up to
   10,000 items, as for a trend (the app and Python 2,000), and prints a summary's progress
   (`cube.reduce: 42%`). The layers
   are named after what they hold (`NDVI mean 2001`, `NDVI mean 2001–2025 month 03`, or the
   `"name"` given and the group) and kept in the project as GeoTIFFs.
 
 ```sh
-rustgis-cli run --cmd 'cube.reduce={"layers":["ndvi_2015","ndvi_2016","ndvi_2017","ndvi_2018"],"stat":"max"}'
-rustgis-cli run --data cobertura_1985.tif --data cobertura_1986.tif --data cobertura_1987.tif --cmd 'cube.reduce={"layers":["cobertura_1985","cobertura_1986","cobertura_1987"],"stat":"changes"}'
-rustgis-cli run --cmd 'cube.reduce={"url":"https://data.inpe.br/bdc/stac/v1","collection":"mod13q1-6.1","asset":"NDVI","bbox":[-44.8,-7.5,-44.3,-7.0],"start":"2001","end":"2025","cellSize":1000,"stat":"mean","by":"year","minValid":0.5,"name":"NDVI"}' --save urucui.rgis
+huagis-cli run --cmd 'cube.reduce={"layers":["ndvi_2015","ndvi_2016","ndvi_2017","ndvi_2018"],"stat":"max"}'
+huagis-cli run --data cobertura_1985.tif --data cobertura_1986.tif --data cobertura_1987.tif --cmd 'cube.reduce={"layers":["cobertura_1985","cobertura_1986","cobertura_1987"],"stat":"changes"}'
+huagis-cli run --cmd 'cube.reduce={"url":"https://data.inpe.br/bdc/stac/v1","collection":"mod13q1-6.1","asset":"NDVI","bbox":[-44.8,-7.5,-44.3,-7.0],"start":"2001","end":"2025","cellSize":1000,"stat":"mean","by":"year","minValid":0.5,"name":"NDVI"}' --save urucui.rgis
 ```
 
 ## Categorical raster area by zone
@@ -2005,7 +2005,7 @@ A cell whose area cannot be measured causes an error.
 
 Other projected rasters use the absolute pixel width times pixel height, converted from the
 CRS's linear units to square metres. The tool reports this **area in the raster's projection**
-in a notice. RustGIS does not currently classify equal-area projections, so all projected
+in a notice. HuaGIS does not currently classify equal-area projections, so all projected
 rasters except Web Mercator receive that notice for Area measurements. Use an equal-area
 raster for ground-area summaries: a 30 m equal-area raster contributes 900 m²
 (900 / 4046.8564224 acres) per cell. Count measurements need no area conversion or notice.

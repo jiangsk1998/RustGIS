@@ -1,13 +1,13 @@
 # Privacy
 
-The RustGIS desktop app, the phone apps (Android, iPhone and iPad) and the command line collect
+The HuaGIS desktop app, the phone apps (Android, iPhone and iPad) and the command line collect
 no analytics, telemetry or usage data. Local files and projects are processed on your device.
 Features that use remote services can send searches, coordinates, data or assistant context to
 those services, as described below.
 
 ## Phone apps
 
-The Android, iPhone and iPad apps send no analytics, telemetry or usage data to the RustGIS
+The Android, iPhone and iPad apps send no analytics, telemetry or usage data to the HuaGIS
 project. They include the desktop app's interface, so everything this page says about it applies
 to them too: its online services (a pop-up's pictures from `assets.rustgis.app` among them) and
 the AI Assistant are reachable from them. On top of that:
@@ -126,7 +126,7 @@ still identify private data, so review copied diagnostics before sharing them.
   until a sign-out or a login that ends clears the cached web tiles; the web app also uses the
   browser's own cache. Links in the pop-up open only when you click them.
 - Choosing a worldview other than the default, or the original detail, in **Settings ›
-  Language › Worldview** downloads its borders from source.coop (`data.source.coop`, the `opengeos/data` repository),
+  Language › Worldview** downloads its borders from source.coop (`data.source.coop`, the `huagis/data` repository),
   once on the desktop (they are kept in the cache folder) and once a session in the web app.
   Until you choose one, a system whose time zone or language is mainland China's downloads
   China's view the same way.
@@ -137,7 +137,7 @@ still identify private data, so review copied diagnostics before sharing them.
 
 Servers receive ordinary connection information, including your IP address and request headers.
 Their own privacy and retention policies apply. Working with local files does not itself
-upload their contents to RustGIS.
+upload their contents to HuaGIS.
 
 ## AI Assistant and connected agents
 
@@ -156,19 +156,19 @@ the configured model.
 ## Plugins and downloads
 
 Browsing the Plugin Manager fetches a registry and its blocklist; installing or updating a
-plugin downloads its package. The default registry is `plugins.rustgis.app`. The web app also
+plugin downloads its package. The default registry is `plugins.huagis.app`. The web app also
 checks the registry's blocklist at startup and may download packages saved by URL in an earlier
 visit. Preparing a Python process plugin can download uv from PyPI, Python and the plugin's
 dependencies.
 
-WebAssembly plugins need the `network` permission to make web requests through RustGIS. A
+WebAssembly plugins need the `network` permission to make web requests through HuaGIS. A
 plugin with that permission can send information it can read to addresses it chooses.
 Desktop process plugins are not sandboxed and can access files and the network as ordinary
 programs. Review the permissions and publisher before installing; see [Plugins](plugins.md).
 
 Plugins can keep settings of their own on your computer: a file per plugin in the desktop app's
 plugins folder, or the browser's localStorage in the web app. They are not sent anywhere by
-RustGIS, and uninstalling a plugin erases them (for a development folder, see
+HuaGIS, and uninstalling a plugin erases them (for a development folder, see
 [Plugins](plugins.md)).
 
 On the desktop, **Help › Check for Updates** contacts GitHub's latest-release API only when
@@ -181,14 +181,14 @@ download their runner from jsDelivr when needed; the tool list is cached between
 
 ## Website analytics
 
-The websites we host, the documentation at [rustgis.app](https://rustgis.app) and the web app at
-[web.rustgis.app](https://web.rustgis.app), use Google Analytics 4 to count page visits and see
+The websites we host, the documentation at [huagis.app](https://huagis.app) and the web app at
+[web.huagis.app](https://web.huagis.app), use Google Analytics 4 to count page visits and see
 which pages are used. Google receives your IP address, the page you are on, the referring page and
 general device and browser information, and sets its own cookies in your browser. It is governed
 by [Google's privacy policy](https://policies.google.com/privacy).
 
-RustGIS does not send layer contents, files or projects to Google Analytics. The web app's
-page-view event reports its address trimmed to the site and path (`https://web.rustgis.app/`),
+HuaGIS does not send layer contents, files or projects to Google Analytics. The web app's
+page-view event reports its address trimmed to the site and path (`https://web.huagis.app/`),
 without the query string or map hash; its referring address is trimmed the same way. The
 documentation reports the standard page address, which can include a query string, such as the
 words of a site search.

@@ -36,7 +36,7 @@ pub struct ProjectRelation {
 
 /// The project's bookmarks (`<Bookmarks>`), as QGIS 3.10 on saves them: each a polygon in its
 /// own coordinate system, its group and the map's rotation. Those whose place doesn't read are
-/// noted, and their groups, which RustGIS's bookmarks don't have.
+/// noted, and their groups, which HuaGIS's bookmarks don't have.
 pub fn bookmarks(root: Node, report: &mut Report) -> Vec<ProjectBookmark> {
     let Some(list) = child(root, "Bookmarks") else { return Vec::new() };
     let all: Vec<Node> = list.children().filter(|c| c.has_tag_name("Bookmark")).collect();
@@ -94,7 +94,7 @@ pub fn bookmarks(root: Node, report: &mut Report) -> Vec<ProjectBookmark> {
         report.approximated("", format!("its bookmarks whose rotation doesn't read, facing north ({})", listed(&unturned)));
     }
     if !groups.is_empty() {
-        report.skipped("", format!("the groups of its bookmarks ({}): RustGIS lists bookmarks in one list", listed(&groups)));
+        report.skipped("", format!("the groups of its bookmarks ({}): HuaGIS lists bookmarks in one list", listed(&groups)));
     }
     out
 }
@@ -161,7 +161,7 @@ pub fn relations(root: Node, report: &mut Report) -> Vec<ProjectRelation> {
     out
 }
 
-/// Notes the project's time settings (`<ProjectTimeSettings>`) when they set a span: RustGIS's
+/// Notes the project's time settings (`<ProjectTimeSettings>`) when they set a span: HuaGIS's
 /// time slider is left off, as QGIS opens a project with its time navigation off (measured, and
 /// not saved with the project), so every feature draws.
 pub fn project_time(root: Node, report: &mut Report) {
@@ -184,7 +184,7 @@ pub fn project_time(root: Node, report: &mut Report) {
 }
 
 /// A vector layer's time settings (`<temporal>`, on): the field whose dates the time slider
-/// reads, what RustGIS's slider can't do noted. `None`: off, or no field to read.
+/// reads, what HuaGIS's slider can't do noted. `None`: off, or no field to read.
 pub fn layer_time(node: Node, layer: &str, report: &mut Report) -> Option<String> {
     let t = child(node, "temporal").filter(|t| t.attribute("enabled") == Some("1"))?;
     // A raster's, a mesh's or a service's: a time range for the whole layer. A style file
@@ -223,7 +223,7 @@ pub fn layer_time(node: Node, layer: &str, report: &mut Report) -> Option<String
             }
         },
         Some("0") => {
-            report.skipped(layer, "its fixed time range, which RustGIS's time slider hasn't: not taken");
+            report.skipped(layer, "its fixed time range, which HuaGIS's time slider hasn't: not taken");
             return None;
         }
         Some("5") => {
@@ -253,11 +253,11 @@ pub fn layer_time(node: Node, layer: &str, report: &mut Report) -> Option<String
     if t.attribute("accumulate") == Some("1") {
         report.approximated(
             layer,
-            "its features accumulating over time: RustGIS's time slider accumulates for every layer at once (its cumulative window)",
+            "its features accumulating over time: HuaGIS's time slider accumulates for every layer at once (its cumulative window)",
         );
     }
     if t.attribute("limitMode") == Some("1") {
-        report.approximated(layer, "a feature at the very end of a time step shown in it: RustGIS shows it in the next step");
+        report.approximated(layer, "a feature at the very end of a time step shown in it: HuaGIS shows it in the next step");
     }
     Some(field.to_string())
 }

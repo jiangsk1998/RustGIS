@@ -51,7 +51,7 @@ pub fn commands() -> Vec<C> {
         .params(r#"{"name"?, "title"?: the title page's text}"#),
         C::new("presentation.import", "Import Presentation", "Publish › Presentation", |s, p| {
             let text = super::items::read_text(p)?;
-            let mut pres: Presentation = serde_json::from_str(&text).map_err(|e| format!("not a RustGIS presentation: {e}"))?;
+            let mut pres: Presentation = serde_json::from_str(&text).map_err(|e| format!("not a HuaGIS presentation: {e}"))?;
             let repairs = pres.clamp();
             let (name, cut) = unique_name(s, "Import Presentation", "the name from the file", &pres.name);
             pres.name = name;

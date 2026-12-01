@@ -596,7 +596,7 @@ pub fn land(app: &mut RustGisApp) -> bool {
 /// Each one that never ran is told so, the one under way first and then those waiting in the
 /// order asked: its `then`, and a relay's agent, whose batch is ended unrun rather than resumed.
 pub fn stop(app: &mut RustGisApp, wait: std::time::Duration) {
-    let why = tl!("RustGIS is closing").to_string();
+    let why = tl!("HuaGIS is closing").to_string();
     let job = app.reads.job.take();
     let waiting: Vec<Asked> = app.reads.waiting.drain(..).collect();
     if let Some(job) = job {
@@ -1168,7 +1168,7 @@ mod tests {
         app.session.notify("Unrelated user notice after admission".to_string(), false);
         stop(&mut app, Duration::from_secs(10));
         assert!(!busy(&app));
-        let why = tl!("RustGIS is closing").to_string();
+        let why = tl!("HuaGIS is closing").to_string();
         assert_eq!(TOLD.with(|told| told.borrow().clone()), [format!("running: {why}"), format!("waiting: {why}")]);
         let mut client = BufReader::new(client);
         let mut line = String::new();

@@ -30,11 +30,11 @@ command line. A package opens as a new, unsaved project; Save writes a plain `.r
 Opening or creating a project clears undo history; saving does not.
 
 This version already reads format 2, a newer `.rgis` format
-([#1853](https://github.com/opengeos/RustGIS/issues/1853)), when the file needs nothing this
+([#1853](https://github.com/huagis/HuaGIS/issues/1853)), when the file needs nothing this
 version lacks, and saves it in the format it writes today. A project, package, template, map or
 layer file that needs something this version can't read (what it lists under `requires`) is
 refused, naming what it needs, rather than opened without it; one of a newer format still asks
-you to update RustGIS.
+you to update HuaGIS.
 
 A `•` after the project's name in the title bar means it has unsaved changes. Undoing or redoing
 back to the state you last saved clears it. Before the desktop app discards unsaved changes, it
@@ -49,8 +49,8 @@ World Atlas sample, a template or a project dropped on the window would replace 
 Commands don't ask: `project.new`, `project.open` and the rest replace the project as they always
 have when a script, a task, the AI Assistant, the command line or an attached agent runs them.
 The browser app doesn't ask yet; it warns before you leave a page with unsaved changes. On macOS,
-**Quit RustGIS** (⌘Q) and the Dock's **Quit** don't ask yet either. With autosave on (the
-default), RustGIS keeps your changes as a [recovery copy](#autosave-and-recovery) and offers them
+**Quit HuaGIS** (⌘Q) and the Dock's **Quit** don't ask yet either. With autosave on (the
+default), HuaGIS keeps your changes as a [recovery copy](#autosave-and-recovery) and offers them
 back the next time it starts; with autosave off, they are lost, so save before you quit.
 
 Saving removes recognized credentials from supported layer and video addresses and from
@@ -62,7 +62,7 @@ shared addresses when a service uses names outside the recognized saved-credenti
 The open session keeps its credentials, but a saved workflow or protected source may
 need them again when reopened. User notes, feature data and opaque content are preserved.
 Review addresses and preserved content before sharing a file; see
-[Sharing projects and generated items](https://github.com/opengeos/RustGIS/blob/main/SECURITY.md#sharing-projects-and-generated-items)
+[Sharing projects and generated items](https://github.com/huagis/HuaGIS/blob/main/SECURITY.md#sharing-projects-and-generated-items)
 for the supported scope.
 A cloud-optimised GeoTIFF's look in its address (`#bands=…`, `#range=…`, `#dequantize=aef`, a data
 cube's fixed range too) is saved; any other `#` part isn't.
@@ -78,33 +78,33 @@ does. It is kept in the `recovery` folder of the app's
 [data folder](../installation.md#settings-data-and-cache-folders), not beside your project.
 Saving, opening or starting another project, and choosing **Don't Save** when you quit remove it.
 
-If RustGIS crashes, is closed by the system or loses power, the next launch asks **Recover unsaved
+If HuaGIS crashes, is closed by the system or loses power, the next launch asks **Recover unsaved
 work?** and says how old the copy is.
 
 - **Recover** opens the work unsaved, under its file's name, so **Save** writes it back to that
-  file. RustGIS warns you if the file was changed after the copy was made. A project that was never
+  file. HuaGIS warns you if the file was changed after the copy was made. A project that was never
   saved stays untitled, and **Save** asks where to write it.
 - **Discard** deletes the copy.
 - **Later** keeps the copy for the next launch.
 
-If RustGIS crashes again before you decide, neither copy replaces the other. Up to five are kept
+If HuaGIS crashes again before you decide, neither copy replaces the other. Up to five are kept
 and offered newest first, one per launch once you recover one. Recovering never replaces a project
 that has unsaved changes of its own: save it first.
 
 The same choices are commands: `ui.recover` opens the copy, and `ui.recover={"discard": true}`
 deletes it. `ui.autosave` reports the interval and any copy waiting.
 
-Quitting asks about unsaved changes first (see [Projects](#projects)). If RustGIS is quit without
+Quitting asks about unsaved changes first (see [Projects](#projects)). If HuaGIS is quit without
 that answer (on macOS, **Quit** doesn't ask yet), it keeps a last copy of the work instead, and
-the next launch offers it back, saying RustGIS was quit without saving. With autosave off, nothing
-is kept. A second copy of RustGIS running alongside the first doesn't autosave, so it can't
-replace the first one's copy; it says so as it starts. Nor does RustGIS autosave when its settings
+the next launch offers it back, saying HuaGIS was quit without saving. With autosave off, nothing
+is kept. A second copy of HuaGIS running alongside the first doesn't autosave, so it can't
+replace the first one's copy; it says so as it starts. Nor does HuaGIS autosave when its settings
 folder can't lock files (some network or synced folders), where it can't tell a second copy apart.
 The browser app doesn't autosave yet; it warns before you leave a page with unsaved changes.
 
 ### Session log
 
-RustGIS keeps a **log** of the commands run in the session: what was done, when, with what, and
+HuaGIS keeps a **log** of the commands run in the session: what was done, when, with what, and
 whether it worked. It is an audit trail of the session, for reviewing work or recalling what was
 run; it runs nothing again by itself, but an entry can be copied back as a Script pane line. Every
 front end goes into it alike: the app, scripts, the AI Assistant, the command line, Python and MCP.
@@ -143,11 +143,11 @@ isn't itself an entry in the log, as a saved file is). **Clear Log** empties it 
   for between the plugin's commands, `plugin`, that plugin's id (left out of `project.log` and
   JSON Lines for other entries; an empty cell in CSV). Such a request's inputs belong to its own
   entry, even when the next command answers it. New entries also carry
-  `rustgis_version`, the version that executed the command, and `inputs`, the local files actually
+  `huagis_version`, the version that executed the command, and `inputs`, the local files actually
   opened by its readers (including sidecars and a script's child commands). SQLite journal/WAL
   companions present at read time are included too. Each fingerprint has
   an absolute `path`, `size` in bytes, `modified_ns` (nanoseconds since 1970 UTC, as text), and
-  `sha256` when cheaply available. RustGIS reuses existing digests or hashes buffers already in
+  `sha256` when cheaply available. HuaGIS reuses existing digests or hashes buffers already in
   memory up to 8 MiB; it never rereads a large input just for the log. Streamed, random-access
   and larger inputs have `sha256: null` and a `hash_unavailable` reason: compare their size and
   modified time instead, which cannot prove identical content. Unavailable size or modified time
@@ -155,7 +155,7 @@ isn't itself an entry in the log, as a saved file is). **Clear Log** empties it 
   can appear separately. Each entry keeps at most 100 fingerprints; `inputs_omitted` counts
   those left out (absent or zero when none), and a notice reports the omission. Joined steps
   share this limit and update one omission notice with the cumulative count. Turning logging off
-  also stops fingerprint collection on background jobs started while it is off. The log captures local reads RustGIS makes; it cannot enumerate files
+  also stops fingerprint collection on background jobs started while it is off. The log captures local reads HuaGIS makes; it cannot enumerate files
   opened internally by another program or include metadata the browser's upload did not supply.
   GDAL conversions name the original local file, including cache hits; DuckDB conversions name
   the explicitly supplied local database, when there is one. Conversion caches and
@@ -165,11 +165,11 @@ isn't itself an entry in the log, as a saved file is). **Clear Log** empties it 
   opened by another program are not enumerated.
   Older exported entries lack these optional fields, so their version and inputs are unknown.
 - **For the session only:** the log is kept in memory, across the projects opened or made in the
-  session, until RustGIS closes or the log is cleared. A saved project, its recovery copy, a
+  session, until HuaGIS closes or the log is cleared. A saved project, its recovery copy, a
   package or a template carries none of it, so sharing a project shares no log. Reading, writing
   out, clearing or switching the log doesn't change the project and is no undo step; undoing a
   command doesn't take its entry back. Steps that undo takes back as one (a held arrow key
-  nudging an element) are one entry, with the last one's parameters. Each copy of RustGIS (the
+  nudging an element) are one entry, with the last one's parameters. Each copy of HuaGIS (the
   desktop app, a browser tab, a Python program) keeps its own.
 - **No secrets:** the parameters lose passwords, keys and tokens as History's Copy as code does, and
   so does an error's text; a document given as text (a map, a project) or a file's contents in
@@ -188,7 +188,7 @@ From scripts: `project.log {"since"?, "until"?, "command"?, "failed"?, "limit"?}
 newest last (`command` is an id, or the start of one ending in a dot, `layer.`; `limit` is a whole
 number, 100 by default and at most 1,000, with `count` saying how many match), and
 `project.exportLog {"path": "log.csv"}` writes it out as CSV (one row an entry, the parameters as a
-JSON column, followed by plugin, project, RustGIS version, inputs as JSON and the count of inputs left out) or JSON Lines (`.jsonl` or `.ndjson`), as the path's extension says;
+JSON column, followed by plugin, project, HuaGIS version, inputs as JSON and the count of inputs left out) or JSON Lines (`.jsonl` or `.ndjson`), as the path's extension says;
 any other extension (a `.json`, a project) is refused, whatever `format` is given.
 `project.clearLog` empties it (leaving its own entry) and `project.logCommands {"on": false}` stops
 it (what is there stays).
@@ -219,7 +219,7 @@ with a note. Unsupported layer kinds and project sections are reported rather th
 
 Colour classes and proportional sizes are supported separately. Combined colour-and-size styles
 keep colour and use a fixed size; graduated colour class boundaries are retained; proportional
-sizes use RustGIS's area scaling. Label halos use RustGIS defaults. Tile overlays draw above feature
+sizes use HuaGIS's area scaling. Label halos use HuaGIS defaults. Tile overlays draw above feature
 layers, and nested groups become flat folders with inherited visibility and opacity retained.
 Local data paths require a locally opened project or an explicit `dir`; URL and pasted-text imports cannot read local files without that folder.
 URL data downloaded in the browser fills its reserved layer position when it arrives; wait for
@@ -238,7 +238,7 @@ A QGIS project (`.qgs`, or a `.qgz` archive) opens as a new map of the current p
 on the desktop, or **Project › New › QGIS Project…** (`project.importQgis={"path": "…/towns.qgs"}`).
 The QGIS Project picker filters for `.qgs` and `.qgz` files on both desktop and web.
 Its layers come in the layer tree's order, each from its file (GeoPackage, Shapefile, GeoJSON,
-GeoTIFF and the other formats RustGIS reads), a CSV of
+GeoTIFF and the other formats HuaGIS reads), a CSV of
 points, XYZ tiles or a WMS layer, unchecked layers and groups hidden. The layer tree's groups come in
 as [layer groups](index.md), nested as in QGIS (to eight levels and 2,000 groups; the layers of
 groups past that go in the group holding them), open or closed, each layer in its group with its
@@ -279,7 +279,7 @@ Each layer keeps its look:
   none of its siblings draws the feature, at their scales), and its scale range, as `@map_scale`
   (a rule inside another within both ranges; a switched-off rule takes the rules under it). A
   top-level else rule draws the rest. QGIS draws a feature that several rules pick with each of
-  their symbols, RustGIS with the first's: the notes say how many such features the layer has. A
+  their symbols, HuaGIS with the first's: the notes say how many such features the layer has. A
   rule whose filter can't be read on the layer is left out, noted by its label; when none can be,
   or there are more than 200 rules, or they are too long for one expression, every feature is
   drawn with the first rule's symbol, noted. Point cluster, displacement and
@@ -300,23 +300,23 @@ Each layer keeps its look:
   reference scale.
 - **Diagrams**: pie charts as pie [diagrams](cartography.md#diagrams), their slices in QGIS's order and
   direction from its start angle, with the categories' colours, the background, outline,
-  opacity and size (fixed, or between two values, which RustGIS takes as the sum of the
+  opacity and size (fixed, or between two values, which HuaGIS takes as the sum of the
   categories, noted when QGIS sizes by something else). A pie QGIS lays counterclockwise lists
-  its categories in reverse in RustGIS's legend, the order its slices run clockwise; the legend names
+  its categories in reverse in HuaGIS's legend, the order its slices run clockwise; the legend names
   each category by its field, and a label QGIS gives it otherwise is noted. Sizes and
-  outlines past RustGIS's largest, and diagrams QGIS leaves out where they overlap, are noted.
+  outlines past HuaGIS's largest, and diagrams QGIS leaves out where they overlap, are noted.
   A category by an expression, or on a
   field the layer hasn't, is left out, noted. Histograms, stacked bars and text diagrams are
-  left out (RustGIS's bar diagrams draw each category's share, QGIS's histograms its value), and
+  left out (HuaGIS's bar diagrams draw each category's share, QGIS's histograms its value), and
   scale ranges, distances from the feature and data-defined diagram settings noted.
 - **Annotations**: each annotation layer, and the project's main one (on top, as "Annotations"),
   as a [graphics layer](cartography.md#graphics): markers, lines and polygons in their symbol's colours, sizes and widths;
   point text, rectangle text and text along a line as text graphics, with their font size,
   colour, weight, slant, letter spacing and alignment; pictures (PNG and JPEG) fitted in their box;
   a rectangle text's or picture's background and frame as a rectangle. They are taken from the
-  layer's coordinate system to the map's and drawn in their z order. RustGIS centres a text
+  layer's coordinate system to the map's and drawn in their z order. HuaGIS centres a text
   graphic on its point, draws it level and with its own halo, and draws text along a line level
-  at the line's middle, all noted. RustGIS draws a graphics layer's texts after all layers, so a
+  at the line's middle, all noted. HuaGIS draws a graphics layer's texts after all layers, so a
   text QGIS draws under a shape, or under a layer above, comes out over it (noted). A picture
   whose aspect is locked keeps it on the map, as QGIS does; an import keeps at most 64 MiB of
   pictures as stored (base64, about 48 MiB of PNG or JPEG files), and those past it are left out
@@ -331,7 +331,7 @@ Each layer keeps its look:
 - **Labels**: simple and rule-based, each rule a label class whose SQL clause is its filter and
   its parents' (an else rule's: none of its siblings'), with the text's field, size, colour,
   bold, italic and letter spacing, its font family (drawn in it where it is installed, else in
-  RustGIS's label font), its buffer as a halo of its colour, opacity and size, its background as
+  HuaGIS's label font), its buffer as a halo of its colour, opacity and size, its background as
   a rectangle (filled and outlined as its fill symbol says, padded by its size, its corners
   rounded), its wrapping (its wrap character and length, and how its lines line up, "follow
   placement", QGIS's default, as the side the label sits on: centred over a point, so a value
@@ -350,7 +350,7 @@ on see-through text is drawn opaque, noted.
 
 A symbol's data-defined size, fill and outline colours, outline width and marker angle carry over
 as the layer's [symbol expressions](cartography.md#symbols-by-expression), sizes turned from the
-symbol's unit (millimetres, points, pixels, inches; map units at the reference scale) into points, where RustGIS's [expression language](expressions.md) reads them. A marker of several layers
+symbol's unit (millimetres, points, pixels, inches; map units at the reference scale) into points, where HuaGIS's [expression language](expressions.md) reads them. A marker of several layers
 scales them all with the size one of its layers takes; a marker drawn as marks (several layers,
 or one shifted or turned) leaves its colours and outline widths by expression out, noted, and so
 does a line of several strokes. They apply to every feature, so a layer whose classes set different
@@ -360,23 +360,23 @@ function or variable it lacks, or a field the layer hasn't, is noted and left ou
 QGIS filter expressions (a layer's filter, label and renderer rules) carry over: those that are
 SQL (fields compared with values, `LIKE`, `IN`, `IS NULL`, joined by `AND`, `OR` and `NOT`) as
 before, the rest (functions, arithmetic, `CASE`, `@map_scale`) as they are, for the
-[expression language](expressions.md), QGIS's map scale (`@map_scale`, `$scale`) read as RustGIS's
+[expression language](expressions.md), QGIS's map scale (`@map_scale`, `$scale`) read as HuaGIS's
 (see below), in filters and in data-defined symbol and label settings. One it can't read on the layer (a function or variable it
 lacks, a field the layer hasn't) is noted and left out, as is one measuring with `$area`,
-`$perimeter` or `$length`, which QGIS gives in the project's units. What RustGIS doesn't draw as QGIS does is drawn as
+`$perimeter` or `$length`, which QGIS gives in the project's units. What HuaGIS doesn't draw as QGIS does is drawn as
 near as it can, or left out, and said: the import's notes list, layer by layer, what was
 approximated (gradient and shapeburst fills' offsets left out and colour ramps other than gradients drawn from their first colour to their last, SVG, raster and random fills and dense brushes as a tint of their colour, SVG markers as circles,
 dashed polygon outlines solid, label halos with sharp corners drawn round and blended ones drawn
 over the map, label backgrounds of other shapes drawn as rectangles, label distances from lines
 and polygons, a distance around points moved straight up, labels wrapped at a shortest line
 length or justified, values outside a graduated renderer's ranges in its first or last class, file options
-such as `layerid` that RustGIS doesn't read, groups showing one layer at a time as ordinary groups,
+such as `layerid` that HuaGIS doesn't read, groups showing one layer at a time as ordinary groups,
 a group layer's opacity applied to each of its layers and its blending mode drawn as Normal, a
 relation on several pairs of fields related by the first, features shown over time from a start date
 alone, events lasting a fixed time shown at their date, a layer accumulating its features over time, features at the very end of a time step) and what was skipped (arrow lines, group layers' draw effects, other data-defined
 settings, draw effects, label callouts, contours and other raster
-renderers RustGIS has no match for, PostGIS, WFS
-and other sources RustGIS doesn't read, histogram, stacked bar and text diagrams, joins, virtual fields, a layer's other styles,
+renderers HuaGIS has no match for, PostGIS, WFS
+and other sources HuaGIS doesn't read, histogram, stacked bar and text diagrams, joins, virtual fields, a layer's other styles,
 time from an expression, a fixed range or redrawn as the time changes, a raster's or a service's time, and the project's print layouts, QGIS 3's older annotation balloons, map themes,
 bookmark groups and bookmarks the map's projection doesn't reach, polymorphic relations and its time span and steps). A database
 password in a project never reaches the notes.
@@ -387,7 +387,7 @@ A QGIS layer style (`.qml`) styles the selected layer the same way, a feature la
 raster as it was. On a raster still loading (a remote file), the bands can't be checked yet: the
 style is applied, noted as unchecked, and a band the file hasn't is drawn from its last band.
 
-RustGIS works out a map's scale with the OGC's 0.28 mm screen pixel, QGIS at 96 pixels to the
+HuaGIS works out a map's scale with the OGC's 0.28 mm screen pixel, QGIS at 96 pixels to the
 inch, so the same view is a larger scale in QGIS; scales from QGIS (reference scales, visibility
 ranges) are multiplied by 0.945 on the way in, so a layer shows at the same zoom in both.
 
@@ -437,7 +437,7 @@ original value is preserved and edits apply only to the current session. **Reset
 replaces the saved shortcuts with the defaults.
 
 Use **Import…** and **Export…** in the editor to back up shortcuts or share them between desktop,
-macOS and browser sessions. Export writes `rustgis-shortcuts.json`, containing only differences
+macOS and browser sessions. Export writes `huagis-shortcuts.json`, containing only differences
 from the current defaults. `Mod` means Ctrl, or ⌘ on macOS, so the same file works across platforms.
 Import merges with your current shortcuts: review the counts of bindings, conflicts and unknown
 commands, then choose **Import** or **Cancel**. The file wins on conflicting keys; unrelated
@@ -452,7 +452,7 @@ The version 1 file format is:
 
 ```json
 {
-  "rustgis_shortcuts": 1,
+  "huagis_shortcuts": 1,
   "bindings": [
     { "keys": "D", "command": "tool.set", "params": { "tool": "select" } },
     { "keys": "T", "command": "select.zoomTo" },
@@ -565,7 +565,7 @@ duplication and nudging have their own [layout shortcuts](layouts.md#layouts).
       window: `"start"`, `"end"`, `"unit"`, `"interval"`, `"show"`, `"speed"`, `"loop"`,
       `"format"`…), `time.goTo` (`"date"`, or `"step"` from 0), `time.step` (`"by"`, negative goes
       back), `time.fields` (a layer's date fields) and `time.unbind`:
-      `rustgis-cli run --cmd 'layer.addData={"path":"quakes.csv"}' --cmd 'time.bind={"layer":"quakes","unit":"year","show":"cumulative"}' --cmd 'time.goTo={"date":"2018"}'`.
+      `huagis-cli run --cmd 'layer.addData={"path":"quakes.csv"}' --cmd 'time.bind={"layer":"quakes","unit":"year","show":"cumulative"}' --cmd 'time.goTo={"date":"2018"}'`.
     - **Export** on desktop writes the steps as an animated GIF (`time.export` also writes a zip of PNG
       frames). The slider, its window and the bindings are saved with the project; the off button
       turns it off and every feature shows again.
@@ -586,7 +586,7 @@ duplication and nudging have their own [layout shortcuts](layouts.md#layouts).
   buttons. Settings and Help always remain visible. **Help** opens the user guide and the
   **Diagnostic Monitor** (frame rate, draw time, data size).
 - **Plugins**: **Plugins › Plugin Manager** installs, updates and removes [plugins](../plugins.md)
-  from the registry at [plugins.rustgis.app](https://plugins.rustgis.app) or from a file.
+  from the registry at [plugins.huagis.app](https://plugins.huagis.app) or from a file.
 - **Language**: **Settings › Language** switches the interface among
   [22 languages](../i18n.md) and chooses the [worldview](maps.md#worldview) of the built-in
   borders.
@@ -602,15 +602,15 @@ duplication and nudging have their own [layout shortcuts](layouts.md#layouts).
   more cores a higher setting lets the work use them. It is remembered for the next start and
   isn't saved with a project (`ui.threads={"threads": 8}`, `null` for Automatic; the same as
   [`gp.threads`](analysis.md#analysis-workflows)). The web app runs on one thread.
-- **Start-up**: **Settings › Start-up** sets what RustGIS opens with: **Start With** the World Atlas
+- **Start-up**: **Settings › Start-up** sets what HuaGIS opens with: **Start With** the World Atlas
   sample or a blank map, or, in the desktop app, **Last Project** (the `.rgis` project last opened
   or saved) or **Choose Project…** (one you pick once), the **Projection** the map opens in (a
   preset or a supported projected EPSG or ESRI code, such as `3010` or `ESRI:102033`), and the **Extent** it opens on (the
   full extent, or **Use Current View** to keep the view you are looking at). A project opened at
   start keeps its own projection and view; the Projection and Extent settings apply to the sample
-  and a blank map. If the project no longer opens (moved or deleted), RustGIS starts with the sample
+  and a blank map. If the project no longer opens (moved or deleted), HuaGIS starts with the sample
   and says why. After a crash it starts with the sample too, in case the project is what crashed, and offers
   back the [recovery copy](#autosave-and-recovery) autosave kept of unsaved work, if any;
-  starting `rustgis --sample` also skips the start-up project. The choices are remembered on this
+  starting `huagis --sample` also skips the start-up project. The choices are remembered on this
   computer, or in this browser for the web app. Opening files from the command line starts a blank
   map.

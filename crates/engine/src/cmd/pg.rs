@@ -184,7 +184,7 @@ fn save_edits(s: &mut Session, p: &Value) -> CmdResult {
 }
 
 /// `pg.discardEdits`: loads a layer's rows again as they are in its PostGIS table, saying how
-/// many values weren't dates RustGIS holds.
+/// many values weren't dates HuaGIS holds.
 fn discard_edits(s: &mut Session, p: &Value) -> CmdResult {
     #[cfg(target_arch = "wasm32")]
     {

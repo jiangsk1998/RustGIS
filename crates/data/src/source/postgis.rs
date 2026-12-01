@@ -1,7 +1,7 @@
 //! PostGIS: the geometry (and geography) tables of a PostgreSQL database, read live in place
 //! (desktop only).
 //!
-//! RustGIS talks to the server itself (the pure-Rust `postgres` client, TLS through rustls), so
+//! HuaGIS talks to the server itself (the pure-Rust `postgres` client, TLS through rustls), so
 //! nothing else needs installing. Extent queries use the column's GiST index (`&&`); the server
 //! converts geometry to longitude/latitude (`ST_Transform`, with the server's own PROJ, so every
 //! coordinate system in its `spatial_ref_sys` works) and curves to lines. A capped read returns an
@@ -617,7 +617,7 @@ fn config(dsn: &str) -> Result<(postgres::Config, Tls)> {
         config.connect_timeout(CONNECT_TIMEOUT);
     }
     if config.get_application_name().is_none() {
-        config.application_name("RustGIS");
+        config.application_name("HuaGIS");
     }
     let mode = sslmode.or_else(|| env("PGSSLMODE").map(|m| m.to_ascii_lowercase()));
     let tls = match mode.as_deref() {
@@ -819,7 +819,7 @@ pub struct Editable {
     pub matched: u64,
     /// Whether this connection's user may insert, update and delete the table's rows.
     pub writable: bool,
-    /// Values in date fields that weren't dates RustGIS holds (`infinity`, a year BC or past
+    /// Values in date fields that weren't dates HuaGIS holds (`infinity`, a year BC or past
     /// 9999), read as empty: their count for each field ([`super::unread_dates_note`]).
     pub unread_dates: Vec<usize>,
 }
@@ -843,7 +843,7 @@ pub struct PostgisSource {
     /// The expression of each column read: the id, the geometry (as WKB, longitude/latitude),
     /// then the fields.
     select: Vec<String>,
-    /// Converts a request's extent to the table's coordinates, when RustGIS knows the coordinate
+    /// Converts a request's extent to the table's coordinates, when HuaGIS knows the coordinate
     /// system itself; else the server does.
     reproject: Option<Reproject>,
 }
@@ -854,7 +854,7 @@ impl std::fmt::Debug for PostgisSource {
     }
 }
 
-/// How a column of a PostgreSQL type is read: cast to a type RustGIS has, or as text. `bytea`
+/// How a column of a PostgreSQL type is read: cast to a type HuaGIS has, or as text. `bytea`
 /// columns read as image attributes (only their length; the bytes stay on the server). `None`
 /// leaves the column out (other geometry, rasters).
 fn field_cast(ty: &str) -> Option<(FieldType, &'static str)> {
@@ -974,7 +974,7 @@ impl PostgisSource {
         let family = family.or(table.declared_family());
         let reproject = match srid {
             0 | 4326 => Some(Reproject::from_crs(Crs::LonLat, &mut Vec::new())),
-            // A coordinate system RustGIS can't convert itself is left to the server.
+            // A coordinate system HuaGIS can't convert itself is left to the server.
             s => u32::try_from(s).ok().and_then(Crs::from_epsg).map(|c| Reproject::from_crs(c, &mut Vec::new())).filter(|r| !r.is_lonlat()),
         };
         let mut src = PostgisSource {
@@ -1024,7 +1024,7 @@ impl PostgisSource {
         match zm {
             Some(true) => src.info.drop_zm(None),
             Some(false) => {}
-            None => src.info.notes.push("couldn't tell whether it has Z or M values, which RustGIS doesn't keep".into()),
+            None => src.info.notes.push("couldn't tell whether it has Z or M values, which HuaGIS doesn't keep".into()),
         }
         Ok(src)
     }
@@ -1100,8 +1100,8 @@ impl PostgisSource {
     }
 
     /// A row read as a feature: the id, the geometry (WKB) and the fields, in the order of
-    /// `select`. `None` without an id or a geometry RustGIS reads. A value of a date field that
-    /// isn't a date RustGIS holds is null, counted in `unread` ([`Batch::unread_dates`]).
+    /// `select`. `None` without an id or a geometry HuaGIS reads. A value of a date field that
+    /// isn't a date HuaGIS holds is null, counted in `unread` ([`Batch::unread_dates`]).
     fn feature(&self, r: &postgres::Row, unread: &mut Vec<usize>) -> Option<Feature> {
         let id = r.try_get::<_, Option<i64>>(0).ok().flatten()?;
         let geometry = r.try_get::<_, Option<Vec<u8>>>(1).ok().flatten().and_then(|b| wkb::decode(&b))?;
@@ -1405,7 +1405,7 @@ impl PostgisSource {
         let kind = t.kind.to_ascii_uppercase();
         let has_m = kind.ends_with('M') && !kind.ends_with("ZM") && dims == 3;
         let base = kind.trim_end_matches(['Z', 'M']);
-        // RustGIS holds lines and polygons as multi-part: one part goes in a single-type column as
+        // HuaGIS holds lines and polygons as multi-part: one part goes in a single-type column as
         // that type, more fail there as the server says. A column of any type keeps what it holds.
         if base.starts_with("MULTI") {
             e = format!("ST_Multi({e})");

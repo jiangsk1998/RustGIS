@@ -1,5 +1,5 @@
 //! QGIS annotation layers (`<maplayer type="annotation">` and the project's main annotation
-//! layer) as RustGIS graphics ([`crate::graphics::Graphic`]): marker, line and polygon items as
+//! layer) as HuaGIS graphics ([`crate::graphics::Graphic`]): marker, line and polygon items as
 //! points, lines and polygons in their symbol's colours, sizes and widths; point text, rectangle
 //! text and text along a line as text graphics; pictures as pictures. A rectangle text's or a
 //! picture's background and frame become a rectangle under it (a picture's frame one over it).
@@ -9,7 +9,7 @@
 //! What QGIS draws, as measured on its renders: a point text's baseline sits on its point, the
 //! text starting there (left aligned), centred on it or ending there (right aligned), further
 //! lines above; a rectangle text sits in its box by its alignment; a picture whose aspect is
-//! locked is fitted in its box and centred. RustGIS centres a text graphic on its point, so text
+//! locked is fitted in its box and centred. HuaGIS centres a text graphic on its point, so text
 //! is placed near QGIS's, not on it (noted).
 
 use roxmltree::Node;
@@ -24,7 +24,7 @@ use rustgis_geom::Coord;
 /// The most items read from one annotation layer.
 pub const MAX_ITEMS: usize = 100_000;
 
-/// One QGIS annotation item as a RustGIS graphic, its geometry in the annotation layer's
+/// One QGIS annotation item as a HuaGIS graphic, its geometry in the annotation layer's
 /// coordinates, still to be taken to longitude/latitude where the layer is added.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Annotation {
@@ -61,7 +61,7 @@ pub(super) fn read(node: Node, dir: &str, layer: &str, report: &mut Report) -> V
     read.notes(layer, report);
     // Bottom first: by z, then as QGIS lists them (a stable sort).
     drawn.sort_by(|a, b| a.0.total_cmp(&b.0));
-    // (Texts drawn over shapes RustGIS draws first are noted where the layer is placed, from
+    // (Texts drawn over shapes HuaGIS draws first are noted where the layer is placed, from
     // what is placed.)
     drawn.into_iter().flat_map(|(_, a)| a).collect()
 }
@@ -71,7 +71,7 @@ pub(super) fn read(node: Node, dir: &str, layer: &str, report: &mut Report) -> V
 struct Reading {
     /// Switched off.
     off: usize,
-    /// By kind: items of a kind RustGIS has no graphic for.
+    /// By kind: items of a kind HuaGIS has no graphic for.
     unknown: Vec<String>,
     unknown_count: usize,
     /// Geometry that didn't read (curves, an empty one).
@@ -101,9 +101,9 @@ struct Reading {
     font_texts: usize,
     /// Texts with a setting of `unread_text`.
     unread_texts: usize,
-    /// All texts: each drawn with RustGIS's halo.
+    /// All texts: each drawn with HuaGIS's halo.
     texts: usize,
-    /// Texts naming one of RustGIS's tokens (`{date}`), which it fills in.
+    /// Texts naming one of HuaGIS's tokens (`{date}`), which it fills in.
     tokens: usize,
     /// A background or frame switched on that names no symbol.
     no_symbol: usize,
@@ -111,7 +111,7 @@ struct Reading {
     plain_symbols: usize,
     /// Markers of other shapes than a circle.
     round_markers: usize,
-    /// Text settings RustGIS's text graphics have no place for, by name.
+    /// Text settings HuaGIS's text graphics have no place for, by name.
     unread_text: Vec<&'static str>,
 }
 
@@ -131,8 +131,8 @@ impl Reading {
             let kinds = self.unknown.join(", ");
             skipped(n(
                 self.unknown_count,
-                &format!("an annotation of a kind RustGIS has no graphic for ({kinds})"),
-                &format!("annotations of kinds RustGIS has no graphic for ({kinds})"),
+                &format!("an annotation of a kind HuaGIS has no graphic for ({kinds})"),
+                &format!("annotations of kinds HuaGIS has no graphic for ({kinds})"),
             ));
         }
         if self.bad_geometry > 0 {
@@ -152,8 +152,8 @@ impl Reading {
         if self.svg > 0 {
             skipped(n(
                 self.svg,
-                "an SVG picture annotation (RustGIS's pictures are PNG or JPEG)",
-                "SVG picture annotations (RustGIS's pictures are PNG or JPEG)",
+                "an SVG picture annotation (HuaGIS's pictures are PNG or JPEG)",
+                "SVG picture annotations (HuaGIS's pictures are PNG or JPEG)",
             ));
         }
         if self.no_picture > 0 {
@@ -182,13 +182,13 @@ impl Reading {
             ));
         }
         if self.texts > 0 {
-            approximated(n(self.texts, "a text annotation, drawn with RustGIS's halo", "text annotations, drawn with RustGIS's halo"));
+            approximated(n(self.texts, "a text annotation, drawn with HuaGIS's halo", "text annotations, drawn with HuaGIS's halo"));
         }
         if self.tokens > 0 {
             approximated(n(
                 self.tokens,
-                "a text annotation naming one of RustGIS's tokens ({date}, {map} …), drawn with its value",
-                "text annotations naming RustGIS's tokens ({date}, {map} …), drawn with their values",
+                "a text annotation naming one of HuaGIS's tokens ({date}, {map} …), drawn with its value",
+                "text annotations naming HuaGIS's tokens ({date}, {map} …), drawn with their values",
             ));
         }
         if self.turned > 0 {
@@ -273,7 +273,7 @@ impl Reading {
         if let Some(first) = self.fonts.first() {
             let more = if self.fonts.len() > 1 { format!(" and {} more", self.fonts.len() - 1) } else { String::new() };
             let what = n(self.font_texts, "a text annotation", "text annotations");
-            approximated(format!("{what} in {first}{more}, drawn in RustGIS's font"));
+            approximated(format!("{what} in {first}{more}, drawn in HuaGIS's font"));
         }
     }
 }
@@ -552,7 +552,7 @@ fn text_graphic(item: Node, geometry: Geometry, align: TextAlign, layer: &str, r
     Some(g)
 }
 
-/// A font family that only names a kind of font (QGIS's default "Sans Serif"): RustGIS's is one
+/// A font family that only names a kind of font (QGIS's default "Sans Serif"): HuaGIS's is one
 /// too.
 fn generic(family: &str) -> bool {
     matches!(family.to_ascii_lowercase().as_str(), "sans serif" | "sans-serif" | "sans" | "ms shell dlg 2")

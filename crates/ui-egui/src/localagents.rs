@@ -112,7 +112,7 @@ fn work_folder_in(base: &std::path::Path, agent: &str) -> Result<PathBuf, String
 impl Run {
     /// Starts `spec` (with `command`, from [`acp::command`]) on `task`, reaching the map through
     /// `relay` with a token of its own.
-    /// `cli` is `rustgis-cli`, which serves the map to the agent over MCP; `work` is the folder
+    /// `cli` is `huagis-cli`, which serves the map to the agent over MCP; `work` is the folder
     /// it works in ([`work_folder`]).
     pub fn start(
         spec: &'static acp::AgentSpec,
@@ -142,7 +142,7 @@ impl Run {
         // Its own process group, so stopping it stops what it started (Unix).
         #[cfg(unix)]
         std::os::unix::process::CommandExt::process_group(&mut cmd, 0);
-        // No console window on Windows: what the agent does shows in its window in RustGIS.
+        // No console window on Windows: what the agent does shows in its window in HuaGIS.
         #[cfg(windows)]
         std::os::windows::process::CommandExt::creation_flags(&mut cmd, CREATE_NO_WINDOW);
         let mut child = cmd.spawn().map_err(|e| format!("{program}: {e}"))?;

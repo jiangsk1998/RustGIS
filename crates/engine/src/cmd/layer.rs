@@ -20,13 +20,13 @@ pub const MAX_LAYER_NAME: usize = 200;
 pub fn commands() -> Vec<C> {
     vec![
         C::new("layer.addData", "Add Data", "Home › Add", add_data).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files))
-            .params(r#"{"path": string, "name"?: string, "layer"?: "GeoPackage, GDAL, DuckDB or DXF layer", "paperSpace"?: "bool: a DXF's layout entities too", "blocks"?: "bool: a DXF's block (图块) contents, true by default", "stream"?: bool, "as"?: "scan" (a TIFF, PNG or JPEG, even a photo or a GeoTIFF, as a picture with no coordinates), "crs"?: "EPSG:… (or WKT) for Shapefile coordinates (overrides .prj), a CSV, a DXF (which never says), a CityJSON or CityGML model (it replaces the system a model file names; in a zip, it is used for a model naming none RustGIS knows), a raster (GeoTIFF or COG) whose header doesn't say its coordinate system (its coordinates are taken as that one, not reprojected), or a GDAL or DuckDB file that doesn't say (GDAL takes an authority code such as EPSG:2263 or the exact names WGS84, WGS72, NAD27, NAD83, not WKT or a file)", "x"?: "CSV x/longitude column", "y"?: "CSV y/latitude column", "wkt"?: "CSV WKT geometry column", "delimiter"?: ","|";"|"\\t"|"|", "whole"?: "bool: read a tiled GeoTIFF larger than what is held in memory whole (as a raster layer with an overview) instead of in place, a tile at a time, at full resolution", "cube"?: "bool: a data cube's file: a tile layer that follows the time slider (as layer.addUrl)", "zoom"?: "bool: true frames what was added (a GeoTIFF read in place), false keeps the view; omitted, it is framed on an empty map"}"#),
+            .params(r#"{"path": string, "name"?: string, "layer"?: "GeoPackage, GDAL, DuckDB or DXF layer", "paperSpace"?: "bool: a DXF's layout entities too", "blocks"?: "bool: a DXF's block (图块) contents, true by default", "stream"?: bool, "as"?: "scan" (a TIFF, PNG or JPEG, even a photo or a GeoTIFF, as a picture with no coordinates), "crs"?: "EPSG:… (or WKT) for Shapefile coordinates (overrides .prj), a CSV, a DXF (which never says), a CityJSON or CityGML model (it replaces the system a model file names; in a zip, it is used for a model naming none HuaGIS knows), a raster (GeoTIFF or COG) whose header doesn't say its coordinate system (its coordinates are taken as that one, not reprojected), or a GDAL or DuckDB file that doesn't say (GDAL takes an authority code such as EPSG:2263 or the exact names WGS84, WGS72, NAD27, NAD83, not WKT or a file)", "x"?: "CSV x/longitude column", "y"?: "CSV y/latitude column", "wkt"?: "CSV WKT geometry column", "delimiter"?: ","|";"|"\\t"|"|", "whole"?: "bool: read a tiled GeoTIFF larger than what is held in memory whole (as a raster layer with an overview) instead of in place, a tile at a time, at full resolution", "cube"?: "bool: a data cube's file: a tile layer that follows the time slider (as layer.addUrl)", "zoom"?: "bool: true frames what was added (a GeoTIFF read in place), false keeps the view; omitted, it is framed on an empty map"}"#),
         C::new("layer.addPhotos", "Add Photos", "Home › Add", add_photos).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files)).params(
             r#"{"paths"?: [JPEG photo files], "folder"?: "a folder of photos (every JPEG in it)", "name"?: "the layer (default Photos; photos join it when it exists)"}"#,
         ),
         C::new("info.fileLayers", "List Layers in File", "Home › Add › Add Data", file_layers).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files))
             .view()
-            .params(r#"{"path": string, "crs"?: "EPSG:… for a CityJSON model (.city.json, a .json, or in a zip) or a CityGML model (.gml, .xml, or in a zip): it replaces the system a model file names; in a zip, it is used for a model naming none RustGIS knows (as layer.addData)"}"#),
+            .params(r#"{"path": string, "crs"?: "EPSG:… for a CityJSON model (.city.json, a .json, or in a zip) or a CityGML model (.gml, .xml, or in a zip): it replaces the system a model file names; in a zip, it is used for a model naming none HuaGIS knows (as layer.addData)"}"#),
         C::new("info.fileColumns", "List Columns in File", "Home › Add › Add Data › Delimited Text", file_columns).roles(&[]).effects(crate::policy::Effects::NONE.with(crate::policy::Effect::Files)).view().params(
             r#"{"path": "a delimited text file (CSV, TSV, TXT, DAT, or gzip-compressed text) or a spreadsheet", "delimiter"?: ","|";"|"\\t"|"|", "layer"?: "a spreadsheet's sheet (the first by default)", "crs"?: "EPSG:… (or WKT), as layer.addData: a projected system keeps the columns found by name"}"#,
         ),
@@ -881,7 +881,7 @@ fn take_class_fills(r: &mut Renderer) -> Vec<(ClassRef, Vec<rustgis_map::fills::
 /// No Fill on again: hides what was shown since it was turned on, keeping it for Restore Fill in
 /// place of what was kept for the same class or symbol. `None` when nothing was shown, else how
 /// many kept fill stacks (the layer's, a class's) the newer ones replaced, for a notice. Nothing
-/// shown leaves the saved state as it was, so a project saved by an earlier RustGIS keeps saying
+/// shown leaves the saved state as it was, so a project saved by an earlier HuaGIS keeps saying
 /// that nothing was kept.
 fn hide_again(l: &mut rustgis_map::Layer) -> Option<usize> {
     // A class's own fills, set since: hidden on either path (they draw over the symbol's fill).
@@ -897,7 +897,7 @@ fn hide_again(l: &mut rustgis_map::Layer) -> Option<usize> {
     if shown.is_empty() && !symbol_shown && !stack_shown {
         return None;
     }
-    // Started over none (a project saved with No Fill on by a RustGIS that kept nothing), the
+    // Started over none (a project saved with No Fill on by a HuaGIS that kept nothing), the
     // record holds only what this hides, so Restore Fill still says the rest wasn't kept.
     let hidden = l.hidden_fills.get_or_insert_with(|| HiddenFills { partial: true, ..HiddenFills::default() });
     let mut replaced = 0;
@@ -994,7 +994,7 @@ pub(super) fn show_fill(sym: &mut rustgis_map::Symbol) {
 /// Restore Fill: what No Fill hid comes back from what it kept, except what was set since: the
 /// layer's own fills and each class's where it has none now, or, on the symbols path, each fill
 /// still transparent at the opacity it had. Says what it couldn't put back, as when No Fill was
-/// turned on by a RustGIS that kept nothing.
+/// turned on by a HuaGIS that kept nothing.
 fn restore_fill(l: &mut rustgis_map::Layer) -> Result<Vec<String>, String> {
     let hidden = l.hidden_fills.take();
     let kept = hidden.as_ref().is_some_and(|h| !h.partial);
@@ -1049,7 +1049,7 @@ fn restore_fill(l: &mut rustgis_map::Layer) -> Result<Vec<String>, String> {
                 let why = if changed_since {
                     "the layer's classes changed since No Fill, so the opacities it kept don't match them"
                 } else {
-                    // Kept by none of the No Fills: from before the first (an earlier RustGIS's),
+                    // Kept by none of the No Fills: from before the first (an earlier HuaGIS's),
                     // or shown and hidden again since.
                     "the opacity they had before No Fill hid them wasn't kept"
                 };
@@ -2033,7 +2033,7 @@ fn read_synced(path: &str, read: impl FnOnce() -> WholeRead) -> WholeRead {
     let (read, files) = rustgis_data::sync::FileSync::around(Path::new(path), read).map_err(|e| format!("{path}: {e}"))?;
     let (mut ds, mut report) = read?;
     // Kept whole, as the record checks it later: a relative path would be taken from wherever
-    // RustGIS runs then, not where the file was read.
+    // HuaGIS runs then, not where the file was read.
     if files.is_some()
         && let Ok(full) = std::path::absolute(path)
     {
@@ -2045,7 +2045,7 @@ fn read_synced(path: &str, read: impl FnOnce() -> WholeRead) -> WholeRead {
         }
         None => {
             report.messages.push(format!(
-                "{path}: a part of it couldn't be read to record it, so RustGIS can't tell later whether the file changed since; add it again to compare it"
+                "{path}: a part of it couldn't be read to record it, so HuaGIS can't tell later whether the file changed since; add it again to compare it"
             ));
             None
         }
@@ -2542,7 +2542,7 @@ fn file_layers(s: &mut Session, p: &Value) -> CmdResult {
     }
     let ext = Path::new(path).extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
     if !rustgis_data::io::READ_EXTENSIONS.contains(&ext.as_str()) && !rustgis_data::raster::is_raster_name(path) {
-        return Err(format!("{path}: not a data file RustGIS reads"));
+        return Err(format!("{path}: not a data file HuaGIS reads"));
     }
     let name = Path::new(path).file_stem().and_then(|n| n.to_str()).unwrap_or("layer");
     Ok(json!({"count": 1, "layers": [name]}))
@@ -3540,14 +3540,14 @@ pub(crate) fn load_all_ahead(s: &Session, p: &Value) -> Option<super::reads::Rea
 /// Adds a layer file: a layer with its data, symbology and labels.
 fn add_layer_file(s: &mut Session, path: &str) -> CmdResult {
     let bytes = crate::project::read_file(Path::new(path), 512 << 20)?;
-    let text = String::from_utf8(bytes).map_err(|_| format!("{path} isn't a RustGIS layer file"))?;
+    let text = String::from_utf8(bytes).map_err(|_| format!("{path} isn't a HuaGIS layer file"))?;
     add_layer_text(s, &text)
 }
 
 /// Adds a layer from a layer file's JSON.
 pub(crate) fn add_layer_text(s: &mut Session, text: &str) -> CmdResult {
     crate::project::check_format(text, "layer file")?;
-    let mut layer: rustgis_map::Layer = serde_json::from_str(text).map_err(|e| format!("not a RustGIS layer file: {e}"))?;
+    let mut layer: rustgis_map::Layer = serde_json::from_str(text).map_err(|e| format!("not a HuaGIS layer file: {e}"))?;
     if layer.dataset.source.as_deref().is_some_and(|source| source.starts_with("geolibre-pending:")) {
         return Err("a layer file cannot contain runtime GeoLibre download reservations".into());
     }
@@ -3790,7 +3790,7 @@ pub(crate) fn read_delimited_bytes(
 }
 
 /// The file name for data downloaded from `url`: its last path segment when that has an extension
-/// RustGIS reads, else `<segment or "data">.<ext>` with the extension its contents suggest
+/// HuaGIS reads, else `<segment or "data">.<ext>` with the extension its contents suggest
 /// (an error when they suggest none). The name is cut to 120 characters, keeping an extension
 /// shorter than 60; a `.shp` address whose download is a zip of its parts is named `<stem>.zip`.
 /// JPEG 2000 named or recognised by its contents is refused where GDAL can't run (the browser).
@@ -3836,7 +3836,7 @@ pub fn url_file_name(url: &str, bytes: &[u8]) -> Result<String, String> {
             if rustgis_data::raster::is_jpeg2000_name(&name) { jpeg2000_only_on_desktop(name) } else { Ok(name) }
         }
         None => {
-            Err("not a data format RustGIS reads (GeoJSON, CSV, GeoParquet, FlatGeobuf, GeoPackage, zipped Shapefiles, KML, GPX, GeoTIFF)"
+            Err("not a data format HuaGIS reads (GeoJSON, CSV, GeoParquet, FlatGeobuf, GeoPackage, zipped Shapefiles, KML, GPX, GeoTIFF)"
                 .into())
         }
     }
@@ -4089,7 +4089,7 @@ fn add_url_as_given(s: &mut Session, p: &Value) -> CmdResult {
     // A scan (`"as"`) keeps the pixels and none of the coordinates: the file is downloaded whole and
     // read as one (`add_named_bytes` checks it is an image), never read in place.
     let scan = super::raster::as_scan(p)?;
-    // A window of a cloud-optimised GeoTIFF, read as a raster (opengeos/RustGIS#1204).
+    // A window of a cloud-optimised GeoTIFF, read as a raster (huagis/HuaGIS#1204).
     let window = p.get("bbox").is_some_and(|v| !v.is_null());
     if !window && p.get("cellSize").is_some_and(|v| !v.is_null()) {
         return Err(format!("{url}: \"cellSize\" goes with \"bbox\": give a box, or leave it out"));
@@ -5033,7 +5033,7 @@ fn add_cog_window(s: &mut Session, p: &Value, url: &str) -> CmdResult {
     add_window(s, p, read)
 }
 
-/// `layer.addUrl` with `"bbox"` (opengeos/RustGIS#1204): a window of a cloud-optimised GeoTIFF,
+/// `layer.addUrl` with `"bbox"` (huagis/HuaGIS#1204): a window of a cloud-optimised GeoTIFF,
 /// read by range as a raster layer. The box (longitude/latitude, or the view) is turned into the
 /// file's coordinate system and snapped outwards onto the pixels of the level read: the full image,
 /// or with `"cellSize"` the coarsest overview whose cells are no larger. Only the tiles the window

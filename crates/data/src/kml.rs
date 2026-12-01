@@ -570,7 +570,7 @@ impl Reader {
             if i == 0 {
                 report.skipped = self.skipped;
                 if self.skipped > 0 {
-                    report.messages.push(format!("{name}: {} placemarks without a geometry RustGIS draws were skipped", self.skipped));
+                    report.messages.push(format!("{name}: {} placemarks without a geometry HuaGIS draws were skipped", self.skipped));
                 }
                 if self.duplicate_entries > 0 {
                     report.messages.push(format!(
@@ -594,7 +594,7 @@ impl Reader {
                         format!("{} extended data names were", renamed.len())
                     };
                     report.messages.push(format!(
-                        "{name}: {count} renamed, as RustGIS gives every placemark a name, description, folder and style column: {}{more}",
+                        "{name}: {count} renamed, as HuaGIS gives every placemark a name, description, folder and style column: {}{more}",
                         listed.join(", ")
                     ));
                 }
@@ -768,7 +768,7 @@ mod tests {
         assert_eq!(
             report.messages,
             [
-                "t: 1 extended data name was renamed, as RustGIS gives every placemark a name, description, folder and style column: 'NAME' → 'NAME_1'"
+                "t: 1 extended data name was renamed, as HuaGIS gives every placemark a name, description, folder and style column: 'NAME' → 'NAME_1'"
             ]
         );
 

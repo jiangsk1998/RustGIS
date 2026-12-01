@@ -1,19 +1,19 @@
 # Plugins
 
-Plugins add commands, geoprocessing tools and assistant skills to RustGIS. A plugin has a
+Plugins add commands, geoprocessing tools and assistant skills to HuaGIS. A plugin has a
 `plugin.json` manifest and is packaged as a `.rgplugin` file. WebAssembly plugins run sandboxed
 in the desktop app, on the command line and in the web app. [Process plugins](#process-plugins)
 run a local program instead and need the desktop app or command line.
-Parts of RustGIS itself that you can turn on or off without installing anything are
+Parts of HuaGIS itself that you can turn on or off without installing anything are
 [extensions](user-guide/index.md#extensions).
 
-Browse the [plugin catalog](https://plugins.rustgis.app/catalog/).
-[opengeos/rustgis-plugins](https://github.com/opengeos/rustgis-plugins) holds the registry,
-blocklist and [`rustgis-plugin` SDK](https://github.com/opengeos/rustgis-plugins/tree/main/sdk),
+Browse the [plugin catalog](https://plugins.huagis.app/catalog/).
+[huagis/huagis-plugins](https://github.com/huagis/huagis-plugins) holds the registry,
+blocklist and [`huagis-plugin` SDK](https://github.com/huagis/huagis-plugins/tree/main/sdk),
 not plugin source. Plugin sources live in their own repositories; start one from the
-[Rust WebAssembly](https://github.com/opengeos/rustgis-plugin-template),
-[Rust process](https://github.com/opengeos/rustgis-rust-process-plugin-template) or
-[Python process](https://github.com/opengeos/rustgis-python-plugin-template) template.
+[Rust WebAssembly](https://github.com/huagis/huagis-plugin-template),
+[Rust process](https://github.com/huagis/huagis-rust-process-plugin-template) or
+[Python process](https://github.com/huagis/huagis-python-plugin-template) template.
 
 ## Using plugins
 
@@ -27,7 +27,7 @@ Open **Plugins › Plugin Manager**. The **Plugins** tab also has **Install From
   plugin, the withdrawal reason in a single tooltip.
 - **Installed** lists your plugins: turn them on or off, update them, or uninstall them.
 - **Settings** has **Install From File…** for a `.rgplugin` file; you can also drop the file on
-  the window. It also sets the registry address (empty means the RustGIS registry). On the
+  the window. It also sets the registry address (empty means the HuaGIS registry). On the
   desktop, **Add Plugin Folder…** loads an unpacked plugin while you develop it.
 
 A plugin's commands and tools appear on the **Plugins** tab, in a group named after the
@@ -51,16 +51,16 @@ installing one.
 On the command line:
 
 ```sh
-rustgis-cli plugins                          # installed plugins
-rustgis-cli plugins browse                   # the registry
-rustgis-cli plugins get vector-toolkit       # install from the registry
-rustgis-cli plugins install my.rgplugin      # install a file (or a plugin folder)
-rustgis-cli plugins disable vector-toolkit   # enable / disable / uninstall <id>
+huagis-cli plugins                          # installed plugins
+huagis-cli plugins browse                   # the registry
+huagis-cli plugins get vector-toolkit       # install from the registry
+huagis-cli plugins install my.rgplugin      # install a file (or a plugin folder)
+huagis-cli plugins disable vector-toolkit   # enable / disable / uninstall <id>
 
-rustgis-cli run --sample \
+huagis-cli run --sample \
   --cmd 'gp.run={"tool":"plugin:vector-toolkit/hexagon-grid","params":{"input":"Countries","size":300}}' \
   --cmd 'share.exportMap={"path":"hex.png"}'
-rustgis-cli run --plugin ./dev-plugin/ --sample --cmd 'plugin:my-plugin/hello'   # load for one run
+huagis-cli run --plugin ./dev-plugin/ --sample --cmd 'plugin:my-plugin/hello'   # load for one run
 ```
 
 Use `--no-plugins` to skip loading installed plugins. `plugins browse` and `plugins get` accept
@@ -69,8 +69,8 @@ Use `--no-plugins` to skip loading installed plugins. `plugins browse` and `plug
 ## Safety
 
 Plugins run in a sandbox: an interpreter (`wasmi`) with no access to files, the network, the
-clock or anything else outside the module. A plugin reaches RustGIS only through the requests
-described below, and RustGIS checks each one:
+clock or anything else outside the module. A plugin reaches HuaGIS only through the requests
+described below, and HuaGIS checks each one:
 
 - Every plugin can **read the map**: its layers, their features and the view.
 - With the **`edit`** permission, it can change the project. It can run commands that edit it and
@@ -105,21 +105,21 @@ that traps, panics or returns garbage produces an error message, never a crash.
 
 The registry is curated: plugins are reviewed before they are listed, and packages are
 hash-pinned. A `blocklist.json` beside a registry withdraws a plugin (every version, or one
-package). RustGIS checks it when you browse that registry. Desktop and command-line startup
+package). HuaGIS checks it when you browse that registry. Desktop and command-line startup
 apply the cached blocklist; the web app fetches it when restoring plugins.
 
 ## Writing a plugin
 
-Start from the [Rust WebAssembly template](https://github.com/opengeos/rustgis-plugin-template),
-or the [Rust](https://github.com/opengeos/rustgis-rust-process-plugin-template) or
-[Python](https://github.com/opengeos/rustgis-python-plugin-template) template for a
+Start from the [Rust WebAssembly template](https://github.com/huagis/huagis-plugin-template),
+or the [Rust](https://github.com/huagis/huagis-rust-process-plugin-template) or
+[Python](https://github.com/huagis/huagis-python-plugin-template) template for a
 [process plugin](#process-plugins), and read the
-[official plugins](https://official-plugins.rustgis.app) for examples, such as
-[Hello RustGIS](https://github.com/opengeos/rustgis-official-plugins/tree/main/plugins/hello).
-A WebAssembly plugin uses the `rustgis-plugin` SDK crate:
+[official plugins](https://official-plugins.huagis.app) for examples, such as
+[Hello HuaGIS](https://github.com/huagis/huagis-official-plugins/tree/main/plugins/hello).
+A WebAssembly plugin uses the `huagis-plugin` SDK crate:
 
 ```rust
-use rustgis_plugin::{Kind, Request, ToolOutput, Value, geojson, host, json};
+use huagis_plugin::{Kind, Request, ToolOutput, Value, geojson, host, json};
 
 fn handle(req: Request) -> Result<Value, String> {
     match (req.kind, req.id.as_str()) {
@@ -139,7 +139,7 @@ fn handle(req: Request) -> Result<Value, String> {
     }
 }
 
-rustgis_plugin::export!(handle);
+huagis_plugin::export!(handle);
 ```
 
 ```sh
@@ -151,8 +151,8 @@ cargo build --release --target wasm32-unknown-unknown
 
 ```json
 {
-  "id": "hello-rustgis",
-  "name": "Hello RustGIS",
+  "id": "hello-huagis",
+  "name": "Hello HuaGIS",
   "version": "0.1.0",
   "description": "What it does, in a sentence or two.",
   "author": "You",
@@ -190,15 +190,15 @@ cargo build --release --target wasm32-unknown-unknown
   release, pre-releases compare identifier by identifier (`beta.2` before `beta.11` before
   `rc.1`), and build metadata is ignored. So **Update** is offered from `1.0.0-beta.1` to
   `1.0.0-beta.2` and to `1.0.0`, never to an equal or older version. `minRustgisVersion`
-  compares only the numbers: RustGIS refuses a plugin that needs a newer RustGIS, and a
-  RustGIS pre-release such as `0.7.0-rc.1` runs plugins that need `0.7.0`. Browse lists a
-  registry release that needs a newer RustGIS as *Needs RustGIS 0.7.0*, without downloading it
+  compares only the numbers: HuaGIS refuses a plugin that needs a newer HuaGIS, and a
+  HuaGIS pre-release such as `0.7.0-rc.1` runs plugins that need `0.7.0`. Browse lists a
+  registry release that needs a newer HuaGIS as *Needs HuaGIS 0.7.0*, without downloading it
   or offering it as an update.
 - `permissions`: `edit`, `files` and `network` (see [Safety](#safety)); empty by default.
   Ask only for what you use.
 - `commands[].params`: a string describing the command's parameters for scripts and agents,
   not a JSON object or a form definition; it defaults to `"{}"`.
-- `commands[].icon`: the name of one of RustGIS's own icons (`stats`, `zoom_full`, `bookmark`,
+- `commands[].icon`: the name of one of HuaGIS's own icons (`stats`, `zoom_full`, `bookmark`,
   `buffer`…), or a puzzle piece when it isn't one.
 - `commands[].form` (optional) gives the command a dialog of its own: its ribbon button (tab
   entry, panel button, Command Search entry, shortcut) opens a window with these fields instead of
@@ -217,8 +217,8 @@ cargo build --release --target wasm32-unknown-unknown
   plugin is refused. The dialog shows what the command answers: its `report` text when it answers
   `{"report": "…"}`, or else the answer itself without its `panel` state (which the plugin's panel
   takes in), up to its first 64 KB, saying how much more there is. Its values are kept, for each
-  dialog, until RustGIS closes. Scripts and agents run the command as before, with the parameters
-  they give, so describe the form's parameters in `commands[].params` too. RustGIS versions before
+  dialog, until HuaGIS closes. Scripts and agents run the command as before, with the parameters
+  they give, so describe the form's parameters in `commands[].params` too. HuaGIS versions before
   dialogs ignore `form` and run the command when its button is clicked, without these parameters:
   set `minRustgisVersion` to the first version with them, or have the command answer what it needs
   then.
@@ -262,14 +262,14 @@ The plugin needs the `files` permission:
 
 - The Tools pane shows a path box with a **Browse** button. `extensions` filters the picker:
   at most 16 extensions, each 1 to 16 letters or digits without the dot. Leave it out for any file.
-- On the desktop and the command line the value is a path, and RustGIS reads the file. In the
+- On the desktop and the command line the value is a path, and HuaGIS reads the file. In the
   web app, which has no paths, the user picks the file and its contents go with the run. A
   script can do the same with `{"name": "run.nc", "data": base64}`.
 - The tool gets the file in the request's `files`, by parameter name, as
   `{"name": "run.nc", "data": base64}`. The parameter itself holds just the file name.
 - Files are at most 64 MB. The Geoprocessing history keeps the file's name, not its contents.
 - A process plugin, which can open files itself, can take the file's path instead with
-  `"mode": "path"`. RustGIS then checks the file is there but doesn't read it, so the 64 MB
+  `"mode": "path"`. HuaGIS then checks the file is there but doesn't read it, so the 64 MB
   limit doesn't apply. The parameter holds the file's full path (a relative one is made full, as
   the program runs in its own folder), and there is no `files` entry:
 
@@ -278,9 +278,9 @@ The plugin needs the `files` permission:
   ```
 
   `mode` is `"contents"` (the default) or `"path"`; a WebAssembly plugin can't use `path`.
-  RustGIS versions before `mode` read the file anyway, so set `minRustgisVersion` to the first
+  HuaGIS versions before `mode` read the file anyway, so set `minRustgisVersion` to the first
   version with it.
-- RustGIS versions before file parameters refuse a plugin that has one, so set
+- HuaGIS versions before file parameters refuse a plugin that has one, so set
   `minRustgisVersion` to the first version with them.
 
 ### Translations
@@ -299,7 +299,7 @@ English strings and their translations, written exactly as they appear in `plugi
 - It covers the plugin's name and description, command labels and help, tool names, summaries
   and toolboxes, parameter labels and `choice` values, the tab, group and menu labels, and the
   panel's title, help and widget labels. A string with no translation shows in English.
-- Alongside English (`en`), RustGIS's interface languages are `de`, `es`, `fr`, `it`, `nl`,
+- Alongside English (`en`), HuaGIS's interface languages are `de`, `es`, `fr`, `it`, `nl`,
   `pt`, `ru`, `tr`, `az`, `id`, `vi`, `fa`, `zh`, `zh-tw`, `ja`, `ko` and `ka`. A code with a
   region matches its language: `zh-CN` serves `zh`. Chinese matches only within its script: a
   plugin's `zh-TW` or `zh-Hant` text serves `zh-tw`, and a Traditional interface shows English
@@ -368,11 +368,11 @@ can hide it like any other. Declare it in `plugin.json`:
   as level 1. Across the entire tab there may be at most 16,384 items, counting every
   command/tool/panel entry and every menu at every level. Every entry must name one of the
   plugin's own commands or tools, or its panel.
-- The label is one line of 1 to 32 characters and can't be the name of one of RustGIS's tabs
+- The label is one line of 1 to 32 characters and can't be the name of one of HuaGIS's tabs
   (Home, Data, Style, Analyze, Plugins…), including their older names. The `i18n` translations
   apply to the tab, group and menu labels too.
 
-[Map Explorer](https://github.com/opengeos/rustgis-official-plugins/tree/main/plugins/map-explorer) is
+[Map Explorer](https://github.com/huagis/huagis-official-plugins/tree/main/plugins/map-explorer) is
 an example.
 
 ### A panel
@@ -399,7 +399,7 @@ commands. Declare it in `plugin.json`:
 ```
 
 - `title` is the pane's tab and the label of the button that opens it: one line of 1 to 48
-  characters. RustGIS puts the button first in the plugin's group on the **Plugins** tab.
+  characters. HuaGIS puts the button first in the plugin's group on the **Plugins** tab.
   On a tab of its own, put `panel` among a group's items. Command search lists the panel too.
   `icon` and `help` are for that button.
 - `items` lists the widgets, top to bottom (1 to 32). Buttons that follow each other share a
@@ -443,13 +443,13 @@ commands. Declare it in `plugin.json`:
   they lose focus (so the plugin is not run on every keystroke), its other fields at once, a date
   when one is picked, and a pick when the place is picked. Without a `command`, a widget's value
   just goes with the plugin's next request.
-- `state` (optional) is a command RustGIS runs each time the panel is opened, to answer its
+- `state` (optional) is a command HuaGIS runs each time the panel is opened, to answer its
   state.
 - Every `command` reference, including `state`, must name one of the plugin's own commands.
   Widget ids are independent of command ids. A plugin with a panel can't have a command
   called `panel`.
 
-A plugin keeps nothing between calls, so RustGIS keeps the panel's state. Every request of a
+A plugin keeps nothing between calls, so HuaGIS keeps the panel's state. Every request of a
 plugin with a panel carries the widgets' values, whatever ran the command (the panel, a ribbon
 button, a script or the command line):
 
@@ -462,10 +462,10 @@ tree and dropdown (the chosen node's or option's id, or `null`), date (`"YYYY-MM
 form (an object of its fields' values, by field id) and pick (the place picked last, or `null`),
 and `changed` the ones this call set: the widget the user just moved. A widget's command is run
 with `{"panel": {"release": 196}}` as its parameters, which sets the values before the call and is
-taken out of the request's `params`, so a script or `rustgis-cli` can do the same:
+taken out of the request's `params`, so a script or `huagis-cli` can do the same:
 
 ```sh
-rustgis-cli run --sample --cmd 'plugin:historical-imagery/go-to-release={"panel": {"release": 40}}'
+huagis-cli run --sample --cmd 'plugin:historical-imagery/go-to-release={"panel": {"release": 40}}'
 ```
 
 Any command can answer the panel's new state, beside the rest of its answer:
@@ -501,7 +501,7 @@ Any command can answer the panel's new state, beside the rest of its answer:
   ["fast", "careful"], "default": "fast", "required": true}]`. A value is kept by field id: a
   field the new form does not have is dropped and a new one takes its default, so switching a
   module cannot carry a stale value into a run.
-- RustGIS checks the answer like any other: unknown ids and fields and values of the wrong type
+- HuaGIS checks the answer like any other: unknown ids and fields and values of the wrong type
   are ignored with a warning, a slider's or a range's value stays within its ends, a tree's among
   its nodes, a dropdown's among its options (a repeated or missing id is left out), a form's among
   its fields and their choices, and a date is a real date. Texts are clipped to 4,000 characters,
@@ -525,21 +525,21 @@ Any command can answer the panel's new state, beside the rest of its answer:
   be strings of at most 200 characters without control characters. Option objects allow only `id`
   and an optional `label`; declarations requiring fields to be discarded or labels to be changed
   are refused with the affected fields in the error.
-- A plugin words what it sets in the request's `lang`; RustGIS translates only what the
+- A plugin words what it sets in the request's `lang`; HuaGIS translates only what the
   manifest declares.
 - A command that fails leaves the values as they were. The panel's state command is no undo
   step when it changes nothing in the project (it only reads the map); other commands keep
   theirs.
-- RustGIS asks for the state only when the panel opens, and takes in what the plugin's own
+- HuaGIS asks for the state only when the panel opens, and takes in what the plugin's own
   commands answer. It doesn't run the plugin when the map changes in other ways: undo, another
   plugin, a project opened. A state command that reads what it shows from the map (which
   release is on it) puts the panel right when it is opened again.
-- The values are kept while RustGIS runs, not saved with the project.
+- The values are kept while HuaGIS runs, not saved with the project.
 - `plugin.panel {"id": "<plugin>"}` answers a panel's state (`values` and `items`; a tree cut at
   20,000 nodes has `"cut"`, how many it was given), and sets
   `values` or, with `"refresh": true`, runs the state command first. On the command line, which
   has no panes, the commands still run with the values given.
-- RustGIS versions before panels ignore `panel` (and refuse a tab that names it): keep the
+- HuaGIS versions before panels ignore `panel` (and refuse a tab that names it): keep the
   commands usable from the ribbon too, or set `minRustgisVersion`. Versions before dropdowns,
   dates and ranges refuse a panel that has one, so set `minRustgisVersion` to the first version
   with them.
@@ -587,29 +587,29 @@ site to report on, an area to download.
   while the panel is open.
 - A plugin can clear a pick, `"values": {"seed": null}`, but not pick a place itself: another
   place in its answer is refused with a warning, and the place the pick holds, given back (an
-  answer with the whole panel), is kept quietly. A script gives the degrees, and RustGIS works
+  answer with the whole panel), is kept quietly. A script gives the degrees, and HuaGIS works
   out the rest from the active map: `x`, `y`, `extent` or `crs` given other than the map's are
   replaced, with a warning. A place it can't read (degrees out of range, a `bbox` that isn't
   four numbers, south above north) is not taken, and a field it doesn't know is left out, each
   with a warning:
 
   ```sh
-  rustgis-cli run --sample --cmd 'plugin:my-plugin/grow={"panel": {"seed": {"lon": -42.8, "lat": -5.09}}}'
+  huagis-cli run --sample --cmd 'plugin:my-plugin/grow={"panel": {"seed": {"lon": -42.8, "lat": -5.09}}}'
   ```
 
 - It works the same in the desktop app and the web app. On the command line, which has no map
   to click, the command still runs with the place given.
-- RustGIS versions before picks refuse a manifest with one (its kind is unknown to them), so
+- HuaGIS versions before picks refuse a manifest with one (its kind is unknown to them), so
   set `minRustgisVersion` to the first version with picks.
 
 ### What a plugin can ask for
 
-Inside a request, `host::call(op, params)` sends one of these to RustGIS:
+Inside a request, `host::call(op, params)` sends one of these to HuaGIS:
 
 | Request | Answer |
 |---|---|
-| `host.info` | `{rustgis, abi, plugin, permissions}`: version, ABI, plugin id and permissions |
-| `host.layers` | `[{id, name, raster, visible, geometry, features, selected, active, extent, transparency, group, crs, fields: [{name, type}]}]`, top first: `crs` is the layer's own coordinate system, `"EPSG:32637"` (its WKT when it has no EPSG code, else its PROJ definition; `null` only for a raster not yet read), the one `share.exportLayer` keeps. A vector layer that carries no coordinate system is reported as `"EPSG:4326"`: RustGIS assumes WGS 84 for it, as it does everywhere, so that is a fallback, not a system the file declared; `extent` is `[west, south, east, north]` in longitude/latitude (`null` when empty or a raster not yet read), `transparency` the layer's own, 0 (opaque) to 100 (its groups' transparency applies on top), `group` the name of the group it is in or `null`. The web tile layers, groups, tables and layouts (with their page size) are in `info.project` |
+| `host.info` | `{huagis, abi, plugin, permissions}`: version, ABI, plugin id and permissions |
+| `host.layers` | `[{id, name, raster, visible, geometry, features, selected, active, extent, transparency, group, crs, fields: [{name, type}]}]`, top first: `crs` is the layer's own coordinate system, `"EPSG:32637"` (its WKT when it has no EPSG code, else its PROJ definition; `null` only for a raster not yet read), the one `share.exportLayer` keeps. A vector layer that carries no coordinate system is reported as `"EPSG:4326"`: HuaGIS assumes WGS 84 for it, as it does everywhere, so that is a fallback, not a system the file declared; `extent` is `[west, south, east, north]` in longitude/latitude (`null` when empty or a raster not yet read), `transparency` the layer's own, 0 (opaque) to 100 (its groups' transparency applies on top), `group` the name of the group it is in or `null`. The web tile layers, groups, tables and layouts (with their page size) are in `info.project` |
 | `host.features` `{layer, selected?, limit?, crs?}` | the layer's features as GeoJSON; each feature has its `row`. With `crs` omitted, null or empty, coordinates retain the default longitude/latitude response without a `crs` member: WGS 84 for Earth layers, but the source body’s degrees for planetary layers. An explicit `"EPSG:4326"` (or `"4326"`), or `"layer"` resolving to WGS 84, also uses that response without a `crs` member. This preserves the existing numeric coordinates for planetary layers; it does not convert them to Earth’s WGS 84. Other `crs` values ask for: `"layer"` (the layer's own, as `host.layers` gives it: metres for a UTM layer), `"map"` (the map's projection; Web Mercator on the globe) or an EPSG code (`"EPSG:32637"`, or `"32637"`; WKT and PROJ text are refused, so a plugin can't add coordinate systems to the session). A non-default answer then has a GeoJSON `crs` member (`{"type": "name", "properties": {"name": "EPSG:32637"}}`), which `host.addLayer` reads back. A `crs` that is unknown, not text (except null), an unsupported form, has no EPSG code (a layer or map in a custom system), is geocentric, belongs to another body than the layer, or can't hold a feature (outside its area, or beyond Web Mercator's latitude of 85.05°) is an error starting with `crs:` (naming the feature count where it applies); nothing is dropped silently or moved. The request runs on the calling thread (the window's, in the app) like every host request |
 | `host.view` | `{center: [lon, lat], scale, projection, bearing, pitch}` (bearing and pitch in degrees, 0 for a flat north-up map) |
 | `host.notify` `{text, error?}` | shows a message in the status bar |
@@ -622,7 +622,7 @@ Inside a request, `host::call(op, params)` sends one of these to RustGIS:
 
 In the apps a plugin's command (from the ribbon, command search or a panel's widget; not its
 panel's state command) doesn't wait for a download, so where `layer.addUrl` has to
-download a file whole it answers `{"pending": true, "url": …}`: RustGIS downloads the data off the
+download a file whole it answers `{"pending": true, "url": …}`: HuaGIS downloads the data off the
 frame, saying so in the status bar, and adds the layer when it lands (its own undo step), as
 **Home › Add › Add Data › From URL** does. On the desktop that goes for reading a GeoTIFF's,
 FlatGeobuf's or GeoParquet's header too; in the web app a PMTiles archive, a cloud-optimised
@@ -630,9 +630,9 @@ GeoTIFF or a FlatGeobuf or GeoParquet whose header was fetched already is added 
 of a cloud-optimised GeoTIFF (`"bbox"`, on the desktop) is read and added the same way. Up to 16
 downloads wait at a time: a request past 16 fails, and if the command then fails too, none of its
 downloads start. Run by
-`rustgis-cli`, a script or a task, the command waits and answers what was added.
+`huagis-cli`, a script or a task, the command waits and answers what was added.
 
-The command then runs again, as for a [fetch](#fetching-a-document): RustGIS undoes what the call
+The command then runs again, as for a [fetch](#fetching-a-document): HuaGIS undoes what the call
 did to the project and, once every download it left has been added (or failed), runs it again with
 the same parameters. In that run the same `layer.addUrl` call answers what adding the download
 answered (`{"layer", …}`, or its error) and adds nothing, so the command goes on with the layer:
@@ -677,7 +677,7 @@ window held. A command the user starts from the ribbon, command search or a pane
 "Running …" in the status bar with a busy cursor, and clicks made during a long run are dropped,
 so they don't run it again.
 
-`rustgis-cli commands` lists every command id and its parameters.
+`huagis-cli commands` lists every command id and its parameters.
 
 #### Fetching a document
 
@@ -691,7 +691,7 @@ document parsed when it is a JSON object or array.
 doesn't spend its fuel reading a parsed copy of a large document it never uses. Without
 `json`, or with `"json": true`, the answer is as above. Any
 other value is an error. Each address is kept once for both: a call with `"json": false` and
-one without answer from the same kept document. `json` is new in RustGIS 0.7.0: earlier
+one without answer from the same kept document. `json` is new in HuaGIS 0.7.0: earlier
 versions ignore it and answer `json` anyway, so set `minRustgisVersion` to `0.7.0` for a plugin
 that needs it left out.
 
@@ -702,10 +702,10 @@ that needs it left out.
   (in the web app, the browser decides what it may reach). Requests carry no credentials (an
   S3 connection's included) and no headers of the plugin's. On the desktop and the command line
   they never go through a proxy (`HTTPS_PROXY` and the like are ignored), since a proxy would
-  reach addresses RustGIS can't check.
+  reach addresses HuaGIS can't check.
 - At most 2 MB, in UTF-8 (a byte-order mark is dropped). An answer that isn't a success (404,
   500…) is an error ending in `HTTP <status>`.
-- Answers are kept for 10 minutes (up to 256 documents and 16 MB in all) while RustGIS runs,
+- Answers are kept for 10 minutes (up to 256 documents and 16 MB in all) while HuaGIS runs,
   so asking for the same address again costs nothing. Each plugin has answers of its own: one
   never reads what another fetched. Errors are kept for 30 seconds,
   so every command waiting for an address sees its error; after that it is fetched again.
@@ -713,7 +713,7 @@ that needs it left out.
   one, and 60 seconds for all the fetches of one plugin call. A call makes at most 64 fetches.
 - In the web app nothing may wait. A fetch that isn't kept yet answers
   `{"pending": true, "url"}` and starts in the background. The command should then return
-  straight away, before doing anything outside the project (writing a file): RustGIS undoes
+  straight away, before doing anything outside the project (writing a file): HuaGIS undoes
   what the call did to the project (its error notices stay, and the next run doesn't repeat them;
   anything done outside the project stays too), and runs the command
   again with the same parameters once every pending answer has landed (up to 8 per call), when
@@ -727,7 +727,7 @@ Use `host::call("host.fetch", json!({"url": url}))` in the Rust SDK, or
 #### Remembering settings
 
 `host.settings` and `host.setSettings` let a plugin keep its choices (a unit, favourites, the layer
-it used last) between calls and between runs of RustGIS. They need no permission, and a plugin
+it used last) between calls and between runs of HuaGIS. They need no permission, and a plugin
 sees only its own settings: they are kept under its `id`, and no request can name another plugin's.
 A plugin's commands have them: a WebAssembly module's, a process plugin's, and a session plugin's
 program, also between its commands. Tools don't: they run off the UI thread, in models and on a
@@ -751,12 +751,12 @@ copy of the project, so a tool's output must not depend on what was saved.
   folder (`RUSTGIS_PLUGINS_DIR`, or `plugins` in the data folder; see
   [Installation](installation.md)), so they move with it: a plugins folder that several users
   share shares the settings too, and a read-only one makes `host.setSettings` fail (reading still
-  works). Within one RustGIS process, each change is read, merged and written under one lock.
-  RustGIS processes running at once (the desktop app and the command line) share the files: the
+  works). Within one HuaGIS process, each change is read, merged and written under one lock.
+  HuaGIS processes running at once (the desktop app and the command line) share the files: the
   last write wins.
-- The web app keeps them in the browser's localStorage (`rustgis.plugin-settings.<id>`); embedded
+- The web app keeps them in the browser's localStorage (`huagis.plugin-settings.<id>`); embedded
   in another page, in memory for the visit. Tabs of the same site share it: the last write wins.
-- Each is saved as `{"version": 1, "values": {...}}`. A RustGIS refuses settings saved by a newer
+- Each is saved as `{"version": 1, "values": {...}}`. A HuaGIS refuses settings saved by a newer
   one that it can't read (the request is an error) and never writes over them.
 - Settings are stored unencrypted, readable by anyone who can open the plugins folder or the
   browser profile: keep choices in them, never passwords or tokens. Secrets belong in the
@@ -765,7 +765,7 @@ copy of the project, so a tool's output must not depend on what was saved.
   the request an error that names the plugin, never an empty answer, and a failed change leaves
   what was saved as it was.
 - A panel's widgets aren't saved for the plugin: save the values worth keeping.
-- A RustGIS without these requests answers `unknown request 'host.settings'`, which a plugin can
+- A HuaGIS without these requests answers `unknown request 'host.settings'`, which a plugin can
   use to tell.
 
 Use `host::call("host.setSettings", json!({"values": {"unit": "m"}}))` in the Rust SDK.
@@ -773,20 +773,20 @@ Use `host::call("host.setSettings", json!({"values": {"unit": "m"}}))` in the Ru
 Tools work differently. A tool receives its layer parameters' features as GeoJSON (only the
 selected features when a layer has a selection), and its `file` parameters' files. It returns
 new layers and standalone tables, or a selection, plus messages for the Geoprocessing history.
-RustGIS adds the results as it does for built-in tools, with undo; returning these results
+HuaGIS adds the results as it does for built-in tools, with undo; returning these results
 does not require `edit`. Tools can log, but they make no host requests.
 
 In the desktop app a plugin tool runs in the background, so the map and the rest of the window
 stay usable: the Tools pane shows the line the tool last logged, or a process plugin's last
 `progress` message, and a **Cancel** button. Cancel stops a process plugin's program; a WebAssembly tool runs on to its
 end and its result is dropped. One plugin tool runs at a time. `gp.run`, scripts and
-`rustgis-cli` still wait for the result.
+`huagis-cli` still wait for the result.
 
 ### The ABI (version 1)
 
 The SDK implements this; it is described here for other languages.
 
-The module is `wasm32` with no imports except these three, in module `rustgis`:
+The module is `wasm32` with no imports except these three, in module `huagis`:
 
 - `call(ptr: i32, len: i32) -> i32` runs the host request at `ptr`
   (`{"op": "...", "params": {...}}`). It returns the length of the reply, which is
@@ -799,9 +799,9 @@ The module is `wasm32` with no imports except these three, in module `rustgis`:
 The module exports:
 
 - `memory`.
-- `rustgis_alloc(len: i32) -> i32`, which returns room for `len` bytes. RustGIS writes the
+- `huagis_alloc(len: i32) -> i32`, which returns room for `len` bytes. HuaGIS writes the
   request there.
-- `rustgis_call(ptr: i32, len: i32) -> i64`, which handles the request and returns
+- `huagis_call(ptr: i32, len: i32) -> i64`, which handles the request and returns
   `reply_ptr << 32 | reply_len`. The reply is `{"ok": value}` or `{"error": "text"}`.
 
 Command requests are `{"abi": 1, "kind": "command", "id": "...", "params": {...}, "lang": "de"}`.
@@ -820,7 +820,7 @@ A tool's `ok` value can contain:
   over `layers` and `tables`.
 - `messages`: an array of strings.
 
-RustGIS takes at most 64 layers, 64 tables and 200 messages, with at most 5,000,000 features
+HuaGIS takes at most 64 layers, 64 tables and 200 messages, with at most 5,000,000 features
 in each output dataset.
 
 Each call gets a fresh instance, so a module keeps no state between calls and need not free
@@ -859,17 +859,17 @@ with no **Install** button.
   `default` when the platform has no entry). Omit `entry`; process plugins use `run` instead.
   Each argument list contains the program and at most 63 arguments.
 - Commands, tools, tabs, translations and permissions work as for WebAssembly plugins.
-  Permissions still decide which host requests RustGIS answers, but they don't limit what the
+  Permissions still decide which host requests HuaGIS answers, but they don't limit what the
   program itself can do.
 - A `.rgplugin` holds the plugin's files (the manifest, scripts, executables). Installing it
   unpacks them to `unpacked/<id>/` in the plugins folder, keeping Unix execute bits and
   rejecting unsafe paths or more than 1 GiB of unpacked files. A plugin folder installed for
-  development (Plugin Manager › Settings, or `rustgis-cli plugins install ./folder`) runs where
+  development (Plugin Manager › Settings, or `huagis-cli plugins install ./folder`) runs where
   it is.
 
 ### The protocol
 
-The [Rust process template](https://github.com/opengeos/rustgis-rust-process-plugin-template)
+The [Rust process template](https://github.com/huagis/huagis-rust-process-plugin-template)
 provides a command, a tool and a reusable JSON-line transport module, with packaging and release
 builds for Linux, Windows and universal macOS. Users run the packaged executable without Rust or
 Python installed. Native plugins are not sandboxed and do not run in the web app.
@@ -877,16 +877,16 @@ Python installed. Native plugins are not sandboxed and do not run in the web app
 Each command or tool call starts the program once. It speaks the [ABI](#the-abi-version-1)'s
 requests and replies over its standard input and output, one JSON object per line:
 
-1. RustGIS writes the [request](#the-abi-version-1) as one JSON line, including `panel` for a
+1. HuaGIS writes the [request](#the-abi-version-1) as one JSON line, including `panel` for a
    command of a plugin with a panel, and `layers` and optional `files` for a tool.
 2. The program writes lines:
     - `{"call": {"op": "...", "params": {...}}}`: a [host request](#what-a-plugin-can-ask-for).
-      RustGIS answers with one line, `{"ok": value}` or `{"error": "text"}`.
+      HuaGIS answers with one line, `{"ok": value}` or `{"error": "text"}`.
     - `{"log": "text"}`: a line for the log (and a tool's run messages).
     - `{"progress": "text"}`: what a tool is doing now, shown while it runs and not kept in its
       messages: a line per step of a long run, say.
     - Last, `{"ok": value}` or `{"error": "text"}`: the result.
-3. RustGIS then closes the program's input; a program still running a few seconds later is
+3. HuaGIS then closes the program's input; a program still running a few seconds later is
    stopped.
 
 Output lines that aren't protocol messages are logged and skipped, since libraries print (even
@@ -902,7 +902,7 @@ import sys
 
 
 def call(op, params):
-    """Sends a request to RustGIS and returns its answer."""
+    """Sends a request to HuaGIS and returns its answer."""
     print(json.dumps({"call": {"op": op, "params": params}}), flush=True)
     reply = json.loads(sys.stdin.readline())
     if "error" in reply:
@@ -930,8 +930,8 @@ print(json.dumps(result), flush=True)
 ### Session plugins
 
 A process plugin with `"session": true` keeps one program running between its commands, so it
-can ask RustGIS for things whenever it likes and hear when the map changes: a view of the map in
-a window of its own (a 3D globe linked with it) is one. The program talks to RustGIS only over
+can ask HuaGIS for things whenever it likes and hear when the map changes: a view of the map in
+a window of its own (a 3D globe linked with it) is one. The program talks to HuaGIS only over
 its standard input and output: no port, no token, nothing another program can join.
 
 ```json
@@ -940,26 +940,26 @@ its standard input and output: no port, no token, nothing another program can jo
 "run": ["bin/globe"]
 ```
 
-- RustGIS starts the program the first time one of the plugin's commands runs and writes a first
-  line `{"session": {"abi": 1, "plugin": "<id>", "rustgis": "<version>", "lang": "<code>"}}`.
+- HuaGIS starts the program the first time one of the plugin's commands runs and writes a first
+  line `{"session": {"abi": 1, "plugin": "<id>", "huagis": "<version>", "lang": "<code>"}}`.
 - Each command comes as `{"command": request, "id": n}`, where `request` is what a per-call
   program gets. The program answers `{"ok": value, "id": n}` or `{"error": "text", "id": n}`,
   within 2 minutes, or the command's `timeout`.
 - At any time, during a command or between commands, the program can send a host request
-  `{"call": {"op": "...", "params": {...}}, "id": "any"}`. RustGIS answers
+  `{"call": {"op": "...", "params": {...}}, "id": "any"}`. HuaGIS answers
   `{"ok": value, "id": "any"}` or `{"error": "text", "id": "any"}`; the `id` is optional and comes
   back as given. Requests go through the same checks as a command's, within the plugin's
   permissions. Between commands, each request that can change the project is an undo step of its
   own, named after the plugin, and an entry in the session log; `host.fetch` is refused: it would make the app wait, and the
-  program can fetch for itself. Whether a request is part of a command depends on when RustGIS handles
+  program can fetch for itself. Whether a request is part of a command depends on when HuaGIS handles
   it, not when the program sent it: one handled before the command starts (by a poll, or as the
   command is about to run) is answered as between commands; one handled while the command runs,
   until the program answers, is part of that command (its undo step), even if it was sent just
   before. Sending a request meant to stand alone after answering the command, and
   waiting for its reply, makes that likely but not certain: if another of its commands starts
-  before RustGIS handles the request, the request is part of that command. The desktop app answers requests as they come; `rustgis-cli` and
+  before HuaGIS handles the request, the request is part of that command. The desktop app answers requests as they come; `huagis-cli` and
   the Python package only while one of the plugin's commands runs (or as the next one starts);
-  `rustgis-cli` ends the program after its last command, and what it asks after that isn't
+  `huagis-cli` ends the program after its last command, and what it asks after that isn't
   answered.
 - When the map changes, the desktop app sends `{"event": "view", "view": {center, scale,
   projection, bearing, pitch}}` (the view, as `host.view` answers it), `{"event": "layers"}` (layers added,
@@ -970,24 +970,24 @@ its standard input and output: no port, no token, nothing another program can jo
   for an answer: match answers by their `id`. While the program is behind in reading its input,
   events wait, and only the latest of each kind is sent.
 - `log` and `progress` lines work as for a per-call program.
-- The program RustGIS started is the session: keep it running, rather than starting another
-  program and exiting. RustGIS stops it, with what it started, when the plugin is turned off,
+- The program HuaGIS started is the session: keep it running, rather than starting another
+  program and exiting. HuaGIS stops it, with what it started, when the plugin is turned off,
   removed or updated and when the desktop app closes. Its input closing means it is being
-  stopped (RustGIS closing or gone, however it ended; the plugin turned off, removed or updated;
+  stopped (HuaGIS closing or gone, however it ended; the plugin turned off, removed or updated;
   the program failed or stopped answering): the program should then exit, and stop what it
   started. A program may also
   exit by itself (its window closed); the plugin's next command starts it again. One that fails
   or stops answering a command is stopped, and the error says so.
-- On Linux and macOS, while RustGIS runs, what a program left running when it exited is stopped
+- On Linux and macOS, while HuaGIS runs, what a program left running when it exited is stopped
   with it. Windows can't find what an exited program started, so there the program must stop it
-  itself, as every program must once RustGIS has gone.
+  itself, as every program must once HuaGIS has gone.
 - The plugin's tools still start the program once per run, with the request as its first line.
-- RustGIS versions before sessions run the program once per command instead, so set
+- HuaGIS versions before sessions run the program once per command instead, so set
   `minRustgisVersion` to the first version with them.
 
 ### Python environments
 
-A Python plugin can have RustGIS make its environment, so its users don't install Python or
+A Python plugin can have HuaGIS make its environment, so its users don't install Python or
 any package themselves:
 
 ```json
@@ -999,16 +999,16 @@ any package themselves:
 - `python`, `python3` or `python.exe` as the program in `run` becomes that environment's
   interpreter, on every platform. The Python version defaults to `3.12`; omit `requirements`
   for an environment with no extra packages.
-- RustGIS prepares the environment when the plugin is installed: in the background in the desktop
+- HuaGIS prepares the environment when the plugin is installed: in the background in the desktop
   app (the Plugin Manager shows how it's going, with a **Prepare** button if it is not ready), and
-  before the command returns in `rustgis-cli plugins install` and `get`.
-  `rustgis-cli plugins prepare <id>` and the `plugin.prepare` command make it on demand.
-- It uses [uv](https://github.com/astral-sh/uv), which RustGIS downloads once (a pinned version,
+  before the command returns in `huagis-cli plugins install` and `get`.
+  `huagis-cli plugins prepare <id>` and the `plugin.prepare` command make it on demand.
+- It uses [uv](https://github.com/astral-sh/uv), which HuaGIS downloads once (a pinned version,
   checked against its pinned SHA-256; `RUSTGIS_UV` names one to use instead, which is then
   trusted as it is, unchecked). uv installs a standalone Python of the version asked for and
   the packages in the requirements file, from PyPI. Pythons and uv's cache are shared in
   `tools/` in the plugins folder; each plugin's environment is in `envs/<id>/`. One
-  environment is made at a time per plugin, even across the app and `rustgis-cli`.
+  environment is made at a time per plugin, even across the app and `huagis-cli`.
 - The environment is made again when the Python version or the requirements change (a plugin
   update), and removed with the plugin. Until it's ready, the plugin's calls fail with a
   message saying how to prepare it.
@@ -1028,7 +1028,7 @@ for a kind of task, which the assistant reads when a request needs them. Put eac
 A `SKILL.md` starts with front matter giving the same `name` and a `description` that says when
 to use it, then the instructions in Markdown (the
 [Agent Skills](https://agentskills.io) format). The assistant knows it as `<plugin id>:<name>`
-(`hello-rustgis:flood-map`) while the plugin is enabled. A `SKILL.md` is at most 64 KB, and a
+(`hello-huagis:flood-map`) while the plugin is enabled. A `SKILL.md` is at most 64 KB, and a
 plugin has at most 32 skills.
 
 A package of skills alone, with no code, says `"runtime": "skills"`. It has no module, commands,
@@ -1048,14 +1048,14 @@ installs from a file in the desktop app, on the command line and in the web app:
 ## Publishing a plugin
 
 1. Write the plugin in your own repository, starting from the
-   [Rust WebAssembly](https://github.com/opengeos/rustgis-plugin-template),
-   [Rust process](https://github.com/opengeos/rustgis-rust-process-plugin-template) or
-   [Python process](https://github.com/opengeos/rustgis-python-plugin-template) template. See
-   [Write a plugin](https://plugins.rustgis.app/develop/).
+   [Rust WebAssembly](https://github.com/huagis/huagis-plugin-template),
+   [Rust process](https://github.com/huagis/huagis-rust-process-plugin-template) or
+   [Python process](https://github.com/huagis/huagis-python-plugin-template) template. See
+   [Write a plugin](https://plugins.huagis.app/develop/).
 2. Release it: the templates' **Release** workflow attaches the `.rgplugin` and its registry
    entry to a GitHub release.
 3. Open a pull request on
-   [opengeos/rustgis-plugins](https://github.com/opengeos/rustgis-plugins) adding that entry as
+   [huagis/huagis-plugins](https://github.com/huagis/huagis-plugins) adding that entry as
    `registry/<id>.json`:
 
    ```json
@@ -1064,19 +1064,19 @@ installs from a file in the desktop app, on the command line and in the web app:
 
    Every plugin is listed by `source`; the registry build refuses `path` entries.
 4. CI downloads the package, checks its hash, validates its manifest and module (or a process
-   plugin's files), and runs it in RustGIS. A maintainer reviews it before merging.
+   plugin's files), and runs it in HuaGIS. A maintainer reviews it before merging.
 5. Once merged, the registry lists the plugin and serves its package at
-   `https://packages.rustgis.app/<id>/<id>-<version>.rgplugin`. Published packages never change,
+   `https://packages.huagis.app/<id>/<id>-<version>.rgplugin`. Published packages never change,
    and every version stays available. To update, release a new version and submit a pull
    request updating the entry's `source.url` and `source.sha256`.
 
-Pull requests get a preview with an **Open in RustGIS** link; process plugins must be tried
+Pull requests get a preview with an **Open in HuaGIS** link; process plugins must be tried
 in the desktop app instead. The nightly workflow runs every published plugin in the latest
-RustGIS. See the registry's [publishing instructions](https://plugins.rustgis.app/registry/)
+HuaGIS. See the registry's [publishing instructions](https://plugins.huagis.app/registry/)
 for details.
 
 The file you submit is only a pointer to the release. The registry build turns it into the
-published `registry.json` that RustGIS reads, whose entries carry `package` (the package's address) and
+published `registry.json` that HuaGIS reads, whose entries carry `package` (the package's address) and
 `sha256` in place of `source`. A registry entry contains `id`, `name`, `version`, `description`, `author`, `homepage`,
 `license`, `permissions`, `minRustgisVersion`, `i18n` (the name and description translated),
 `categories`, `package`, lower-case hexadecimal `sha256`, and `size` in bytes.
@@ -1086,8 +1086,8 @@ registries. Entries without a valid id, name, version or SHA-256 are skipped. A 
 plugin's entry also has `"runtime": "process"` and, when it has a managed Python environment,
 `"python": "3.12"` (the version); a WebAssembly plugin can omit both. Registries can list
 skills packages with `"runtime": "skills"`. The Plugin Manager checks the package's hash
-and id before installing; `rustgis-cli plugins get` also checks its runtime.
-`rustgis-cli plugins browse` prints `runtime` for every entry (`wasm` when the registry leaves
+and id before installing; `huagis-cli plugins get` also checks its runtime.
+`huagis-cli plugins browse` prints `runtime` for every entry (`wasm` when the registry leaves
 it out).
 
 A plugin that ships a program for each platform can be published as one package per platform,
@@ -1103,11 +1103,11 @@ so that nobody downloads the other platforms' programs. Its registry entry then 
 
 The keys are those of a manifest's `run` (`windows`, `macos`, `linux`); other keys are ignored.
 Each package holds the same `plugin.json` (id, version, permissions) with the `run` of its
-platform, and is checked like any other: its hash, its id and its runtime. RustGIS downloads the
+platform, and is checked like any other: its hash, its id and its runtime. HuaGIS downloads the
 one for the platform it runs on. The entry's own `package` and `sha256` are then optional: when
 given, they are the package for the platforms `packages` doesn't name (and the only one the web
 app installs). A plugin with no package for your platform stays in the list, marked
-*Not available for* your platform with the platforms it has; `rustgis-cli plugins browse` prints
-`"available": false` for it, as for a release that needs a newer RustGIS, with the reason in
-`unavailable`, and `rustgis-cli plugins get` refuses it with the same reason. A
-RustGIS older than this feature skips an entry that has `packages` only.
+*Not available for* your platform with the platforms it has; `huagis-cli plugins browse` prints
+`"available": false` for it, as for a release that needs a newer HuaGIS, with the reason in
+`unavailable`, and `huagis-cli plugins get` refuses it with the same reason. A
+HuaGIS older than this feature skips an entry that has `packages` only.

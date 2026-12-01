@@ -42,7 +42,8 @@ pub struct Sparse {
     len: Option<u64>,
 }
 
-/// What a container of a file's parts ([`Sparse::container`]) starts with.
+/// What a container of a file's parts ([`Sparse::container`]) starts with. (The magic spells the
+/// original RustGIS name: a container written by it stays readable.)
 const CONTAINER_MAGIC: &[u8; 16] = b"RustGIS parts 1\n";
 /// The most parts a container may hold.
 const MAX_PARTS: u64 = 1 << 20;
@@ -283,7 +284,7 @@ pub enum Parse {
     Done(Box<Layout>),
     /// These bytes (first, end) must be read first.
     Need(u64, u64),
-    /// Not a tiled GeoTIFF RustGIS can read a tile at a time (strips, separate band planes…): read
+    /// Not a tiled GeoTIFF HuaGIS can read a tile at a time (strips, separate band planes…): read
     /// it whole instead.
     NotTiled(String),
 }

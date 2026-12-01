@@ -1,4 +1,4 @@
-//! EPSG codes 9020–20003, which `crs-definitions` lacks (opengeos/RustGIS#198), and newer codes
+//! EPSG codes 9020–20003, which `crs-definitions` lacks (huagis/HuaGIS#198), and newer codes
 //! above that range it lacks too.
 //!
 //! `crs-definitions` is generated from PostGIS's `spatial_ref_sys`, whose EPSG entries jump from
@@ -10,7 +10,7 @@
 //! Generated from PROJ 9.8.1's database (EPSG dataset v12.029, 2025-10-02) with
 //! pyproj 3.8.0: every geographic 2D or projected system in the range that is not
 //! deprecated, as `CRS.from_epsg(code).to_proj4()` without `+type=crs`, and whose projection
-//! proj4rs implemented (RustGIS projected with it when the table was made; EPSG:10622, an
+//! proj4rs implemented (HuaGIS projected with it when the table was made; EPSG:10622, an
 //! orthographic, is left out). Geographic 3D, geocentric, vertical and compound systems have no
 //! place in a raster's georeferencing.
 //!

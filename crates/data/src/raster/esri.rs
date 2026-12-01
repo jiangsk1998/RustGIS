@@ -1,4 +1,4 @@
-//! ESRI codes: Esri's projected coordinate systems, for `map.projection` (opengeos/RustGIS#213).
+//! ESRI codes: Esri's projected coordinate systems, for `map.projection` (huagis/HuaGIS#213).
 //!
 //! `.prj` files and ArcGIS users name coordinate systems by their ESRI code: South America Albers
 //! Equal Area Conic is ESRI:102033, World Robinson ESRI:54030, and the state planes in feet
@@ -9,14 +9,14 @@
 //! authority, deprecated ones included (ArcGIS still writes many of them; the comment says so), as
 //! `CRS.from_user_input("ESRI:<code>").to_proj4()` without `+type=crs`. Each definition was then
 //! checked by projecting two points of its area of use (its centre, and a quarter of the way in
-//! from the south-west corner; 20°E 30°N and 40°W 40°N for world systems) with RustGIS's
+//! from the south-west corner; 20°E 30°N and 40°W 40°N for world systems) with HuaGIS's
 //! `Projector` and with pyproj, and kept only when they agree within 1 m. Left out:
 //!
 //! - systems whose method proj4rs 0.2, against which the table was checked, lacks (`col_urban`,
 //!   `omerc`, `cass`, `eqdc`, `poly`, `ortho`, `bonne`, `wink2` and more; 0.3 grew the oblique
 //!   Mercator, Cassini, the polyconic, the equidistant conic and the orthographic, whose ESRI
 //!   systems are candidates to add), and the NAD27 ones whose grids proj4rs can't load: 167;
-//! - six world systems RustGIS computed on a sphere before terrio-crs, where PROJ uses the
+//! - six world systems HuaGIS computed on a sphere before terrio-crs, where PROJ uses the
 //!   ellipsoid or other parameters, kilometres apart: World Miller (54003), the WGS 84 Equal
 //!   Earths (54035–54037) and the Winkel Tripel NGS pair (53042, 54042). terrio-crs computes them
 //!   as PROJ does, so they are candidates to add;
@@ -24,10 +24,10 @@
 //!   (Molodensky–Badekas for Korean 1985, a chain of operations for NGO 1948 …), and the 11
 //!   planetary ones (Moon, Mars), whose bodies the map can't hold;
 //! - the seven PROJ can't write as a PROJ string (Hammer–Aitoff, Fuller, Cube, Tobler …) and the
-//!   two two-point oblique Mercators (53025, 54025), which RustGIS refuses.
+//!   two two-point oblique Mercators (53025, 54025), which HuaGIS refuses.
 //!
 //! The three Earth sinusoidal systems (Sphere and World Sinusoidal, 53008 and 54008, and Africa
-//! Sinusoidal, 102011) were added afterwards (opengeos/RustGIS#563), checked against PROJ in
+//! Sinusoidal, 102011) were added afterwards (huagis/HuaGIS#563), checked against PROJ in
 //! the tests.
 //!
 //! Datum shifts follow `epsg_gap.rs`: where the definition has none and the first grid-free

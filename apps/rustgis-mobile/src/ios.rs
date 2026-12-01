@@ -121,7 +121,7 @@ define_class!(
     // SAFETY: NSObject has no subclassing requirements, and this class doesn't implement Drop.
     #[unsafe(super(NSObject))]
     #[thread_kind = MainThreadOnly]
-    #[name = "RustGISPickerDelegate"]
+    #[name = "HuaGISPickerDelegate"]
     #[ivars = PickerIvars]
     struct PickerDelegate;
 
@@ -380,7 +380,7 @@ define_class!(
     // SAFETY: NSObject has no subclassing requirements, and this class doesn't implement Drop.
     #[unsafe(super(NSObject))]
     #[thread_kind = MainThreadOnly]
-    #[name = "RustGISCameraDelegate"]
+    #[name = "HuaGISCameraDelegate"]
     #[ivars = CameraIvars]
     struct CameraDelegate;
 
@@ -472,7 +472,7 @@ define_class!(
     // SAFETY: NSObject has no subclassing requirements, and this class doesn't implement Drop.
     #[unsafe(super(NSObject))]
     #[thread_kind = MainThreadOnly]
-    #[name = "RustGISLocationDelegate"]
+    #[name = "HuaGISLocationDelegate"]
     #[ivars = LocationIvars]
     struct LocationDelegate;
 
@@ -501,7 +501,7 @@ define_class!(
                 return;
             }
             let why = if code == CLError::Denied.0 {
-                i18n::fmt("RustGIS wasn't given leave to use this device's location: its position can't be shown.", &[])
+                i18n::fmt("HuaGIS wasn't given leave to use this device's location: its position can't be shown.", &[])
             } else {
                 i18n::fmt("This device's location can't be read: {error}", &[("error", &error.localizedDescription().to_string())])
             };
@@ -515,7 +515,7 @@ define_class!(
             if status == CLAuthorizationStatus::Denied || status == CLAuthorizationStatus::Restricted {
                 self.stopped(
                     manager,
-                    i18n::fmt("RustGIS wasn't given leave to use this device's location: its position can't be shown.", &[]),
+                    i18n::fmt("HuaGIS wasn't given leave to use this device's location: its position can't be shown.", &[]),
                 );
             } else if status != CLAuthorizationStatus::NotDetermined && self.ivars().locating.get() {
                 // The user allowed it: positions start now, not before (asked before the answer,
@@ -575,7 +575,7 @@ define_class!(
     // SAFETY: NSObject has no subclassing requirements, and this class doesn't implement Drop.
     #[unsafe(super(NSObject))]
     #[thread_kind = MainThreadOnly]
-    #[name = "RustGISKeyboardObserver"]
+    #[name = "HuaGISKeyboardObserver"]
     #[ivars = KeyboardIvars]
     struct KeyboardObserver;
 
@@ -652,7 +652,7 @@ fn attach_window() {
 }
 
 /// The name of [`take_return`]'s class.
-const RETURN_KEY: &std::ffi::CStr = c"RustGISKeyView";
+const RETURN_KEY: &std::ffi::CStr = c"HuaGISKeyView";
 
 thread_local! {
     /// Whether the soft keyboard's Return was pressed since the shell last asked
@@ -701,7 +701,7 @@ fn take_return(view: &objc2_ui_kit::UIView) {
 }
 
 /// The name of [`fill_screen`]'s class.
-const FULL_SCREEN: &std::ffi::CStr = c"RustGISFullScreenWindow";
+const FULL_SCREEN: &std::ffi::CStr = c"HuaGISFullScreenWindow";
 
 /// Gives winit's window a safe area of none, the real one kept as `rustgisSafeAreaInsets`
 /// ([`safe_area`]), by making it an instance of a subclass of winit's that says so.
@@ -756,7 +756,7 @@ define_class!(
     // SAFETY: NSObject has no subclassing requirements, and this class doesn't implement Drop.
     #[unsafe(super(NSObject))]
     #[thread_kind = MainThreadOnly]
-    #[name = "RustGISSceneDelegate"]
+    #[name = "HuaGISSceneDelegate"]
     struct SceneDelegate;
 
     unsafe impl NSObjectProtocol for SceneDelegate {}
@@ -781,7 +781,7 @@ define_class!(
     // SAFETY: NSObject has no subclassing requirements, and this class doesn't implement Drop.
     #[unsafe(super(NSObject))]
     #[thread_kind = MainThreadOnly]
-    #[name = "RustGISWindowWatcher"]
+    #[name = "HuaGISWindowWatcher"]
     struct WindowWatcher;
 
     impl WindowWatcher {
@@ -968,8 +968,8 @@ impl Ios {
 
     /// The window's view controller on top, to show a picker over.
     fn presenter(&self) -> Result<Retained<UIViewController>, String> {
-        let window = key_window(self.mtm).ok_or_else(|| i18n::fmt("RustGIS has no window to show the picker over yet.", &[]))?;
-        let mut top = window.rootViewController().ok_or_else(|| i18n::fmt("RustGIS has no window to show the picker over yet.", &[]))?;
+        let window = key_window(self.mtm).ok_or_else(|| i18n::fmt("HuaGIS has no window to show the picker over yet.", &[]))?;
+        let mut top = window.rootViewController().ok_or_else(|| i18n::fmt("HuaGIS has no window to show the picker over yet.", &[]))?;
         while let Some(next) = top.presentedViewController() {
             top = next;
         }
@@ -1051,7 +1051,7 @@ impl Platform for Ios {
                 CLAuthorizationStatus::Denied | CLAuthorizationStatus::Restricted => {
                     self.located.stopped(
                         manager,
-                        i18n::fmt("RustGIS wasn't given leave to use this device's location: allow it in Settings › Privacy & Security › Location Services.", &[]),
+                        i18n::fmt("HuaGIS wasn't given leave to use this device's location: allow it in Settings › Privacy & Security › Location Services.", &[]),
                     );
                     return Ok(());
                 }
@@ -1175,7 +1175,7 @@ pub fn main() {
         log::set_max_level(log::LevelFilter::Info);
     }
     let Some(mtm) = MainThreadMarker::new() else {
-        eprintln!("RustGIS on iOS starts on the main thread only.");
+        eprintln!("HuaGIS on iOS starts on the main thread only.");
         return;
     };
     // iOS 27 refuses an app without scenes: `Info.plist` names this class as the scene's

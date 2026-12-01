@@ -1,4 +1,4 @@
-//! L6: the RustGIS desktop front end, built around a ribbon (Home, Data, Style, Labeling, Edit,
+//! L6: the HuaGIS desktop front end, built around a ribbon (Home, Data, Style, Labeling, Edit,
 //! Analyze, View, Publish), the Layers and Browser panes, a Tools pane, the map view, the
 //! attribute table and the status bar.
 //!
@@ -293,7 +293,7 @@ pub struct Start {
     pub after_crash: bool,
 }
 
-/// What RustGIS opens with: Settings › Start-up › Start With (#377).
+/// What HuaGIS opens with: Settings › Start-up › Start With (#377).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum StartWith {
     /// The World Atlas sample.
@@ -417,7 +417,7 @@ pub struct Services {
     /// it (the desktop) or the browser can't read it (a page not served over HTTPS).
     pub read_clipboard: Option<Box<dyn Fn(Slot<Result<String, String>>)>>,
     /// Signs in to an ArcGIS portal (its address and an OAuth client id, either blank for ArcGIS
-    /// Online and RustGIS's own app) in a pop-up window, putting who signed in, or why not, in the
+    /// Online and HuaGIS's own app) in a pop-up window, putting who signed in, or why not, in the
     /// slot (the browser; the desktop runs `arcgis.signIn`).
     pub arcgis_sign_in: Option<Box<dyn Fn(String, String, Slot<Result<String, String>>)>>,
 }
@@ -760,7 +760,7 @@ pub struct UiState {
     pub worldview_detail: String,
     /// The worldview being downloaded.
     pub worldview_fetch: Option<worldviewui::Fetch>,
-    /// Start-up preference: what RustGIS opens with.
+    /// Start-up preference: what HuaGIS opens with.
     pub start_with: StartWith,
     /// Whether a file holding several layers asks which to add (#934), or adds them all.
     pub ask_layers: bool,
@@ -1213,7 +1213,7 @@ pub struct RustGisApp {
     /// How many positions were dropped from [`RustGisApp::fixes`] past [`FIXES_KEPT`] since an
     /// interface last took them: the interface says so when a track or an average missed them.
     pub fixes_dropped: usize,
-    /// Watches linked local files for changes made outside RustGIS and offers Reload Data
+    /// Watches linked local files for changes made outside HuaGIS and offers Reload Data
     /// (the desktop app; see [`diskwatch`]). Off for tests, unless one turns it on (as `ui_shot`'s
     /// `watchFiles` does).
     #[cfg(not(target_arch = "wasm32"))]
@@ -1243,7 +1243,7 @@ pub struct RustGisApp {
     pub assistant: assistantpane::AssistantState,
     /// Image attribute thumbnails and the image viewer.
     pub images: images::Images,
-    /// "Let your Agents Control RustGIS" (desktop).
+    /// "Let your Agents Control HuaGIS" (desktop).
     #[cfg(not(target_arch = "wasm32"))]
     pub connect: connectui::ConnectState,
     fonts_frames: u32,
@@ -1271,7 +1271,7 @@ pub struct RustGisApp {
     pub(crate) autosave: autosave::AutosaveState,
     /// The question asked before unsaved changes are discarded, and a quit the user agreed to.
     pub(crate) save_prompt: saveprompt::SavePromptState,
-    /// The MCP relay for `rustgis-cli mcp --attach`: a loopback listener on the session this app
+    /// The MCP relay for `huagis-cli mcp --attach`: a loopback listener on the session this app
     /// already has open, started by the `ui.mcpRelay` command and off until then.
     #[cfg(not(target_arch = "wasm32"))]
     pub relay: Option<rustgis_assistant::relay::Relay>,
@@ -1628,7 +1628,7 @@ impl RustGisApp {
         licensingui::load(&mut self);
         // A stored value that is neither `auto` nor a known worldview means `auto`; `china`, as
         // earlier versions saved it, is China's view. One this version doesn't know (from a newer
-        // RustGIS) is said, and stays saved until another is chosen.
+        // HuaGIS) is said, and stays saved until another is chosen.
         let load = |key: &str| self.services.load_pref.as_ref().and_then(|load| load(key)).map(|v| v.trim().to_ascii_lowercase());
         let (stored, stored_detail) = (load("worldview"), load("worldview_detail"));
         if let Some(code) = stored.filter(|c| c != i18n::AUTO) {
@@ -1741,7 +1741,7 @@ impl RustGisApp {
         self.ui.measurement_imperial =
             self.services.load_pref.as_ref().and_then(|load| load("measurement_units")).as_deref() == Some("imperial");
         // The pointer's coordinate format; a missing one reads as decimal degrees. One this
-        // version doesn't know (a newer RustGIS may have saved it) is said and read as decimal
+        // version doesn't know (a newer HuaGIS may have saved it) is said and read as decimal
         // degrees too. It stays saved until the user picks a format (`ui.coordinateFormat`).
         if let Some(code) = self.services.load_pref.as_ref().and_then(|load| load(coordreadout::PREF)) {
             match CoordReadout::from_code(&code) {
@@ -2245,7 +2245,7 @@ impl RustGisApp {
         requested
     }
 
-    /// The RustGIS logo as a texture (rasterised once from `rustgis_render::logo`).
+    /// The HuaGIS logo as a texture (rasterised once from `rustgis_render::logo`).
     pub fn logo(&mut self, ctx: &egui::Context) -> Option<egui::TextureId> {
         if self.logo.is_none()
             && let Some(pm) = rustgis_engine::render::logo::pixmap(256)
@@ -2824,7 +2824,7 @@ impl RustGisApp {
             AppDispatch::Direct => self.session.run(id, &params),
         };
         r = self.deliver_gp_files(r);
-        // A reload acknowledges what it read; a save into a watched file is RustGIS's own write.
+        // A reload acknowledges what it read; a save into a watched file is HuaGIS's own write.
         #[cfg(not(target_arch = "wasm32"))]
         match &r {
             Ok(answer) => diskwatch::ran(self, id, &params, answer, before_write),
@@ -3663,7 +3663,7 @@ impl RustGisApp {
             "ui.checkUpdate" => self.update.check(),
             #[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
             "ui.license" => self.license.open = true,
-            // The MCP relay for `rustgis-cli mcp --attach`: starts a loopback listener off until
+            // The MCP relay for `huagis-cli mcp --attach`: starts a loopback listener off until
             // asked. Running the command again reports its address; the app owns its lifetime.
             #[cfg(not(target_arch = "wasm32"))]
             "ui.mcpRelay" => {
@@ -4604,7 +4604,7 @@ impl RustGisApp {
             }
             "ui.learn" => {
                 // Only web pages: the URL can come from a script or command search.
-                let url = p.get("url").and_then(Value::as_str).unwrap_or("https://rustgis.app/user-guide/").to_string();
+                let url = p.get("url").and_then(Value::as_str).unwrap_or("https://huagis.app/user-guide/").to_string();
                 if !(url.starts_with("https://") || url.starts_with("http://")) {
                     return Err("ui.learn opens web pages (http or https) only".into());
                 }
@@ -5111,7 +5111,7 @@ impl RustGisApp {
             {
                 return Err(tl!("Embedded sessions open peer project JSON only").into());
             }
-            let text = std::str::from_utf8(bytes).map_err(|_| tl!("Not a RustGIS project").to_string())?;
+            let text = std::str::from_utf8(bytes).map_err(|_| tl!("Not a HuaGIS project").to_string())?;
             self.open_peer_text(text)?;
             self.map.invalidate();
             return Ok(Value::Null);

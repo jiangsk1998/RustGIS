@@ -43,38 +43,40 @@ logo() { "$bin/rustgis-cli$exe" logo "$1" --size "$2"; }
 # The licence notices of the crates in the binaries (`cargo xtask notices`), shipped with LICENSE.
 notices="$root/THIRD-PARTY-LICENSES.txt"
 [ -f "$notices" ] || { echo "missing $notices: run cargo xtask notices" >&2; exit 1; }
-name="RustGIS-$version-$os-$arch"
+name="HuaGIS-$version-$os-$arch"
 
 case "$os" in
   linux)
     # Portable tarball.
     d="$work/$name"
     mkdir -p "$d"
-    cp "$bin/rustgis" "$bin/rustgis-cli" "$root/LICENSE" "$notices" "$root/README.md" \
+    cp "$bin/rustgis" "$d/huagis"
+    cp "$bin/rustgis-cli" "$d/huagis-cli"
+    cp "$root/LICENSE" "$notices" "$root/README.md" \
       "$root/packaging/linux/rustgis.desktop" "$root/packaging/linux/rustgis-mime.xml" "$d/"
-    logo "$d/rustgis.png" 512
+    logo "$d/huagis.png" 512
     tar -C "$work" -czf "$dist/$name.tar.gz" "$name"
 
     # Debian package.
     case "$arch" in x86_64) debarch=amd64 ;; aarch64) debarch=arm64 ;; *) debarch="$arch" ;; esac
     p="$work/deb"
-    install -Dm755 "$bin/rustgis" "$p/usr/bin/rustgis"
-    install -Dm755 "$bin/rustgis-cli" "$p/usr/bin/rustgis-cli"
-    install -Dm644 "$root/packaging/linux/rustgis.desktop" "$p/usr/share/applications/rustgis.desktop"
-    install -Dm644 "$root/packaging/linux/rustgis-mime.xml" "$p/usr/share/mime/packages/rustgis.xml"
+    install -Dm755 "$bin/rustgis" "$p/usr/bin/huagis"
+    install -Dm755 "$bin/rustgis-cli" "$p/usr/bin/huagis-cli"
+    install -Dm644 "$root/packaging/linux/rustgis.desktop" "$p/usr/share/applications/huagis.desktop"
+    install -Dm644 "$root/packaging/linux/rustgis-mime.xml" "$p/usr/share/mime/packages/huagis.xml"
     for s in 32 64 128 256 512; do
       mkdir -p "$p/usr/share/icons/hicolor/${s}x${s}/apps"
-      logo "$p/usr/share/icons/hicolor/${s}x${s}/apps/rustgis.png" "$s"
+      logo "$p/usr/share/icons/hicolor/${s}x${s}/apps/huagis.png" "$s"
     done
-    install -Dm644 "$root/LICENSE" "$p/usr/share/doc/rustgis/copyright"
-    install -Dm644 "$notices" "$p/usr/share/doc/rustgis/THIRD-PARTY-LICENSES.txt"
+    install -Dm644 "$root/LICENSE" "$p/usr/share/doc/huagis/copyright"
+    install -Dm644 "$notices" "$p/usr/share/doc/huagis/THIRD-PARTY-LICENSES.txt"
     mkdir -p "$p/DEBIAN"
     # Libraries the binaries link against, worked out by dpkg-shlibdeps (it wants a
     # debian/control in the working directory). The windowing and GPU libraries are loaded at
     # run time, so they are listed by hand below.
     mkdir -p "$work/shlibs/debian"
-    printf 'Source: rustgis\n\nPackage: rustgis\nArchitecture: any\n' > "$work/shlibs/debian/control"
-    shlibs="$(cd "$work/shlibs" && dpkg-shlibdeps -O "$p/usr/bin/rustgis" "$p/usr/bin/rustgis-cli" | sed -n 's/^shlibs:Depends=//p')" || shlibs=""
+    printf 'Source: huagis\n\nPackage: huagis\nArchitecture: any\n' > "$work/shlibs/debian/control"
+    shlibs="$(cd "$work/shlibs" && dpkg-shlibdeps -O "$p/usr/bin/huagis" "$p/usr/bin/huagis-cli" | sed -n 's/^shlibs:Depends=//p')" || shlibs=""
     if [ -z "$shlibs" ]; then
       # Off Debian/Ubuntu there is no dpkg database to consult. In CI that is an error: the
       # published package must carry the real list.
@@ -88,21 +90,20 @@ case "$os" in
     # here: older bash keeps the backslash of ${version/-/\~} inside a here-document.
     pkgver="$(printf '%s' "$version" | tr - '~')"
     cat > "$p/DEBIAN/control" <<CONTROL
-Package: rustgis
+Package: huagis
 Version: $pkgver
 Section: science
 Priority: optional
 Architecture: $debarch
 Maintainer: Qiusheng Wu <giswqs@gmail.com>
-Homepage: https://rustgis.app
 Installed-Size: $(du -sk "$p/usr" | cut -f1)
 Depends: ${shlibs:-libc6, libgcc-s1}, libxkbcommon0, libwayland-client0 | libx11-6
 Recommends: libxkbcommon-x11-0, libxcursor1, libxi6, libxrandr2, libvulkan1 | libegl1
-Description: Fast, open-source GIS for mapping, analyzing and sharing geospatial data
+Description: HuaGIS: fast GIS for mapping, analyzing and sharing geospatial data
  Maps and layers, symbology, labeling, selection, editing, geoprocessing and
- export. Includes rustgis-cli for scripting every command.
+ export. Includes huagis-cli for scripting every command.
 CONTROL
-    dpkg-deb --root-owner-group --build "$p" "$dist/rustgis_${version}_${debarch}.deb"
+    dpkg-deb --root-owner-group --build "$p" "$dist/huagis_${version}_${debarch}.deb"
 
     # RPM package (Fedora, RHEL, openSUSE) from the same tree. Library dependencies are found
     # by rpmbuild; the run-time loaded windowing and GPU libraries are listed by soname, which
@@ -110,15 +111,14 @@ CONTROL
     if command -v rpmbuild > /dev/null; then
       r="$work/rpm"
       mkdir -p "$r/SPECS"
-      cat > "$r/SPECS/rustgis.spec" <<SPEC
+      cat > "$r/SPECS/huagis.spec" <<SPEC
 %global debug_package %{nil}
 %global __os_install_post %{nil}
-Name: rustgis
+Name: huagis
 Version: $pkgver
 Release: 1
-Summary: Fast, open-source GIS for mapping, analyzing and sharing geospatial data
+Summary: HuaGIS: fast GIS for mapping, analyzing and sharing geospatial data
 License: Apache-2.0
-URL: https://rustgis.app
 Requires: libxkbcommon.so.0()(64bit)
 Requires: (libwayland-client.so.0()(64bit) or libX11.so.6()(64bit))
 Recommends: libxkbcommon-x11.so.0()(64bit)
@@ -129,25 +129,25 @@ Recommends: (libvulkan.so.1()(64bit) or libEGL.so.1()(64bit))
 
 %description
 Maps and layers, symbology, labeling, selection, editing, geoprocessing and
-export. Includes rustgis-cli for scripting every command.
+export. Includes huagis-cli for scripting every command.
 
 %install
 mkdir -p %{buildroot}
 cp -a "$p/usr" %{buildroot}/
 
 %files
-/usr/bin/rustgis
-/usr/bin/rustgis-cli
-/usr/share/applications/rustgis.desktop
-/usr/share/mime/packages/rustgis.xml
-/usr/share/icons/hicolor/*/apps/rustgis.png
-%license /usr/share/doc/rustgis/copyright
-%license /usr/share/doc/rustgis/THIRD-PARTY-LICENSES.txt
+/usr/bin/huagis
+/usr/bin/huagis-cli
+/usr/share/applications/huagis.desktop
+/usr/share/mime/packages/huagis.xml
+/usr/share/icons/hicolor/*/apps/huagis.png
+%license /usr/share/doc/huagis/copyright
+%license /usr/share/doc/huagis/THIRD-PARTY-LICENSES.txt
 SPEC
-      rpmbuild --quiet -bb --target "$arch" --define "_topdir $r" "$r/SPECS/rustgis.spec"
+      rpmbuild --quiet -bb --target "$arch" --define "_topdir $r" "$r/SPECS/huagis.spec"
       # The file is named after $version (0.2.0-rc.1), like the other assets: GitHub rewrites
       # the ~ of the package version in release asset names.
-      cp "$r"/RPMS/*/rustgis-*.rpm "$dist/rustgis-$version-1.$arch.rpm"
+      cp "$r"/RPMS/*/huagis-*.rpm "$dist/huagis-$version-1.$arch.rpm"
     elif [ -n "${CI:-}" ]; then
       echo "rpmbuild not found" >&2
       exit 1
@@ -178,17 +178,17 @@ SPEC
       fetch "https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-$arch" \
         "$runtime_sha" "$t/runtime"
       chmod +x "$t/appimagetool"
-      a="$work/RustGIS.AppDir"
+      a="$work/HuaGIS.AppDir"
       mkdir -p "$a"
       cp -a "$p/usr" "$a/"
       cp "$root/packaging/linux/rustgis.desktop" "$a/"
-      logo "$a/rustgis.png" 256
-      ln -s usr/bin/rustgis "$a/AppRun"
+      logo "$a/huagis.png" 256
+      ln -s usr/bin/huagis "$a/AppRun"
       # Update information for AppImageUpdate and friends: the newest GitHub release's .zsync,
       # which appimagetool makes with its bundled zsyncmake. zsyncmake writes into the current
       # folder, so run it from dist/.
       repo="${GITHUB_REPOSITORY:-opengeos/RustGIS}"
-      update="gh-releases-zsync|${repo%%/*}|${repo#*/}|latest|RustGIS-*-linux-$arch.AppImage.zsync"
+      update="gh-releases-zsync|${repo%%/*}|${repo#*/}|latest|HuaGIS-*-linux-$arch.AppImage.zsync"
       (cd "$dist" && ARCH="$arch" APPIMAGE_EXTRACT_AND_RUN=1 "$t/appimagetool" --no-appstream \
         --runtime-file "$t/runtime" -u "$update" "$a" "$name.AppImage")
       [ -f "$dist/$name.AppImage.zsync" ] || { echo "appimagetool wrote no $name.AppImage.zsync" >&2; exit 1; }

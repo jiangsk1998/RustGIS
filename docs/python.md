@@ -1,9 +1,9 @@
 # Python
 
-[![PyPI](https://img.shields.io/pypi/v/rustgis.svg)](https://pypi.org/project/rustgis/)
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/opengeos/RustGIS/blob/main/apps/rustgis-python/examples/getting-started.ipynb)
+[![PyPI](https://img.shields.io/pypi/v/huagis.svg)](https://pypi.org/project/huagis/)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/huagis/HuaGIS/blob/main/apps/huagis-python/examples/getting-started.ipynb)
 
-The `rustgis` package runs the RustGIS engine inside Python, headless. It opens data and
+The `huagis` package runs the HuaGIS engine inside Python, headless. It opens data and
 projects, runs engine commands and geoprocessing tools, styles layers, renders maps and saves
 projects that the desktop app opens as they are. There is no app to install and no server to run:
 the engine is a native module for Python 3.12 and later. Release wheels cover Windows x64 and
@@ -12,18 +12,18 @@ arm64, macOS Intel and Apple Silicon, and Linux x64 and arm64 (glibc 2.28 or lat
 has no wheel for it.
 
 ```sh
-pip install rustgis               # pip install "rustgis[geopandas]" for GeoDataFrames
+pip install huagis               # pip install "huagis[geopandas]" for GeoDataFrames
 ```
 
-A [getting-started notebook](https://github.com/opengeos/RustGIS/blob/main/apps/rustgis-python/examples/getting-started.ipynb) walks
-through what follows; [open it in Colab](https://colab.research.google.com/github/opengeos/RustGIS/blob/main/apps/rustgis-python/examples/getting-started.ipynb) to try it without installing anything.
+A [getting-started notebook](https://github.com/huagis/HuaGIS/blob/main/apps/huagis-python/examples/getting-started.ipynb) walks
+through what follows; [open it in Colab](https://colab.research.google.com/github/huagis/HuaGIS/blob/main/apps/huagis-python/examples/getting-started.ipynb) to try it without installing anything.
 
 ## A first session
 
 ```python
-import rustgis
+import huagis
 
-s = rustgis.Session(sample=True)                    # the World Atlas sample
+s = huagis.Session(sample=True)                    # the World Atlas sample
 s.layer_names()                                     # ['Cities', 'Rivers', 'Lakes', 'Countries']
 buffers = s.run_tool("buffer", input=s["Cities"], distance=100)
 s["Countries"].style("graduated", field="pop_est")
@@ -94,17 +94,17 @@ address accessible to the browser to show one there.
 
 ## The app in a notebook
 
-`rustgis.Map` shows the RustGIS app (ribbon, panes, map) in the cell, kept in step with its
+`huagis.Map` shows the HuaGIS app (ribbon, panes, map) in the cell, kept in step with its
 session: what Python adds or styles appears in the app, and what you do in the app (an edit, a new
 layer, a pan) is back in the session for Python to read. It needs
 [anywidget](https://anywidget.dev), and works in JupyterLab, Notebook, VS Code and Colab.
 
 ```sh
-pip install "rustgis[jupyter]"
+pip install "huagis[jupyter]"
 ```
 
 ```python
-m = rustgis.Map(sample=True)                         # height="800px"; lang="de" sets the language
+m = huagis.Map(sample=True)                         # height="800px"; lang="de" sets the language
 m                                                   # the app, in the cell
 
 m.add_geojson("sites.geojson", name="Sites")        # appears in the app
@@ -128,11 +128,11 @@ in the app. Use a zip for a Shapefile. The whole project goes across after each 
 simultaneous changes do not merge: the later one wins. A change made in the app replaces Python's
 project, so `m.undo()` undoes only what Python did since.
 
-The app is the [web app](installation.md), loaded from https://web.rustgis.app, so the
+The app is the [web app](installation.md), loaded from https://web.huagis.app, so the
 notebook needs to be online. `Map(url=...)` or the `RUSTGIS_WEB_URL` environment variable points
 it at another copy (a self-hosted one, such as one built with the
 [Dockerfile](installation.md#self-host-the-web-app-with-docker), or `trunk serve` in
-`apps/rustgis-web`). Settings you change in the widget last until the cell is run again: an
+`apps/huagis-web`). Settings you change in the widget last until the cell is run again: an
 embedded app keeps nothing in the browser.
 
 The project, with the data that travels with it, goes to that app through the browser
@@ -150,16 +150,16 @@ available through `m.notices()` on the `Map` or `MapWidget`.
 
 ## The app in a Qt application
 
-`rustgis.qt.MapWidget` is the same app in a Qt widget, for a desktop tool or a script that opens a
+`huagis.qt.MapWidget` is the same app in a Qt widget, for a desktop tool or a script that opens a
 window: it shows the web app in Qt WebEngine and keeps it in step with its session, as `Map` does
 in a notebook. It needs PySide6 (or PyQt6 with PyQt6-WebEngine).
 
 ```sh
-pip install "rustgis[qt]"
+pip install "huagis[qt]"
 ```
 
 ```python
-from rustgis.qt import MapWidget                     # import it before the QApplication
+from huagis.qt import MapWidget                     # import it before the QApplication
 from PySide6.QtWidgets import QApplication
 
 app = QApplication([])
@@ -188,17 +188,17 @@ Engine actions are commands with an id and JSON parameters: the same ids the rib
 [command line](cli.md) and the [AI Assistant](user-guide/assistant.md) use.
 `Session.run(id, ...)` runs them, with parameters as keyword arguments, a positional dict, or
 both (keyword arguments win). It returns the decoded command result and raises
-`rustgis.RustGISError` when the command fails. UI-only commands (`ui.*`) need
+`huagis.HuaGISError` when the command fails. UI-only commands (`ui.*`) need
 `Map.run_in_app`, as in the notebook example above.
 
 A command runs to its end before `run` returns, but not holding Python's interpreter lock (the
 GIL): other Python threads keep running while it works, as do renders, layer reads and the
-keychain reads of `use_saved_secrets`. Native RustGIS calls, including calls on different
+keychain reads of `use_saved_secrets`. Native HuaGIS calls, including calls on different
 sessions, take turns because connection activations are shared by the process. Waiting for
 another native call also releases the GIL; unrelated Python threads remain free to run.
 Ctrl+C (`KeyboardInterrupt`) is raised only once the command has ended. So a trend over a data
 cube (`cube.trend`) keeps the Script pane's bounds here (2 billion pairs compared, a STAC search
-of 2,000 items); run a larger one, such as a trend over a state, with `rustgis-cli run` (see
+of 2,000 items); run a larger one, such as a trend over a state, with `huagis-cli run` (see
 [the command line](cli.md)).
 
 ```python
@@ -234,7 +234,7 @@ s.add_tiles("https://tile.openstreetmap.org/{z}/{x}/{y}.png", name="OpenStreetMa
 ```
 
 The GeoLibre and Whitebox tools run as they do in the app, through the `geolibre` program
-(see [Analysis](user-guide/analysis.md)). `rustgis.load_plugins()`, or
+(see [Analysis](user-guide/analysis.md)). `huagis.load_plugins()`, or
 `Session(plugins=True)`, loads the [plugins](plugins.md) installed for the desktop app.
 
 `Session(threads=4)` sets the most threads one piece of work uses (1 to 1024, never more than the
@@ -243,7 +243,7 @@ goes back to the default, the cores up to 16 (see [Environments](user-guide/anal
 
 ### Saved connections and secrets
 
-`rustgis.Session(use_saved_secrets=True)` loads the desktop app's saved connection definitions
+`huagis.Session(use_saved_secrets=True)` loads the desktop app's saved connection definitions
 and lets `connection.login` and project sources use their remembered database passwords, S3
 keys and web-service logins (Basic authentication or an API key in a header or query parameter),
 and files on NASA's Earthdata data servers the remembered Earthdata Login token (which,
@@ -256,18 +256,18 @@ Changes to the connection definitions aren't saved back to the desktop preferenc
 
 The default is `False`: nothing reads the keychain or desktop preferences, so scripts and CI
 remain opt-in. If the keychain is unavailable, locked or refuses access, the session emits one
-`WARNING` record through `logging.getLogger("rustgis")` on its first failed access. With no
+`WARNING` record through `logging.getLogger("huagis")` on its first failed access. With no
 logging configured, Python prints it to stderr. Unreadable or malformed desktop preferences
 produce a separate diagnostic during session construction; a missing preferences file is normal.
 
 These are log records, not Python warnings: warning filters cannot replace a successful result
-or hide the original `RustGISError`. Each session reports its own failure. A logging handler or
+or hide the original `HuaGISError`. Each session reports its own failure. A logging handler or
 filter that raises cannot change the operation's result; the diagnostic falls back to stderr.
 A command that doesn't need a secret neither touches the keychain nor emits a keychain
 diagnostic. On macOS, Keychain may ask once per item whether the Python executable may read it;
 **Always Allow** stops that question for that executable and item. Until such a question is
 answered (or a locked Secret Service on Linux responds), the command that asked waits, and so do
-other RustGIS calls in the process, even on other sessions; other Python threads keep running.
+other HuaGIS calls in the process, even on other sessions; other Python threads keep running.
 
 For web-service connections, `s.run("connection.login", id="c1", apiKey="…")` keeps the key
 only for the session; `remember=True` opts a Basic password, header key or query key into the
@@ -280,7 +280,7 @@ rest of the session until an explicit `connection.login`. See
 ## Data in and out
 
 ```python
-s = rustgis.Session(sample=True, data=["parcels.gpkg"])
+s = huagis.Session(sample=True, data=["parcels.gpkg"])
 roads = s.add_data("roads.fgb", name="Roads")
 sites = s.add_geojson({
     "type": "FeatureCollection",
@@ -335,20 +335,20 @@ returns PNG bytes even when it also writes a file; omit the path to keep the ima
 
 ## From source
 
-The package lives in `apps/rustgis-python`, built with [maturin](https://www.maturin.rs).
+The package lives in `apps/huagis-python`, built with [maturin](https://www.maturin.rs).
 Install the [source-build prerequisites](installation.md#from-source) and use a Python 3.12+
 virtual environment. From the repository root:
 
 ```sh
-python -m pip install "./apps/rustgis-python[test]"
-python -m pytest apps/rustgis-python/tests
+python -m pip install "./apps/huagis-python[test]"
+python -m pytest apps/huagis-python/tests
 ```
 
 For an editable development install, activate the virtual environment, then:
 
 ```sh
 python -m pip install "maturin>=1.9.3,<2"
-cd apps/rustgis-python
+cd apps/huagis-python
 maturin develop --release
 ```
 
@@ -370,4 +370,4 @@ at that moment can crash the process (glibc's `setenv` may free the environment 
 `getenv` is reading). Qt tests create widgets with the `make_widget` fixture, which destroys
 each widget and its message bridge at test teardown.
 
-Its version is the RustGIS version, and each release publishes wheels to PyPI.
+Its version is the HuaGIS version, and each release publishes wheels to PyPI.

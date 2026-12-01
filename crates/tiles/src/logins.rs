@@ -18,7 +18,7 @@ pub const MAX_NAME: usize = 64;
 pub const MAX_VALUE: usize = 4096;
 /// A query login whose parameter name can't be held for redaction this run.
 pub const TOO_MANY_QUERY_NAMES: &str =
-    "Too many different API-key query parameter names are in use this run: reuse one, or restart RustGIS.";
+    "Too many different API-key query parameter names are in use this run: reuse one, or restart HuaGIS.";
 
 pub use rustgis_data::login_address::origin;
 

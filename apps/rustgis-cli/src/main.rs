@@ -1,26 +1,26 @@
-//! RustGIS on the command line. Every command the ribbon runs is available here by id.
+//! HuaGIS on the command line. Every command the ribbon runs is available here by id.
 //!
 //! ```text
-//! rustgis-cli commands                                  # list command ids and parameters
-//! rustgis-cli tools                                     # list geoprocessing tools
-//! rustgis-cli info data.geojson                         # layer summary as JSON
-//! rustgis-cli render data.geojson out.png [--basemap ocean] [--tiles URL] [--width 1600 --height 900]
-//! rustgis-cli run [--sample | --project p.rgis | --data f.geojson …] \
+//! huagis-cli commands                                  # list command ids and parameters
+//! huagis-cli tools                                     # list geoprocessing tools
+//! huagis-cli info data.geojson                         # layer summary as JSON
+//! huagis-cli render data.geojson out.png [--basemap ocean] [--tiles URL] [--width 1600 --height 900]
+//! huagis-cli run [--sample | --project p.rgis | --data f.geojson …] \
 //!     --cmd 'gp.run={"tool":"buffer","params":{"input":"Cities","distance":100}}' \
 //!     --cmd 'share.exportMap={"path":"out.png"}' [--save out.rgis]
-//! rustgis-cli run … --use-saved-secrets            # use what the desktop app saved in the system keychain
-//! rustgis-cli run … --threads 4                    # the most threads one piece of work uses (default: the cores, up to 16)
-//! rustgis-cli ask [--sample | --project p.rgis | --data f.geojson …] "Which cities have over 10 million people?" \
+//! huagis-cli run … --use-saved-secrets            # use what the desktop app saved in the system keychain
+//! huagis-cli run … --threads 4                    # the most threads one piece of work uses (default: the cores, up to 16)
+//! huagis-cli ask [--sample | --project p.rgis | --data f.geojson …] "Which cities have over 10 million people?" \
 //!     [--provider anthropic|openai|chatgpt|gemini|openrouter|ollama|custom|requesty|trustedrouter|opper] [--model M] [--base-url URL] [--yes] [--save out.rgis] [--trace log.txt]
-//! rustgis-cli ask --models [--provider P]                # list the provider's models
-//! rustgis-cli ask --accounts | --account CLIENT_ID       # list or select a saved registration
-//! rustgis-cli ask --remove-account CLIENT_ID             # sign out and forget a saved registration
-//! rustgis-cli ask --login [--another-account]            # sign in with ChatGPT to use your ChatGPT plan
-//! rustgis-cli ask --logout
-//! rustgis-cli mcp [--sample | --project p.rgis | --data f.geojson …] [--yes]   # an MCP server on stdio
-//! rustgis-cli mcp --attach [PORT] [--yes]   # the same, on the desktop app already open (its MCP Relay)
-//! rustgis-cli mcp-register [--client claude] [--name N] [--port P]   # register the open app's MCP over HTTP
-//! rustgis-cli plugins [install <file|folder> | uninstall <id> | enable <id> | disable <id>
+//! huagis-cli ask --models [--provider P]                # list the provider's models
+//! huagis-cli ask --accounts | --account CLIENT_ID       # list or select a saved registration
+//! huagis-cli ask --remove-account CLIENT_ID             # sign out and forget a saved registration
+//! huagis-cli ask --login [--another-account]            # sign in with ChatGPT to use your ChatGPT plan
+//! huagis-cli ask --logout
+//! huagis-cli mcp [--sample | --project p.rgis | --data f.geojson …] [--yes]   # an MCP server on stdio
+//! huagis-cli mcp --attach [PORT] [--yes]   # the same, on the desktop app already open (its MCP Relay)
+//! huagis-cli mcp-register [--client claude] [--name N] [--port P]   # register the open app's MCP over HTTP
+//! huagis-cli plugins [install <file|folder> | uninstall <id> | enable <id> | disable <id>
 //!                      | browse | get <id> | prepare <id>] [--registry URL]
 //! ```
 //!
@@ -33,7 +33,7 @@ use std::io::{IsTerminal, Write};
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
-/// `println!` that ignores a closed pipe (`rustgis-cli commands | head`).
+/// `println!` that ignores a closed pipe (`huagis-cli commands | head`).
 macro_rules! out {
     ($($t:tt)*) => {{
         let _ = writeln!(std::io::stdout(), $($t)*);
@@ -47,7 +47,7 @@ use serde_json::{Map, Value, json};
 
 fn usage() -> ExitCode {
     eprintln!(
-        "usage:\n  rustgis-cli commands | tools\n  rustgis-cli plugins [install <file|folder> | uninstall <id> | enable <id> | disable <id> | browse | get <id> | prepare <id>] [--registry URL]\n  rustgis-cli skills [add <SKILL.md|folder|.zip> | remove <name> | enable <name> | disable <name>]\n  rustgis-cli info <data>\n  rustgis-cli logo <out.png|out.ico|out.bmp> [--size N] [--canvas WxH --at X,Y (.bmp only)]\n  rustgis-cli render <data|project> <out.png> [--basemap NAME] [--tiles URL] [--width N] [--height N] [--dpi N] [--worldview auto|default|CODE] [--worldview-detail simplified|original]\n  rustgis-cli run [--sample] [--project P] [--data F]… --cmd 'id={{json}}'… [--save P] [--worldview auto|default|CODE] [--worldview-detail simplified|original]\n  rustgis-cli ask [--sample] [--project P] [--data F]… \"request\" [--provider P] [--model M] [--base-url URL] [--yes] [--save P]\n  rustgis-cli ask --models [--provider P]\n  rustgis-cli ask --login [--another-account] [--account CLIENT_ID] | --logout\n  rustgis-cli ask --accounts | --account CLIENT_ID | --remove-account CLIENT_ID\n  common options: --use-saved-secrets (use the connections, passwords, keys, ChatGPT sign-in and Earthdata Login token the RustGIS app saved; reads the system keychain), --threads N (the most threads one piece of work uses, 1-1024; default: the cores, up to 16)\n  rustgis-cli mcp [--sample] [--project P] [--data F]… [--yes] [--attach [PORT] [--token-file FILE] [--timeout SECONDS (5-600)]]\n  rustgis-cli mcp-register [--client claude] [--name NAME] [--port PORT]"
+        "usage:\n  huagis-cli commands | tools\n  huagis-cli plugins [install <file|folder> | uninstall <id> | enable <id> | disable <id> | browse | get <id> | prepare <id>] [--registry URL]\n  huagis-cli skills [add <SKILL.md|folder|.zip> | remove <name> | enable <name> | disable <name>]\n  huagis-cli info <data>\n  huagis-cli logo <out.png|out.ico|out.bmp> [--size N] [--canvas WxH --at X,Y (.bmp only)]\n  huagis-cli render <data|project> <out.png> [--basemap NAME] [--tiles URL] [--width N] [--height N] [--dpi N] [--worldview auto|default|CODE] [--worldview-detail simplified|original]\n  huagis-cli run [--sample] [--project P] [--data F]… --cmd 'id={{json}}'… [--save P] [--worldview auto|default|CODE] [--worldview-detail simplified|original]\n  huagis-cli ask [--sample] [--project P] [--data F]… \"request\" [--provider P] [--model M] [--base-url URL] [--yes] [--save P]\n  huagis-cli ask --models [--provider P]\n  huagis-cli ask --login [--another-account] [--account CLIENT_ID] | --logout\n  huagis-cli ask --accounts | --account CLIENT_ID | --remove-account CLIENT_ID\n  common options: --use-saved-secrets (use the connections, passwords, keys, ChatGPT sign-in and Earthdata Login token the HuaGIS app saved; reads the system keychain), --threads N (the most threads one piece of work uses, 1-1024; default: the cores, up to 16)\n  huagis-cli mcp [--sample] [--project P] [--data F]… [--yes] [--attach [PORT] [--token-file FILE] [--timeout SECONDS (5-600)]]\n  huagis-cli mcp-register [--client claude] [--name NAME] [--port PORT]"
     );
     ExitCode::from(2)
 }
@@ -98,15 +98,15 @@ fn run(s: &mut Session, id: &str, p: Value) -> Result<Value, String> {
     // A failure is noted too, redacted; it's printed once, by the caller.
     let told = r.as_ref().err().map(|e| rustgis_engine::data::diagnostics::redact(e));
     for n in s.notices_since(mark).iter().filter(|n| r.as_ref().err() != Some(&n.text) && told.as_ref() != Some(&n.text)) {
-        eprintln!("rustgis-cli: {}{}", if n.error { "error: " } else { "" }, n.text);
+        eprintln!("huagis-cli: {}{}", if n.error { "error: " } else { "" }, n.text);
     }
     r.map_err(|e| format!("{id}: {e}"))
 }
 
 /// Makes a Python plugin's environment, saying what it's doing as it goes.
 fn prepare_env(id: &str) -> Result<String, String> {
-    eprintln!("rustgis-cli: preparing {id}'s Python environment (the first time downloads Python and its packages)");
-    let python = rustgis_engine::plugins::pyenv::prepare(id, &mut |line| eprintln!("rustgis-cli: {line}"))?;
+    eprintln!("huagis-cli: preparing {id}'s Python environment (the first time downloads Python and its packages)");
+    let python = rustgis_engine::plugins::pyenv::prepare(id, &mut |line| eprintln!("huagis-cli: {line}"))?;
     Ok(python.display().to_string())
 }
 
@@ -155,7 +155,7 @@ fn skills(args: &[String]) -> Result<(), String> {
         None | Some("list") => {
             let (listed, problems) = skills::list(&places);
             for p in problems {
-                eprintln!("rustgis-cli: {p}");
+                eprintln!("huagis-cli: {p}");
             }
             let rows: Vec<Value> = listed
                 .iter()
@@ -250,7 +250,7 @@ fn configuration(provider: &str, args: &[String], env: &Environment, saved: Opti
     Ok(cfg)
 }
 
-const NEEDS_REQUEST: &str = "ask needs a request, e.g. rustgis-cli ask --sample \"Which countries have the largest GDP?\"";
+const NEEDS_REQUEST: &str = "ask needs a request, e.g. huagis-cli ask --sample \"Which countries have the largest GDP?\"";
 
 /// The request `ask` is given: its first argument that is neither an option nor an option's value.
 fn ask_request(args: &[String]) -> Option<String> {
@@ -317,7 +317,7 @@ fn ask(s: &mut Session, args: &[String], saved: Option<&Saved>, env: &Environmen
             && let Err(e) = chatgpt::revoke(&r)
         {
             eprintln!(
-                "removed on this computer, but OpenAI didn't confirm the sign-out ({e}); disconnect RustGIS in ChatGPT's settings if needed"
+                "removed on this computer, but OpenAI didn't confirm the sign-out ({e}); disconnect HuaGIS in ChatGPT's settings if needed"
             );
             return Ok(());
         }
@@ -330,7 +330,7 @@ fn ask(s: &mut Session, args: &[String], saved: Option<&Saved>, env: &Environmen
         let out = chatgpt::sign_out()?;
         if let Some(e) = &out.unrevoked {
             eprintln!(
-                "signed out on this computer, but OpenAI wasn't asked to end the session ({e}); disconnect RustGIS in ChatGPT's settings if needed"
+                "signed out on this computer, but OpenAI wasn't asked to end the session ({e}); disconnect HuaGIS in ChatGPT's settings if needed"
             );
             return Ok(());
         }
@@ -341,7 +341,7 @@ fn ask(s: &mut Session, args: &[String], saved: Option<&Saved>, env: &Environmen
         };
         if let Err(e) = chatgpt::revoke(&r) {
             eprintln!(
-                "signed out on this computer, but OpenAI didn't confirm it ({e}); disconnect RustGIS in ChatGPT's settings if needed"
+                "signed out on this computer, but OpenAI didn't confirm it ({e}); disconnect HuaGIS in ChatGPT's settings if needed"
             );
             return Ok(());
         }
@@ -362,7 +362,7 @@ fn ask(s: &mut Session, args: &[String], saved: Option<&Saved>, env: &Environmen
             return Err(rustgis_assistant::Error::new(rustgis_assistant::Recovery::Consent, "").to_string());
         }
         let who = if c.email.is_empty() { "your ChatGPT account" } else { c.email.as_str() };
-        eprintln!("signed in as {who}; RustGIS now uses your ChatGPT plan (manage usage at {})", chatgpt::USAGE_URL);
+        eprintln!("signed in as {who}; HuaGIS now uses your ChatGPT plan (manage usage at {})", chatgpt::USAGE_URL);
         if c.kept == chatgpt::Kept::Session {
             if saved.is_none() {
                 eprintln!(
@@ -386,7 +386,7 @@ fn ask(s: &mut Session, args: &[String], saved: Option<&Saved>, env: &Environmen
         && (prompt.is_some() || args.iter().any(|a| a == "--models"))
         && let Some(why) = cfg.missing()
     {
-        return Err(format!("{provider}: {why} (run rustgis-cli ask --login)"));
+        return Err(format!("{provider}: {why} (run huagis-cli ask --login)"));
     }
     let login = cfg.login().then(|| cfg.binding());
     let signed_in = login.is_some();
@@ -422,11 +422,11 @@ fn ask(s: &mut Session, args: &[String], saved: Option<&Saved>, env: &Environmen
     let prompt = prompt.ok_or(NEEDS_REQUEST)?;
     if let Some(why) = cfg.missing() {
         let hint = match provider::preset(&provider) {
-            Some(p) if p.login => "run rustgis-cli ask --login".to_string(),
+            Some(p) if p.login => "run huagis-cli ask --login".to_string(),
             Some(p) => format!(
                 "set {}{}",
                 p.key_env.join(" or "),
-                if saved.is_none() { ", or pass --use-saved-secrets to use the key saved in the RustGIS app" } else { "" }
+                if saved.is_none() { ", or pass --use-saved-secrets to use the key saved in the HuaGIS app" } else { "" }
             ),
             None => String::new(),
         };
@@ -446,7 +446,7 @@ fn ask(s: &mut Session, args: &[String], saved: Option<&Saved>, env: &Environmen
                     let r: String = result.chars().take(200).collect();
                     eprintln!("  {} {summary} → {r}", if *error { "✗" } else { "✓" });
                 }
-                Entry::Error(e) => eprintln!("rustgis-cli: {e}"),
+                Entry::Error(e) => eprintln!("huagis-cli: {e}"),
                 Entry::Note(n) => eprintln!("({n})"),
                 // The CLI can't draw a picture's thumbnail: say which one was read.
                 Entry::Image { summary, .. } => eprintln!("  image {summary}"),
@@ -466,7 +466,7 @@ fn ask(s: &mut Session, args: &[String], saved: Option<&Saved>, env: &Environmen
             let entry = format!("> {} {}\n{}\n< {resp}\n\n", req.method, req.url, req.body.as_deref().unwrap_or(""));
             let written = std::fs::OpenOptions::new().create(true).append(true).open(path).and_then(|mut f| f.write_all(entry.as_bytes()));
             if let Err(e) = written {
-                eprintln!("rustgis-cli: {}: {e}", path.display());
+                eprintln!("huagis-cli: {}: {e}", path.display());
             }
         }
         r
@@ -511,7 +511,7 @@ fn attach(port: u16, allow_access: bool, token_file: Option<&str>, timeout: Opti
         None => rustgis_assistant::relay::read_token(port)?,
     };
     let mut stream = std::net::TcpStream::connect(("127.0.0.1", port))
-        .map_err(|e| format!("nothing is listening on 127.0.0.1:{port} ({e}); start RustGIS's MCP Relay command first"))?;
+        .map_err(|e| format!("nothing is listening on 127.0.0.1:{port} ({e}); start HuaGIS's MCP Relay command first"))?;
     let mut hello = json!({"jsonrpc": "2.0", "method": "rustgis/attach", "params": {"access": allow_access, "token": token}});
     // How long each call may wait for the app (5 to 600 seconds; 60 unless asked).
     if let (Some(secs), Some(params)) = (timeout, hello.get_mut("params").and_then(Value::as_object_mut)) {
@@ -519,7 +519,7 @@ fn attach(port: u16, allow_access: bool, token_file: Option<&str>, timeout: Opti
     }
     writeln!(stream, "{hello}").map_err(|e| format!("telling the app what --yes allows: {e}"))?;
     eprintln!(
-        "rustgis-cli: MCP server ready (the open RustGIS app at 127.0.0.1:{port}; file and network access {})",
+        "huagis-cli: MCP server ready (the open HuaGIS app at 127.0.0.1:{port}; file and network access {})",
         if allow_access { "allowed" } else { "off, --yes allows it" }
     );
     let mut input = std::io::BufReader::new(stream.try_clone().map_err(|e| format!("opening the app's replies: {e}"))?);
@@ -544,7 +544,7 @@ fn attach(port: u16, allow_access: bool, token_file: Option<&str>, timeout: Opti
         }
         let reply = match rustgis_assistant::framing::read_message(&mut input, rustgis_assistant::framing::Oversize::Stop) {
             Ok(Some(reply)) => reply,
-            Ok(None) => return Err("the RustGIS app closed the relay".into()),
+            Ok(None) => return Err("the HuaGIS app closed the relay".into()),
             Err(why) => return Err(format!("the app's reply: {why}")),
         };
         writeln!(stdout, "{reply}").and_then(|()| stdout.flush()).map_err(|e| format!("writing to standard output: {e}"))?;
@@ -585,7 +585,7 @@ fn mcp_register(args: &[String]) -> Result<(), String> {
     match opt(args, "--client") {
         Some("claude") => {
             eprintln!(
-                "rustgis-cli: passing the MCP token to `claude mcp add` (other users of this computer can see a running program's arguments for that moment)"
+                "huagis-cli: passing the MCP token to `claude mcp add` (other users of this computer can see a running program's arguments for that moment)"
             );
             let add = ["mcp", "add", "--transport", "http", name, &url, "--header", &header];
             // An npm install on Windows provides only claude.cmd.
@@ -598,7 +598,7 @@ fn mcp_register(args: &[String]) -> Result<(), String> {
             if !status.success() {
                 return Err(format!("claude mcp add failed ({status})"));
             }
-            eprintln!("rustgis-cli: registered {name} ({url}) with Claude Code; RustGIS serves it while agents are turned on in the app");
+            eprintln!("huagis-cli: registered {name} ({url}) with Claude Code; HuaGIS serves it while agents are turned on in the app");
             Ok(())
         }
         Some(other) => {
@@ -607,7 +607,7 @@ fn mcp_register(args: &[String]) -> Result<(), String> {
         None => {
             print(&json!({"mcpServers": {name: {"type": "http", "url": url, "headers": {"Authorization": format!("Bearer {token}")}}}}));
             eprintln!(
-                "rustgis-cli: the token is kept in {}; deleting it makes a new one (re-register then)",
+                "huagis-cli: the token is kept in {}; deleting it makes a new one (re-register then)",
                 http_token_path().map(|p| p.display().to_string()).unwrap_or_default()
             );
             Ok(())
@@ -652,7 +652,7 @@ fn mcp(s: &mut Session, args: &[String]) -> Result<(), String> {
     let mut server = rustgis_assistant::mcp::Server::new(allow_access);
     server.skills = rustgis_assistant::skills::installed();
     eprintln!(
-        "rustgis-cli: MCP server ready ({} layers; file and network access {})",
+        "huagis-cli: MCP server ready ({} layers; file and network access {})",
         s.map().layers.len(),
         if server.allow_access { "allowed" } else { "off, --yes allows it" }
     );
@@ -680,7 +680,7 @@ fn mcp(s: &mut Session, args: &[String]) -> Result<(), String> {
         // A last resort: a panic answers that request with an error instead of ending the server.
         let reply = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| server.handle(s, &line))).unwrap_or_else(|_| {
             // The panic message is already on standard error; the id lets the client match the error.
-            eprintln!("rustgis-cli: a request failed unexpectedly; the project may be partly changed");
+            eprintln!("huagis-cli: a request failed unexpectedly; the project may be partly changed");
             let id = serde_json::from_str::<Value>(&line)
                 .ok()
                 .and_then(|v| v.get("id").cloned())
@@ -712,7 +712,7 @@ fn cli() -> ExitCode {
     let Some(cmd) = args.first().map(|s| s.as_str()) else { return usage() };
     if !args.iter().any(|a| a == "--no-plugins") {
         for e in rustgis_engine::cmd::plugins::load_installed() {
-            eprintln!("rustgis-cli: warning: {e}");
+            eprintln!("huagis-cli: warning: {e}");
         }
     }
     for (i, a) in args.iter().enumerate() {
@@ -722,7 +722,7 @@ fn cli() -> ExitCode {
             let loaded =
                 rustgis_engine::plugins::Package::from_path(std::path::Path::new(p)).and_then(|pkg| rustgis_engine::plugins::load(pkg, p));
             if let Err(e) = loaded {
-                eprintln!("rustgis-cli: {p}: {e}");
+                eprintln!("huagis-cli: {p}: {e}");
                 return ExitCode::FAILURE;
             }
         }
@@ -733,12 +733,12 @@ fn cli() -> ExitCode {
     // open maps.
     let worldview = opt(&args, "--worldview").unwrap_or("auto");
     if worldview != "auto" && rustgis_engine::sample::Worldview::from_code(worldview).is_none() {
-        eprintln!("rustgis-cli: --worldview {worldview}: expected auto, default or a worldview's code (such as chn, ind or usa)");
+        eprintln!("huagis-cli: --worldview {worldview}: expected auto, default or a worldview's code (such as chn, ind or usa)");
         return ExitCode::from(2);
     }
     let detail = opt(&args, "--worldview-detail").unwrap_or("simplified");
     if rustgis_engine::sample::Detail::from_code(detail).is_none() {
-        eprintln!("rustgis-cli: --worldview-detail {detail}: expected simplified or original");
+        eprintln!("huagis-cli: --worldview-detail {detail}: expected simplified or original");
         return ExitCode::from(2);
     }
     let wanted = rustgis_engine::sample::wanted_view(worldview, detail);
@@ -758,14 +758,14 @@ fn cli() -> ExitCode {
     {
         // Asked for by name, it is needed; the system's choice falls back to the built-in borders.
         if worldview != "auto" {
-            eprintln!("rustgis-cli: --worldview {worldview}: {e}");
+            eprintln!("huagis-cli: --worldview {worldview}: {e}");
             return ExitCode::FAILURE;
         }
         if opt(&args, "--worldview-detail").is_some() {
-            eprintln!("rustgis-cli: --worldview-detail {detail}: {e}");
+            eprintln!("huagis-cli: --worldview-detail {detail}: {e}");
             return ExitCode::FAILURE;
         }
-        eprintln!("rustgis-cli: warning: {e}; the map shows the default borders");
+        eprintln!("huagis-cli: warning: {e}; the map shows the default borders");
     }
     rustgis_engine::sample::apply_view(worldview, detail);
     // `--threads N` (or `--threads=N`): the most threads one piece of work uses (#1562), as
@@ -775,12 +775,12 @@ fn cli() -> ExitCode {
         let t = joined.or_else(|| opt(&args, "--threads")).unwrap_or("");
         // `mcp --attach` runs the calls in the open app, whose own setting holds.
         if cmd == "mcp" && args.iter().any(|a| a == "--attach") {
-            eprintln!("rustgis-cli: --threads doesn't reach the open app; set it there (Settings › Performance › Threads)");
+            eprintln!("huagis-cli: --threads doesn't reach the open app; set it there (Settings › Performance › Threads)");
             return ExitCode::from(2);
         }
         let n = t.trim().parse::<usize>().ok();
         if n.is_none_or(|n| rustgis_engine::data::threads::set_max(Some(n)).is_err()) {
-            eprintln!("rustgis-cli: --threads {t}: expected a whole number from 1 to {}", rustgis_engine::data::threads::MOST);
+            eprintln!("huagis-cli: --threads {t}: expected a whole number from 1 to {}", rustgis_engine::data::threads::MOST);
             return ExitCode::from(2);
         }
     }
@@ -791,7 +791,7 @@ fn cli() -> ExitCode {
     // a command needs one, and a keychain that can't be used is warned about once.
     let saved: Option<Saved> = if args.iter().any(|a| a == "--use-saved-secrets") {
         let prefs =
-            rustgis_engine::prefs::opt_in(&mut s, rustgis_keychain::Keychain::default(), |w| eprintln!("rustgis-cli: warning: {w}"));
+            rustgis_engine::prefs::opt_in(&mut s, rustgis_keychain::Keychain::default(), |w| eprintln!("huagis-cli: warning: {w}"));
         // The ChatGPT sign-in shares the session's store.
         s.database_logins.secret_store().cloned().map(|store| {
             rustgis_assistant::chatgpt::set_secret_store(Some(store.clone()));
@@ -951,7 +951,7 @@ fn cli() -> ExitCode {
     match res {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("rustgis-cli: {e}");
+            eprintln!("huagis-cli: {e}");
             ExitCode::FAILURE
         }
     }
@@ -1094,7 +1094,7 @@ mod tests {
         if std::env::var_os("RUSTGIS_TEST_ISOLATED").is_some() {
             return true;
         }
-        let dir = std::env::temp_dir().join(format!("rustgis-cli-{}-{}", name.rsplit("::").next().unwrap_or(name), std::process::id()));
+        let dir = std::env::temp_dir().join(format!("huagis-cli-{}-{}", name.rsplit("::").next().unwrap_or(name), std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let output = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", name])
@@ -1119,7 +1119,7 @@ mod tests {
         let text = "{\"version\":3,\"accounts\":[]}";
         std::fs::write(&path, text).unwrap();
         let error = configuration("chatgpt", &args(&["ask", "hi"]), &bare(), None).err().unwrap();
-        assert!(error.contains("could not read saved ChatGPT sign-ins") && error.contains("newer RustGIS"), "{error}");
+        assert!(error.contains("could not read saved ChatGPT sign-ins") && error.contains("newer HuaGIS"), "{error}");
         assert_eq!(std::fs::read_to_string(&path).unwrap(), text);
         std::fs::remove_file(&path).unwrap();
         assert!(configuration("chatgpt", &args(&["ask", "hi"]), &bare(), None).unwrap().key.is_empty());

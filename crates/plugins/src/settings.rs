@@ -1,4 +1,4 @@
-//! Settings a plugin keeps between calls and between runs of RustGIS: `host.settings` reads them
+//! Settings a plugin keeps between calls and between runs of HuaGIS: `host.settings` reads them
 //! and `host.setSettings` changes them. A plugin's commands have them, whether it is a
 //! WebAssembly module, a process plugin or a session program between its commands; its tools
 //! don't (they run off the UI thread, in models and on copies, so their output must not depend
@@ -11,7 +11,7 @@
 //! answer is the whole object as saved. A change that would pass the limit, or can't be saved,
 //! is an error and leaves what was saved as it was. Saved settings that can't be read are an
 //! error too, and a change never replaces them. Each is saved as `{"version": 1, "values":
-//! {...}}`: a RustGIS refuses a newer version than it reads and never writes over it.
+//! {...}}`: a HuaGIS refuses a newer version than it reads and never writes over it.
 //!
 //! Settings are preferences, not part of the project: a change holds as soon as the request
 //! succeeds, whatever happens to the command later and whatever undo does. They survive
@@ -21,7 +21,7 @@
 //! - The desktop, the command line and Python keep `settings/<id>.json` in the plugins folder
 //!   ([`crate::store::dir`]: `RUSTGIS_PLUGINS_DIR`, or `plugins` in the data folder), so they
 //!   follow it. Each change is read, merged and written under one lock, and the file is replaced
-//!   atomically. RustGIS processes running at once share the files: the last write wins.
+//!   atomically. HuaGIS processes running at once share the files: the last write wins.
 //! - The web app keeps them where its host page says ([`set_browser_storage`]): localStorage,
 //!   or memory only when embedded.
 //!
@@ -37,7 +37,7 @@ use crate::{Host, manifest};
 /// The most a plugin's settings may take, as compact JSON: 64 KiB.
 pub const MAX_BYTES: usize = 64 * 1024;
 
-/// The version of the saved record this RustGIS reads and writes.
+/// The version of the saved record this HuaGIS reads and writes.
 const VERSION: u64 = 1;
 /// What a saved record holds before the plugin's object: `{"version":1,"values":<object>}`.
 const HEAD: &str = "{\"version\":1,\"values\":";
@@ -69,7 +69,7 @@ fn damaged(id: &str) -> String {
 }
 
 fn newer(id: &str) -> String {
-    format!("the saved settings of '{id}' are from a newer RustGIS: this one leaves them as they are")
+    format!("the saved settings of '{id}' are from a newer HuaGIS: this one leaves them as they are")
 }
 
 fn too_big() -> String {
@@ -245,7 +245,7 @@ mod native {
     use super::{Backing, MAX_SAVED, damaged};
 
     /// Held while settings are read, changed or erased, so one change never interleaves with
-    /// another in this process (a command and a session program can both write). Other RustGIS
+    /// another in this process (a command and a session program can both write). Other HuaGIS
     /// processes: the last to write wins, as with the preferences.
     static LOCK: Mutex<()> = Mutex::new(());
 
@@ -529,10 +529,10 @@ mod tests {
         assert!(numbers.len() <= MAX_SAVED);
         b.saved.borrow_mut().insert("a".into(), numbers);
         assert!(current(&b, "a").is_err());
-        // Saved by a newer RustGIS: refused, never written over, still erased by an uninstall.
+        // Saved by a newer HuaGIS: refused, never written over, still erased by an uninstall.
         let newer = "{\"version\":2,\"values\":{\"a\":1},\"more\":true}";
         b.saved.borrow_mut().insert("a".into(), newer.into());
-        assert!(current(&b, "a").unwrap_err().contains("from a newer RustGIS"));
+        assert!(current(&b, "a").unwrap_err().contains("from a newer HuaGIS"));
         assert!(set(&b, "a", json!({"y": 1})).is_err());
         assert_eq!(b.saved.borrow()["a"], newer);
         b.delete("a").unwrap();

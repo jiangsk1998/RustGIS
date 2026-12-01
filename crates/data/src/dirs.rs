@@ -3,9 +3,9 @@
 //!
 //! | Folder | Override | Windows | macOS | Linux |
 //! |---|---|---|---|---|
-//! | [`config_dir`] | `RUSTGIS_CONFIG_DIR` | `%APPDATA%\RustGIS` | `~/Library/Application Support/RustGIS` | `$XDG_CONFIG_HOME/rustgis` (`~/.config/rustgis`) |
-//! | [`app_data_dir`] | `RUSTGIS_APP_DATA_DIR` | `%LOCALAPPDATA%\RustGIS` | `~/Library/Application Support/RustGIS` | `$XDG_DATA_HOME/rustgis` (`~/.local/share/rustgis`) |
-//! | [`cache_dir`] | `RUSTGIS_CACHE_DIR` | `%LOCALAPPDATA%\RustGIS\cache` | `~/Library/Caches/RustGIS` | `$XDG_CACHE_HOME/rustgis` (`~/.cache/rustgis`) |
+//! | [`config_dir`] | `RUSTGIS_CONFIG_DIR` | `%APPDATA%\HuaGIS` | `~/Library/Application Support/HuaGIS` | `$XDG_CONFIG_HOME/rustgis` (`~/.config/rustgis`) |
+//! | [`app_data_dir`] | `RUSTGIS_APP_DATA_DIR` | `%LOCALAPPDATA%\HuaGIS` | `~/Library/Application Support/HuaGIS` | `$XDG_DATA_HOME/rustgis` (`~/.local/share/rustgis`) |
+//! | [`cache_dir`] | `RUSTGIS_CACHE_DIR` | `%LOCALAPPDATA%\HuaGIS\cache` | `~/Library/Caches/HuaGIS` | `$XDG_CACHE_HOME/rustgis` (`~/.cache/rustgis`) |
 //!
 //! An override is used as is. There are none in the browser, where these give `None`.
 //!
@@ -115,13 +115,13 @@ fn resolve(kind: Kind, os: Os, env: &dyn Fn(&str) -> Option<OsString>) -> Option
     let home = || var("HOME");
     match os {
         Os::Windows => match kind {
-            Kind::Config => var("APPDATA").map(|d| d.join("RustGIS")),
-            Kind::AppData => var("LOCALAPPDATA").or_else(|| var("APPDATA")).map(|d| d.join("RustGIS")),
-            Kind::Cache => var("LOCALAPPDATA").map(|d| d.join("RustGIS").join("cache")),
+            Kind::Config => var("APPDATA").map(|d| d.join("HuaGIS")),
+            Kind::AppData => var("LOCALAPPDATA").or_else(|| var("APPDATA")).map(|d| d.join("HuaGIS")),
+            Kind::Cache => var("LOCALAPPDATA").map(|d| d.join("HuaGIS").join("cache")),
         },
         Os::Mac => home().map(|h| match kind {
-            Kind::Config | Kind::AppData => h.join("Library/Application Support/RustGIS"),
-            Kind::Cache => h.join("Library/Caches/RustGIS"),
+            Kind::Config | Kind::AppData => h.join("Library/Application Support/HuaGIS"),
+            Kind::Cache => h.join("Library/Caches/HuaGIS"),
         }),
         Os::Other => {
             let (xdg, fallback) = match kind {
@@ -129,7 +129,7 @@ fn resolve(kind: Kind, os: Os, env: &dyn Fn(&str) -> Option<OsString>) -> Option
                 Kind::AppData => ("XDG_DATA_HOME", ".local/share"),
                 Kind::Cache => ("XDG_CACHE_HOME", ".cache"),
             };
-            var(xdg).or_else(|| home().map(|h| h.join(fallback))).map(|d| d.join("rustgis"))
+            var(xdg).or_else(|| home().map(|h| h.join(fallback))).map(|d| d.join("huagis"))
         }
     }
 }
@@ -155,28 +155,28 @@ mod tests {
     fn platform_folders() {
         let win = with(&[("APPDATA", r"C:\U\Roaming"), ("LOCALAPPDATA", r"C:\U\Local")]);
         let r = all(Os::Windows, &win);
-        assert_eq!(r[0], Some(PathBuf::from(r"C:\U\Roaming").join("RustGIS")));
-        assert_eq!(r[1], Some(PathBuf::from(r"C:\U\Local").join("RustGIS")));
-        assert_eq!(r[2], Some(PathBuf::from(r"C:\U\Local").join("RustGIS").join("cache")));
+        assert_eq!(r[0], Some(PathBuf::from(r"C:\U\Roaming").join("HuaGIS")));
+        assert_eq!(r[1], Some(PathBuf::from(r"C:\U\Local").join("HuaGIS")));
+        assert_eq!(r[2], Some(PathBuf::from(r"C:\U\Local").join("HuaGIS").join("cache")));
         // Without LOCALAPPDATA, app data falls back to the roaming folder, the cache to nothing.
         let r = all(Os::Windows, &with(&[("APPDATA", r"C:\U\Roaming")]));
-        assert_eq!(r[1], Some(PathBuf::from(r"C:\U\Roaming").join("RustGIS")));
+        assert_eq!(r[1], Some(PathBuf::from(r"C:\U\Roaming").join("HuaGIS")));
         assert_eq!(r[2], None);
 
         let mac = with(&[("HOME", "/Users/a")]);
         assert_eq!(
             all(Os::Mac, &mac),
             paths([
-                "/Users/a/Library/Application Support/RustGIS",
-                "/Users/a/Library/Application Support/RustGIS",
-                "/Users/a/Library/Caches/RustGIS"
+                "/Users/a/Library/Application Support/HuaGIS",
+                "/Users/a/Library/Application Support/HuaGIS",
+                "/Users/a/Library/Caches/HuaGIS"
             ])
         );
 
         let linux = with(&[("HOME", "/home/a")]);
-        assert_eq!(all(Os::Other, &linux), paths(["/home/a/.config/rustgis", "/home/a/.local/share/rustgis", "/home/a/.cache/rustgis"]));
+        assert_eq!(all(Os::Other, &linux), paths(["/home/a/.config/huagis", "/home/a/.local/share/huagis", "/home/a/.cache/huagis"]));
         let xdg = with(&[("HOME", "/home/a"), ("XDG_CONFIG_HOME", "/x/c"), ("XDG_DATA_HOME", "/x/d"), ("XDG_CACHE_HOME", "/x/k")]);
-        assert_eq!(all(Os::Other, &xdg), paths(["/x/c/rustgis", "/x/d/rustgis", "/x/k/rustgis"]));
+        assert_eq!(all(Os::Other, &xdg), paths(["/x/c/huagis", "/x/d/huagis", "/x/k/huagis"]));
 
         assert_eq!(all(Os::Other, &with(&[])), [None, None, None]);
         assert_eq!(all(Os::Mac, &with(&[("HOME", "")])), [None, None, None]);
@@ -197,7 +197,7 @@ mod tests {
         }
         // An empty override is no override.
         let env = with(&[("HOME", "/home/a"), (CONFIG_ENV, "")]);
-        assert_eq!(resolve(Kind::Config, Os::Other, &env), Some(PathBuf::from("/home/a/.config/rustgis")));
+        assert_eq!(resolve(Kind::Config, Os::Other, &env), Some(PathBuf::from("/home/a/.config/huagis")));
     }
 
     #[test]
@@ -212,6 +212,6 @@ mod tests {
         assert_eq!(folders(&with(&[(CACHE_ENV, "/p/cache")])), paths(["/app/files/config", "/app/files/data", "/p/cache"]));
         // Without a root, the platform's places.
         let home = with(&[("HOME", "/home/a")]);
-        assert_eq!(rooted(Kind::Config, Os::Other, &home, None), Some(PathBuf::from("/home/a/.config/rustgis")));
+        assert_eq!(rooted(Kind::Config, Os::Other, &home, None), Some(PathBuf::from("/home/a/.config/huagis")));
     }
 }

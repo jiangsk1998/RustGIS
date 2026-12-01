@@ -1,5 +1,5 @@
 //! Coordinate systems from WKT, the text of a `.prj` file next to a Shapefile or a grid, and to
-//! WKT for the files RustGIS writes ([`to_wkt`]).
+//! WKT for the files HuaGIS writes ([`to_wkt`]).
 //!
 //! WKT1 (OGC and Esri) is read directly, a projection's angular parameters folded from its
 //! geographic system's unit into degrees. WKT2 (`PROJCRS`, `GEOGCRS`, as PROJ 6 and later write
@@ -267,7 +267,7 @@ pub fn read_wkt(text: &str) -> Result<(Crs, Option<String>), String> {
     read_tree(&tree(text)?, None)
 }
 
-/// Whether WKT `text` is read in place of the EPSG `code` RustGIS knows that comes with it (a
+/// Whether WKT `text` is read in place of the EPSG `code` HuaGIS knows that comes with it (a
 /// GeoPackage row's, a File Geodatabase's WKID):
 /// - `None`: the code is used. The text gives no shift to WGS 84, or the code's own, or it isn't
 ///   WKT.
@@ -394,7 +394,7 @@ fn code_with_shift(crs: Crs) -> Option<u16> {
     (code > 0 && epsg_proj4(code).and_then(bundled_shift).is_some_and(|s| s.iter().any(|v| *v != 0.0))).then_some(code)
 }
 
-/// What [`read_wkt`] says of a shift to WGS 84 a system gives but RustGIS can't apply
+/// What [`read_wkt`] says of a shift to WGS 84 a system gives but HuaGIS can't apply
 /// ([`unapplied`]), or of a bound system without a transformation ([`untransformed`]); `whose`
 /// says whose it is (`the file's`), and `crs` is the system it is read as.
 fn dropped_note(root: &Node, whose: &str, crs: Crs) -> Option<String> {
@@ -420,7 +420,7 @@ fn dropped_note_by(root: &Node, whose: &str, by: Option<&str>) -> Option<String>
     Some(format!("{whose} bound coordinate system has no transformation to {}, so it is read as its source system", clip(&to)))
 }
 
-/// What [`read_wkt`] would say of a shift WKT `text` gives but RustGIS can't apply, for a system
+/// What [`read_wkt`] would say of a shift WKT `text` gives but HuaGIS can't apply, for a system
 /// read otherwise as `crs`: by its EPSG code, or by [`Crs::parse`], which drops [`read_wkt`]'s
 /// note. `None` for text that isn't WKT.
 pub fn unapplied_note(text: &str, crs: Crs) -> Option<String> {
@@ -602,9 +602,9 @@ fn projection_note(root: &Node, crs: Crs) -> Option<&'static str> {
     let flattened = spheroid.num(1).is_some_and(|rf| rf.is_finite() && rf > 0.0 && rf.recip() > 1e-12);
     if spheroid.num(0).is_some_and(|axis| (axis - resolved_axis).abs() > resolved_axis.abs() * 1e-12) {
         return Some(if flattened {
-            "the equidistant cylindrical WKT semi-major axis differs from the resolved CRS; RustGIS uses the resolved CRS semi-major axis, so coordinates may differ from the declared spheroid; the WKT method is interpreted as EPSG method 1028 (ellipsoidal), as PROJ 9.8 and later compute it; coordinates written with the spherical formula of PROJ 9.7 and earlier are placed up to tens of kilometres away from where that software put them"
+            "the equidistant cylindrical WKT semi-major axis differs from the resolved CRS; HuaGIS uses the resolved CRS semi-major axis, so coordinates may differ from the declared spheroid; the WKT method is interpreted as EPSG method 1028 (ellipsoidal), as PROJ 9.8 and later compute it; coordinates written with the spherical formula of PROJ 9.7 and earlier are placed up to tens of kilometres away from where that software put them"
         } else {
-            "the equidistant cylindrical WKT semi-major axis differs from the resolved CRS; RustGIS uses the resolved CRS semi-major axis, so coordinates may differ from the declared spheroid"
+            "the equidistant cylindrical WKT semi-major axis differs from the resolved CRS; HuaGIS uses the resolved CRS semi-major axis, so coordinates may differ from the declared spheroid"
         });
     }
     flattened.then_some(ELLIPSOIDAL_EQC)
@@ -1673,7 +1673,7 @@ fn custom(p: &Node, method: &str) -> Result<Crs, String> {
     let axis = match flip {
         // Sinusoidal, the world projections (Natural Earth, Winkel Tripel, Eckert IV) and
         // equidistant cylindrical on an ellipsoid weren't read with other axes before terrio-crs
-        // computed them, and still aren't until WKT is read through it (opengeos/RustGIS#2032).
+        // computed them, and still aren't until WKT is read through it (huagis/HuaGIS#2032).
         Some(_)
             if ["+proj=sinu", "+proj=natearth", "+proj=wintri", "+proj=eck4"].iter().any(|p| proj.starts_with(p))
                 || (proj.starts_with("+proj=eqc") && !sphere) =>
@@ -1844,10 +1844,10 @@ pub(crate) fn clip(s: &str) -> String {
     out
 }
 
-/// The shift to WGS 84 that a datum's file gives but RustGIS can't apply, named: a bound
+/// The shift to WGS 84 that a datum's file gives but HuaGIS can't apply, named: a bound
 /// system's transformation [`bound`] left on it ([`UNAPPLIED`]), or GDAL's WKT1 grid
 /// (`EXTENSION["PROJ4_GRIDS","ntv2_0.gsb"]`), whose `@null` is no shift. PROJ applies a grid only
-/// with its file, and refuses the system without it; RustGIS reads the datum without it.
+/// with its file, and refuses the system without it; HuaGIS reads the datum without it.
 fn unapplied(datum: Option<&Node>) -> Option<String> {
     mark(datum, UNAPPLIED).or_else(|| {
         datum?.nodes().filter(|n| n.name.eq_ignore_ascii_case("EXTENSION") && n.title().eq_ignore_ascii_case("PROJ4_GRIDS")).find_map(|e| {
@@ -2612,7 +2612,7 @@ pub(crate) mod tests {
     /// Natural Earth, Winkel Tripel and Eckert IV are read from WKT as GDAL (WKT1), Esri and
     /// PROJ (WKT2) write them, and from their ESRI codes (a FileGDB feature class's), not as
     /// longitude/latitude: each places a point where PROJ 9.8.1 does, within a millimetre, and
-    /// back, with Winkel Tripel's standard parallel the file's. RustGIS's own WKT for its presets
+    /// back, with Winkel Tripel's standard parallel the file's. HuaGIS's own WKT for its presets
     /// reads back to the system it was written from (#1701).
     #[test]
     fn world_projections_are_read() {
@@ -2780,7 +2780,7 @@ pub(crate) mod tests {
     #[test]
     fn esri_cassini_name() {
         // ArcGIS writes Cassini-Soldner as plain `Cassini` in a `.prj`: Berlin's Soldner grid
-        // (EPSG:3068) under that name and a name RustGIS doesn't know reads as the EPSG system.
+        // (EPSG:3068) under that name and a name HuaGIS doesn't know reads as the EPSG system.
         let epsg = Crs::from_epsg(3068).unwrap();
         let wkt = to_wkt(epsg).unwrap().replace(",AUTHORITY[\"EPSG\",\"3068\"]", "");
         let start = wkt.find('"').unwrap() + 1;
@@ -3125,7 +3125,7 @@ pub(crate) mod tests {
     /// it, and from its parameters to within a metre of PROJ when it doesn't.
     #[test]
     fn wkt2_corpus() {
-        // Projections RustGIS builds no PROJ definition for: read by their EPSG code only, as in
+        // Projections HuaGIS builds no PROJ definition for: read by their EPSG code only, as in
         // WKT1.
         let by_code_only = ["EPSG:5514"];
         let rows = corpus();
@@ -3182,7 +3182,7 @@ pub(crate) mod tests {
 
     /// 18.5°E 33.9°S on Lo19: 46 246.6750 m west and 3 752 681.8425 m south of the origin, by
     /// Krüger's series for the Transverse Mercator (EPSG Guidance Note 7-2) worked out apart from
-    /// RustGIS.
+    /// HuaGIS.
     const LO19_POINT: (Coord, Coord) = (Coord { x: 46_246.675, y: 3_752_681.842_5 }, Coord { x: 18.5, y: -33.9 });
 
     /// WGS 84 longitude/latitude, as PROJ writes its WKT2.
@@ -3194,7 +3194,7 @@ pub(crate) mod tests {
     /// ED50 longitude/latitude (EPSG:4230), as PROJ writes its WKT2.
     const ED50_WKT2: &str = r#"GEOGCRS["ED50",DATUM["European Datum 1950",ELLIPSOID["International 1924",6378388,297,LENGTHUNIT["metre",1]]],PRIMEM["Greenwich",0,ANGLEUNIT["degree",0.0174532925199433]],CS[ellipsoidal,2],AXIS["geodetic latitude (Lat)",north,ORDER[1],ANGLEUNIT["degree",0.0174532925199433]],AXIS["geodetic longitude (Lon)",east,ORDER[2],ANGLEUNIT["degree",0.0174532925199433]],ID["EPSG",4230]]"#;
 
-    /// Longitude/latitude on a datum of the Bessel 1841 ellipsoid RustGIS doesn't know.
+    /// Longitude/latitude on a datum of the Bessel 1841 ellipsoid HuaGIS doesn't know.
     const BESSEL_WKT2: &str = r#"GEOGCRS["Local",DATUM["Local datum",ELLIPSOID["Bessel 1841",6377397.155,299.1528128,LENGTHUNIT["metre",1]]],PRIMEM["Greenwich",0,ANGLEUNIT["degree",0.0174532925199433]],CS[ellipsoidal,2],AXIS["lat",north],AXIS["lon",east],ANGLEUNIT["degree",0.0174532925199433]]"#;
 
     /// An example shift from [`BESSEL_WKT2`]'s datum, in the position vector convention.
@@ -3223,7 +3223,7 @@ pub(crate) mod tests {
         pub(crate) wkt: String,
         /// The point, in the system's coordinates.
         pub(crate) xy: Coord,
-        /// Where the point is in WGS 84 longitude/latitude, worked out apart from RustGIS. For the
+        /// Where the point is in WGS 84 longitude/latitude, worked out apart from HuaGIS. For the
         /// bound systems: the point at height 0 to geocentric coordinates on its own ellipsoid, each
         /// Helmert shift in turn with its full rotation matrix (position vector, EPSG Guidance Note
         /// 7-2 › 4.4.3.1), staying geocentric between them, then back to longitude/latitude on
@@ -3272,7 +3272,7 @@ pub(crate) mod tests {
         ((a.x - b.x) * b.y.to_radians().cos()).hypot(a.y - b.y) * METRES_PER_DEGREE
     }
 
-    /// A bound system whose transformation RustGIS can't apply, a grid (NTv2, as PROJ 9.8.1 writes
+    /// A bound system whose transformation HuaGIS can't apply, a grid (NTv2, as PROJ 9.8.1 writes
     /// `+nadgrids=`) or another without Helmert translations, is read as its source system with a
     /// note naming the transformation, and so is GDAL's WKT1 form of a grid
     /// (`EXTENSION["PROJ4_GRIDS",…]`), but not `@null`, which is no shift. One without a
@@ -3530,7 +3530,7 @@ pub(crate) mod tests {
         const WKT2: &str = r#"PROJCRS["NTF (Paris) / Lambert zone II",BASEGEOGCRS["NTF (Paris)",DATUM["Nouvelle Triangulation Francaise (Paris)",ELLIPSOID["Clarke 1880 (IGN)",6378249.2,293.466021293627,LENGTHUNIT["metre",1]]],PRIMEM["Paris",2.5969213,ANGLEUNIT["grad",0.0157079632679489]],ID["EPSG",4807]],CONVERSION["Lambert zone II",METHOD["Lambert Conic Conformal (1SP)",ID["EPSG",9801]],PARAMETER["Latitude of natural origin",52,ANGLEUNIT["grad",0.0157079632679489],ID["EPSG",8801]],PARAMETER["Longitude of natural origin",0,ANGLEUNIT["grad",0.0157079632679489],ID["EPSG",8802]],PARAMETER["Scale factor at natural origin",0.99987742,SCALEUNIT["unity",1],ID["EPSG",8805]],PARAMETER["False easting",600000,LENGTHUNIT["metre",1],ID["EPSG",8806]],PARAMETER["False northing",2200000,LENGTHUNIT["metre",1],ID["EPSG",8807]]],CS[Cartesian,2],AXIS["easting (X)",east,ORDER[1],LENGTHUNIT["metre",1]],AXIS["northing (Y)",north,ORDER[2],LENGTHUNIT["metre",1]]]"#;
         let xy = Coord::new(549_826.63, 2_192_990.71);
         // PROJ 9.8.1's position on NTF itself (EPSG:4275, from Greenwich): these systems have no
-        // shift to WGS 84 here, so RustGIS reads them on NTF.
+        // shift to WGS 84 here, so HuaGIS reads them on NTF.
         let ntf = Coord::new(1.680_720_205, 46.735_054_487);
         // The prime meridian is in that unit too, as PROJ reads it, but for Paris at 2.33722917,
         // the degrees GDAL and Esri write: Paris in grads (2.5969213, as WKT1 defines it) is the
@@ -3856,7 +3856,7 @@ pub(crate) mod tests {
         let to_wgs84 = at(&bound_crs(BESSEL_WKT2, WGS84_WKT2, &BESSEL_SHIFT));
         assert!(metres_apart(to_wgs84, ed50) > 80.0, "{to_wgs84:?}");
         // OSGB 36's seven parameters, rotations in both shifts: the two applied one after the
-        // other, worked out apart from RustGIS as for `placement_cases`. One shift's rotations
+        // other, worked out apart from HuaGIS as for `placement_cases`. One shift's rotations
         // turn the other's translations; leaving out the rotations' product costs under 0.1 mm.
         let osgb36 = Coord::new(9.996_185_110_396_146, 49.999_055_129_957_98);
         let ll = at(&bound_crs(BESSEL_WKT2, OSGB36_WKT2, &BESSEL_SHIFT));

@@ -1,5 +1,5 @@
 //! The plugin registry: a curated list of plugins (`registry.json`) and a list of pulled ones
-//! (`blocklist.json`), published at <https://plugins.rustgis.app>.
+//! (`blocklist.json`), published at <https://plugins.huagis.app>.
 
 use std::collections::BTreeMap;
 
@@ -9,7 +9,7 @@ use serde_json::Value;
 use crate::manifest::{Permission, Runtime, valid_id, version_parts};
 
 /// The hosted registry.
-pub const DEFAULT_URL: &str = "https://plugins.rustgis.app/registry.json";
+pub const DEFAULT_URL: &str = "https://plugins.huagis.app/registry.json";
 
 /// The most entries read from a registry (or a blocklist): room for tens of thousands of plugins.
 pub(crate) const MAX_ENTRIES: usize = 100_000;
@@ -135,13 +135,13 @@ impl Entry {
     }
 
     /// Whether the plugin can be installed here: it has a package for this platform, and this
-    /// RustGIS is as new as it needs (see [`Entry::needs_rustgis`]). Otherwise it is listed, not
+    /// HuaGIS is as new as it needs (see [`Entry::needs_rustgis`]). Otherwise it is listed, not
     /// downloaded, installed or offered as an update.
     pub fn available(&self) -> bool {
         !self.package.is_empty() && self.needs_rustgis().is_none()
     }
 
-    /// The RustGIS this release needs (its `minRustgisVersion`), when that is newer than this one.
+    /// The HuaGIS this release needs (its `minRustgisVersion`), when that is newer than this one.
     pub fn needs_rustgis(&self) -> Option<&str> {
         (!crate::manifest::rustgis_meets(&self.min_rustgis_version)).then_some(self.min_rustgis_version.as_str())
     }
@@ -152,11 +152,11 @@ impl Entry {
         PLATFORMS.iter().filter(|(key, _)| self.packages.contains_key(*key)).map(|(_, name)| *name).collect()
     }
 
-    /// Why the plugin can't be installed here: it needs a newer RustGIS, or its packages are for
+    /// Why the plugin can't be installed here: it needs a newer HuaGIS, or its packages are for
     /// other platforms.
     pub fn unavailable(&self) -> String {
         if let Some(min) = self.needs_rustgis() {
-            return format!("{} needs RustGIS {min} or newer (this is {})", self.name, crate::manifest::RUSTGIS_VERSION);
+            return format!("{} needs HuaGIS {min} or newer (this is {})", self.name, crate::manifest::RUSTGIS_VERSION);
         }
         let (here, has) = (this_platform_name(), self.platforms());
         if has.is_empty() {
@@ -275,7 +275,7 @@ pub fn parse_noting(text: &str, url: &str, platform: Option<&str>) -> Result<(Ve
             drop_entry("");
             continue;
         };
-        // A `minRustgisVersion` that isn't a version is a package no RustGIS installs (its manifest
+        // A `minRustgisVersion` that isn't a version is a package no HuaGIS installs (its manifest
         // is refused), so it isn't listed to be downloaded and refused.
         let min_unreadable = !e.min_rustgis_version.is_empty() && version_parts(&e.min_rustgis_version).is_none();
         if !valid_id(&e.id, false) || version_parts(&e.version).is_none() || min_unreadable || e.name.trim().is_empty() {
@@ -460,7 +460,7 @@ pub fn fetch_with_progress(
         .into();
     let mut resp = agent
         .get(url)
-        .header("User-Agent", concat!("RustGIS/", env!("CARGO_PKG_VERSION")))
+        .header("User-Agent", concat!("HuaGIS/", env!("CARGO_PKG_VERSION")))
         .call()
         .map_err(|e| rustgis_data::diagnostics::message_with_address(url, &e.to_string()))?;
     let total = resp.headers().get("content-length").and_then(|v| v.to_str().ok()).and_then(|v| v.trim().parse::<u64>().ok());

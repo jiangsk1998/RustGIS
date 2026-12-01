@@ -1,5 +1,5 @@
 //! Finder and Dock document requests, using Apple's documented event-manager API.
-//! See https://github.com/opengeos/RustGIS/issues/1706 for the scoped native-code exception.
+//! See https://github.com/huagis/HuaGIS/issues/1706 for the scoped native-code exception.
 //! Remove this adapter when the windowing stack provides native document delivery. It never
 //! replaces winit's application delegate, intercepts Quit, or opens a project in a callback.
 //!
@@ -32,7 +32,7 @@ define_class!(
     // are main-thread-only; Registration retains the instance until callbacks are removed.
     #[unsafe(super(NSObject))]
     #[thread_kind = MainThreadOnly]
-    #[name = "RustGISDocumentHandler"]
+    #[name = "HuaGISDocumentHandler"]
     #[ivars = Inbox]
     struct Handler;
 

@@ -5,7 +5,7 @@
 //! tool asks [`check`] in its long loops without passing it along; the threads of
 //! [`crate::parallel`] take it over from the thread that starts them.
 //!
-//! A run someone can stop while it goes ([`Control::stoppable`]: the app's panes, `rustgis-cli
+//! A run someone can stop while it goes ([`Control::stoppable`]: the app's panes, `huagis-cli
 //! run`) takes no work cap ([`uncapped`]): the caps, a second or two of work, are for the calls
 //! that wait on a tool with no way to stop it (a script, the assistant, the web app).
 

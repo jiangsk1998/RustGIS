@@ -974,7 +974,7 @@ pub struct Session {
     /// The ids of the Analysis workflows running on a thread (see
     /// [`cmd::workflows::raster_start`]), apart from the downloads'.
     pub(crate) raster_runs: Vec<(u64, policy::Continuation)>,
-    /// Set where nothing waits on a command but a shell (`rustgis-cli run`): long runs a command
+    /// Set where nothing waits on a command but a shell (`huagis-cli run`): long runs a command
     /// works out where it's called (a trend over a state from a data cube) take the app's larger
     /// bounds, as its panes do on a thread, and tell their progress (a share, 0 to 1, and 1 when
     /// one succeeds) through this. Python leaves it unset: a run there holds the interpreter's
@@ -1020,7 +1020,7 @@ pub struct Session {
     /// The zones' means read ahead that a command took, for the tests.
     #[cfg(test)]
     pub(crate) zones_taken: usize,
-    /// Set where a person at a terminal waits on a command (`rustgis-cli run` with stdin and
+    /// Set where a person at a terminal waits on a command (`huagis-cli run` with stdin and
     /// stderr a terminal), who can stop it with Ctrl-C: tools and rasters take no work cap
     /// ([`rustgis_analysis::control::Control::stoppable`]). A program that calls it (an agent, a
     /// CI job) may wait with a timeout, so there they keep their caps.
@@ -2386,11 +2386,11 @@ impl Session {
             // Android: the bundled roots are the only source yet (`rustgis_data::http`).
             #[cfg(target_os = "android")]
             self.warn(
-                "HTTPS servers are checked against the Mozilla roots bundled with RustGIS, not this device's own certificates: a server trusted only by a certificate installed on the device is refused",
+                "HTTPS servers are checked against the Mozilla roots bundled with HuaGIS, not this device's own certificates: a server trusted only by a certificate installed on the device is refused",
             );
             #[cfg(not(target_os = "android"))]
             self.warn(
-                "This system has no CA certificates, so HTTPS servers are checked against the Mozilla roots bundled with RustGIS: install the system's CA certificates (or set SSL_CERT_FILE or SSL_CERT_DIR) to use its trust instead",
+                "This system has no CA certificates, so HTTPS servers are checked against the Mozilla roots bundled with HuaGIS: install the system's CA certificates (or set SSL_CERT_FILE or SSL_CERT_DIR) to use its trust instead",
             );
         }
     }
@@ -2493,7 +2493,7 @@ impl Session {
 
     /// Says, once per system, that a coordinate system this project uses (a map's projection, a
     /// layer's or a raster's) or a command used (an export's target, on its worker thread too)
-    /// needed a datum grid RustGIS doesn't have, so a less accurate transformation placed it:
+    /// needed a datum grid HuaGIS doesn't have, so a less accurate transformation placed it:
     /// after the command, or the frame, that first used it, in one notice with their count.
     fn say_grid_notes(&mut self) {
         use rustgis_data::raster::crs::{definition_and_label, grid_notes_text, needs_a_missing_grid, take_used};
@@ -2538,7 +2538,7 @@ impl Session {
         }
         if rustgis_data::raster::crs::take_unnamed_grid_need() {
             self.notify(
-                "A coordinate system that RustGIS can't name, one of the thousands used this run, needed a datum grid RustGIS doesn't have yet, so the next transformation was used; places may be metres off",
+                "A coordinate system that HuaGIS can't name, one of the thousands used this run, needed a datum grid HuaGIS doesn't have yet, so the next transformation was used; places may be metres off",
                 false,
             );
         }

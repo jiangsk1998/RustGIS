@@ -1,5 +1,5 @@
 //! A geoprocessing run from the History pane as code (#539): a call for the `rustgis` Python
-//! package, a line for the Script pane, or a `rustgis-cli` command; and the whole history as a
+//! package, a line for the Script pane, or a `huagis-cli` command; and the whole history as a
 //! Python script.
 //!
 //! The parameters are as the tool ran with them, without what would give someone else the user's
@@ -35,7 +35,7 @@ fn code(s: &mut Session, p: &Value) -> CmdResult {
         match ps(p, "as").unwrap_or("python") {
             "python" => Ok(python(&cmd, &params)),
             "command" => Ok(format!("{cmd} {params}")),
-            "cli" => Ok(format!("rustgis-cli run --project {} --cmd {}", shell(&project), shell(&format!("{cmd}={params}")))),
+            "cli" => Ok(format!("huagis-cli run --project {} --cmd {}", shell(&project), shell(&format!("{cmd}={params}")))),
             other => Err(format!("unknown kind '{other}': python, command or cli")),
         }
     })?;
@@ -55,7 +55,7 @@ fn script(s: &mut Session, _: &Value) -> CmdResult {
     let dirty = s.dirty();
     let (result, report) = crate::durable::output(&mut s.project.gp_history, None, |runs| {
         let mut text = format!(
-            "# The geoprocessing history of the RustGIS project {}, run again in order.\n\
+            "# The geoprocessing history of the HuaGIS project {}, run again in order.\n\
          # Layers are named as they were then, so this opens the project they belong to.\n",
             quoted(&name)
         );

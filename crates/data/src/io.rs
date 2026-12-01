@@ -98,7 +98,7 @@ pub fn read_city_model(file_name: &str, bytes: &[u8], crs: Option<Crs>) -> Resul
     if is_citygml(file_name, bytes) { crate::citygml::read(file_name, bytes, crs) } else { crate::cityjson::read(file_name, bytes, crs) }
 }
 
-/// As [`read_city_model`], for a member of an archive: a model that names a system RustGIS knows
+/// As [`read_city_model`], for a member of an archive: a model that names a system HuaGIS knows
 /// keeps it over `crs`.
 fn read_city_member(file_name: &str, bytes: &[u8], crs: Option<Crs>) -> Result<Vec<(Dataset, ReadReport)>> {
     if is_citygml(file_name, bytes) {
@@ -145,7 +145,7 @@ pub fn read_layers(file_name: &str, bytes: &[u8]) -> Result<Vec<LayerRead>> {
                     .collect()
             } else {
                 return Err(DataError::Format(format!(
-                    "{file_name}: an XML file RustGIS doesn't read (it reads GeoRSS, LandXML, CityGML, KML and GPX)"
+                    "{file_name}: an XML file HuaGIS doesn't read (it reads GeoRSS, LandXML, CityGML, KML and GPX)"
                 )));
             }
         }
@@ -449,7 +449,7 @@ pub fn default_export_note(ds: &Dataset, path: &str) -> Option<String> {
     let own = ds.crs.filter(|&c| c != Crs::LonLat && PROJECTED_FORMATS.contains(&ext.as_str()))?;
     (default_export_crs(ds, &ext) == Crs::LonLat).then(|| {
         format!(
-            "{path}: the coordinate system of {} ({}) has no EPSG code and no WKT definition RustGIS can write, so it is written in WGS 84 (EPSG:4326); give a \"crs\" to write another",
+            "{path}: the coordinate system of {} ({}) has no EPSG code and no WKT definition HuaGIS can write, so it is written in WGS 84 (EPSG:4326); give a \"crs\" to write another",
             ds.name,
             own.label()
         )
@@ -1119,7 +1119,7 @@ fn clip(s: &str) -> String {
 /// read as longitude/latitude, but never without saying so.
 ///
 /// Only named EPSG codes and CRS84 are honoured (not links, WKT or PROJ strings in the name, nor
-/// codes RustGIS doesn't know). The coordinates are x/y (easting/northing, longitude/latitude)
+/// codes HuaGIS doesn't know). The coordinates are x/y (easting/northing, longitude/latitude)
 /// whatever the axis order of the EPSG definition, as the legacy GeoJSON text says.
 ///
 /// An IAU code (another body's system, as GDAL writes `urn:ogc:def:crs:IAU_2015::49900`) is read
@@ -2726,7 +2726,7 @@ pub fn read_zip(file_name: &str, bytes: &[u8]) -> Result<Vec<(Dataset, ReadRepor
 }
 
 /// Reads a ZIP, optionally overriding the source CRS of its Shapefiles and delimited text.
-/// Other formats retain their own coordinate systems; a CityJSON model takes it only when it names none RustGIS
+/// Other formats retain their own coordinate systems; a CityJSON model takes it only when it names none HuaGIS
 /// knows. The override is applied before reading any shapes. Cancellation is checked between
 /// archive members and records; inflating one member cannot be interrupted mid-decompression.
 pub fn read_zip_in(file_name: &str, bytes: &[u8], crs: Option<Crs>) -> Result<Vec<(Dataset, ReadReport)>> {
@@ -3171,7 +3171,7 @@ pub(crate) fn read_shapefile_parts(parts: ShapefileParts, name: &str, crs: Optio
     integral_numeric_to_integer(&mut ds, &decimals);
     let e = ds.extent();
     if !e.is_empty() && (e.min_x < -180.5 || e.max_x > 180.5 || e.min_y < -90.5 || e.max_y > 90.5) {
-        report.messages.push("coordinates are not longitude/latitude; RustGIS reads them as WGS 84 and they may draw out of place".into());
+        report.messages.push("coordinates are not longitude/latitude; HuaGIS reads them as WGS 84 and they may draw out of place".into());
     }
     if report.skipped > 0 {
         report.messages.push(format!("{} shapes were unreadable or unsupported", report.skipped));
@@ -4383,7 +4383,7 @@ pub(crate) fn shapefile_parts_styled(
     let mut parts = vec![("shp", shp.into_inner()), ("shx", shx.into_inner()), ("dbf", dbf)];
     parts.extend(prj.map(|p| ("prj", p.into_bytes())));
     // The `.cpg` names the encoding the `.dbf` was written in, as its header's language driver
-    // does when one names it: a code page number ArcGIS, GDAL and RustGIS all read.
+    // does when one names it: a code page number ArcGIS, GDAL and HuaGIS all read.
     parts.push(("cpg", target.write_cpg().into_bytes()));
     Ok((parts, left_out, widened))
 }
@@ -5098,7 +5098,7 @@ mod tests {
         assert_eq!(ds.fields.iter().map(|f| f.name.as_str()).collect::<Vec<_>>(), ["v"]);
     }
 
-    /// Z and M values RustGIS doesn't keep are said when read, whole or in place, and the mark
+    /// Z and M values HuaGIS doesn't keep are said when read, whole or in place, and the mark
     /// that exports will lack them survives a project save; 2D data says nothing.
     #[cfg(not(target_arch = "wasm32"))]
     #[test]

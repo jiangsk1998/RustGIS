@@ -123,7 +123,7 @@ pub(crate) fn detect(cols: &[ColumnDecl], named: Option<Named>, mut sample: impl
     if chosen.is_none() && !declared.is_empty() {
         let names: Vec<&str> = declared.iter().map(|c| c.name.as_str()).collect();
         let plural = if names.len() == 1 { "" } else { "s" };
-        notes.push(format!("the column{plural} declared as geometry hold{plural} no geometry RustGIS can read: {}", names.join(", ")));
+        notes.push(format!("the column{plural} declared as geometry hold{plural} no geometry HuaGIS can read: {}", names.join(", ")));
     }
     Detection { geometry: chosen, notes }
 }

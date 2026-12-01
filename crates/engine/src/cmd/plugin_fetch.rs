@@ -157,7 +157,7 @@ pub fn checked(url: &str) -> Result<String, String> {
     if !(lower.starts_with("https://") || lower.starts_with("http://")) {
         return Err(crate::sources::shortened_message_with_address(url, 80, "plugins fetch only http:// and https:// addresses"));
     }
-    // A fragment never reaches the server (and RustGIS marks byte ranges with one).
+    // A fragment never reaches the server (and HuaGIS marks byte ranges with one).
     let url = url.split('#').next().unwrap_or(url);
     address::check(url, None)?;
     if address::reach(url) != address::Reach::Public && !allow_local() {

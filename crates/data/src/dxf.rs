@@ -99,7 +99,7 @@ fn decode(bytes: &[u8]) -> (Cow<'_, str>, Option<String>) {
     let Some(encoding) = page.as_deref().and_then(encoding_of) else {
         let said = match page.as_deref() {
             Some(p) => format!(
-                "the drawing's text isn't UTF-8 and its code page '{p}' isn't one RustGIS knows: it is read as Latin-1, so non-ASCII text (such as layer names) may be wrong"
+                "the drawing's text isn't UTF-8 and its code page '{p}' isn't one HuaGIS knows: it is read as Latin-1, so non-ASCII text (such as layer names) may be wrong"
             ),
             None => "the drawing's text isn't UTF-8 and it names no code page ($DWGCODEPAGE): it is read as Latin-1, so non-ASCII text (such as layer names) may be wrong".to_string(),
         };
@@ -1508,7 +1508,7 @@ pub fn read(file_name: &str, bytes: &[u8], opts: &Options) -> Result<Vec<(Datase
     }
     if !d.unread.is_empty() {
         let kinds: Vec<String> = d.unread.iter().map(|(k, n)| format!("{n} {k}")).collect();
-        report.messages.push(format!("entities RustGIS doesn't draw were left out: {}", kinds.join(", ")));
+        report.messages.push(format!("entities HuaGIS doesn't draw were left out: {}", kinds.join(", ")));
     }
     let skipped = d.bad + out.cut;
     report.skipped = skipped;
@@ -1557,7 +1557,7 @@ pub fn read(file_name: &str, bytes: &[u8], opts: &Options) -> Result<Vec<(Datase
             None if out.blocked > 0 => format!(
                 "{file_name}: everything it draws is in its inserted blocks (图块), which were left out; add it with \"blocks\": true to draw them"
             ),
-            None => format!("{file_name}: nothing RustGIS draws"),
+            None => format!("{file_name}: nothing HuaGIS draws"),
         }));
     }
     Ok(layers)
@@ -2320,7 +2320,7 @@ mod tests {
         assert!(!l[0].1.messages.iter().any(|m| m.contains("code page") || m.contains("Latin-1")), "{:?}", l[0].1.messages);
     }
 
-    /// A code page RustGIS doesn't know falls back to Latin-1, and says so: a reader never guesses
+    /// A code page HuaGIS doesn't know falls back to Latin-1, and says so: a reader never guesses
     /// silently.
     #[test]
     fn an_unknown_code_page_is_said() {

@@ -213,7 +213,7 @@ fn a_compound_system_is_read_by_its_horizontal_part() {
 }
 
 /// A compound system's vertical part is said when its heights aren't metres upward: another unit, a
-/// depth, or a system RustGIS doesn't know; each one the file names once, the system given or not.
+/// depth, or a system HuaGIS doesn't know; each one the file names once, the system given or not.
 #[test]
 fn a_vertical_system_that_isnt_metres_upward_is_said() {
     let ground = square(500_000.0, 5_500_000.0, 10.0, 0.0);
@@ -252,7 +252,7 @@ fn a_vertical_system_that_isnt_metres_upward_is_said() {
         "{depth:?}"
     );
     let unknown = notes(&compound("25832", "9999"), &["EPSG:25832"], None);
-    assert!(unknown.len() == 1 && unknown[0].contains("(crs:EPSG::9999) is one RustGIS doesn't know"), "{unknown:?}");
+    assert!(unknown.len() == 1 && unknown[0].contains("(crs:EPSG::9999) is one HuaGIS doesn't know"), "{unknown:?}");
     // A geometry whose vertical part differs from the root's is said too; one system is said once,
     // however it is spelled.
     let both = notes(&compound("25832", "5783"), &[&compound("25832", "8228")], None);

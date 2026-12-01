@@ -4,11 +4,11 @@
 //!
 //! Written from Esri's published description of the format, `FeatureCollection.proto` in
 //! <https://github.com/Esri/arcgis-pbf> (Apache-2.0), after Terrio's ESRIPBF reader
-//! (<https://github.com/opengeos/terrio>, MIT; see ATTRIBUTION.md), adapted to RustGIS's features.
+//! (<https://github.com/opengeos/terrio>, MIT; see ATTRIBUTION.md), adapted to HuaGIS's features.
 //!
 //! - Coordinates are integers, scaled and translated by the answer's `transform`. X and Y are
 //!   zigzag differences from the vertex before, starting over at each part; Z and M are each
-//!   vertex's own. RustGIS keeps neither Z nor M, and says so.
+//!   vertex's own. HuaGIS keeps neither Z nor M, and says so.
 //! - Polygon rings are clockwise when outer and counterclockwise when holes in the outer ring
 //!   before them, as Esri writes them and as [`crate::filegdb`] reads them. A ring with no area is
 //!   left out, and said.
@@ -304,13 +304,13 @@ pub fn read_page_within(bytes: &[u8], name: &str, limit: usize) -> Result<Page> 
         report.messages.push(format!("{not_read} fields hold geometries, blobs or rasters, which aren't read, and are left out"));
     }
     if unknown > 0 {
-        report.messages.push(format!("{unknown} fields have a type RustGIS doesn't know; their values are read as text"));
+        report.messages.push(format!("{unknown} fields have a type HuaGIS doesn't know; their values are read as text"));
     }
     let (code, wkt, wkt_utf8) = match reference {
         Some(bytes) => spatial_reference(bytes, &mut tally)?,
         None => (None, None, true),
     };
-    // Only when the WKT may name the system: a code RustGIS knows goes first, unless the WKT is
+    // Only when the WKT may name the system: a code HuaGIS knows goes first, unless the WKT is
     // read in its place. If the replaced bytes break the WKT, it can't be told whether the WKT
     // would have won, so that's said too. The WKT is looked at only when it isn't UTF-8, as this
     // runs for every page.
@@ -657,7 +657,7 @@ fn field(bytes: &[u8], tally: &mut Tally) -> Result<Declared> {
     Ok(Declared { name, number, utf8: utf8 && alias_utf8, alias })
 }
 
-/// The code of an answer's coordinate system (its `latestWkid` when RustGIS knows it, else its
+/// The code of an answer's coordinate system (its `latestWkid` when HuaGIS knows it, else its
 /// `wkid`), its WKT and whether that WKT was valid UTF-8. The WKT is taken from the text room
 /// before it's made.
 fn spatial_reference(bytes: &[u8], tally: &mut Tally) -> Result<(Option<u32>, Option<String>, bool)> {

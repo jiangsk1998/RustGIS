@@ -123,7 +123,7 @@ pub fn geolibre_status() -> Value {
 }
 
 /// Why a GeoLibre runner found or chosen isn't used, its version being outside the range this
-/// RustGIS works with (what, and how to fix it), also while another runner is in use: `gp.geolibre`
+/// HuaGIS works with (what, and how to fix it), also while another runner is in use: `gp.geolibre`
 /// reports it as `passedOver`. Kept out of [`geolibre_status`], which a run's approval compares,
 /// so a refused Locate… doesn't change it. `None` in the browser and builds without the suite.
 pub fn geolibre_passed_over() -> Option<String> {

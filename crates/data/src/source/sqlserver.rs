@@ -201,7 +201,7 @@ async fn open_client(config: &Config, password: Option<&str>) -> std::result::Re
     if let Some(d) = &config.database {
         cfg.database(d);
     }
-    cfg.application_name("RustGIS");
+    cfg.application_name("HuaGIS");
     cfg.readonly(true);
     cfg.encryption(match config.encrypt {
         Encrypt::Required => tiberius::EncryptionLevel::Required,
@@ -704,7 +704,7 @@ impl SqlServerSource {
         }
         let reproject = Reproject::from_epsg(Some(srid), &mut notes);
         let cols = conn.query("SELECT COLUMN_NAME, LOWER(DATA_TYPE), DATETIME_PRECISION FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @P1 AND TABLE_NAME = @P2 ORDER BY ORDINAL_POSITION", &[&table.schema, &table.name])?;
-        // Date-times a column holds finer than RustGIS's microseconds.
+        // Date-times a column holds finer than HuaGIS's microseconds.
         let fine: Vec<String> = cols
             .iter()
             .filter(|r| {
@@ -817,8 +817,8 @@ impl SqlServerSource {
     }
 
     /// A row read as a feature: the id, the geometry and the fields, in the order of the select.
-    /// `None` without an id or a geometry RustGIS reads. A value of a date field that isn't a date
-    /// RustGIS holds is null, counted in `unread` ([`Batch::unread_dates`]).
+    /// `None` without an id or a geometry HuaGIS reads. A value of a date field that isn't a date
+    /// HuaGIS holds is null, counted in `unread` ([`Batch::unread_dates`]).
     fn row_feature(&self, r: &Row, unread: &mut Vec<usize>) -> Option<Feature> {
         let id = id_of(at(r, 0))?;
         let geometry: Geometry = self.reproject.geometry(wkb::decode(bytes_of(at(r, 1))?)?)?;
@@ -961,10 +961,10 @@ fn note_zm(info: &mut SourceInfo, probe: Result<Option<Option<u64>>>) {
         Ok(Some(Some(0))) => {}
         Ok(Some(n)) => info.drop_zm(n),
         Ok(None) => info.notes.push(format!(
-            "the table couldn't be checked for Z or M values (heights or measures) within {PROBE_TIMEOUT} s: any it has are dropped, as RustGIS keeps x and y only"
+            "the table couldn't be checked for Z or M values (heights or measures) within {PROBE_TIMEOUT} s: any it has are dropped, as HuaGIS keeps x and y only"
         )),
         Err(e) => info.notes.push(format!(
-            "the table couldn't be checked for Z or M values (heights or measures): {e}; any it has are dropped, as RustGIS keeps x and y only"
+            "the table couldn't be checked for Z or M values (heights or measures): {e}; any it has are dropped, as HuaGIS keeps x and y only"
         )),
     }
 }

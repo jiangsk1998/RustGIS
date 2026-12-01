@@ -1,16 +1,16 @@
 # Field Work
 
-RustGIS runs on Android phones and tablets and on iPhones and iPads, for collecting and editing
+HuaGIS runs on Android phones and tablets and on iPhones and iPads, for collecting and editing
 data away from a desk. A map is prepared on the computer, carried to the phone as a field package
 with its basemap for working offline, edited there with the device's position and camera, and
 brought back into the project it came from.
 
 !!! note "Getting the app"
-    Get RustGIS from [Google Play](https://play.google.com/store/apps/details?id=org.rustgis.mobile) on Android phones and tablets, or
-    from the [App Store](https://apps.apple.com/app/rustgis/id6834987896) on iPhones and iPads. Each
-    [release](https://github.com/opengeos/RustGIS/releases/latest) from v0.7.0 on also carries
-    signed Android APKs (`RustGIS-<version>-android-arm64.apk` for phones and tablets). To build it yourself, see
-    [`apps/rustgis-mobile`](https://github.com/opengeos/RustGIS/tree/main/apps/rustgis-mobile).
+    Get HuaGIS from [Google Play](https://play.google.com/store/apps/details?id=org.huagis.mobile) on Android phones and tablets, or
+    from the [App Store](https://apps.apple.com/app/huagis/id6834987896) on iPhones and iPads. Each
+    [release](https://github.com/huagis/HuaGIS/releases/latest) from v0.7.0 on also carries
+    signed Android APKs (`HuaGIS-<version>-android-arm64.apk` for phones and tablets). To build it yourself, see
+    [`apps/huagis-mobile`](https://github.com/huagis/HuaGIS/tree/main/apps/huagis-mobile).
 
 ## The touch interface
 
@@ -128,7 +128,7 @@ of positions and its length in minutes. Positions less exact than 50 m are left 
 notice says how many.
 
 Recording goes on while the app is out of sight or the screen is off. Android shows a notice,
-"RustGIS is recording a track"; iOS shows its indicator that an app is using the location. The
+"HuaGIS is recording a track"; iOS shows its indicator that an app is using the location. The
 track is kept in memory until it is stopped: if the app is closed or the system ends it, the track
 is lost.
 
@@ -170,7 +170,7 @@ to its home project: save that project so the return can be matched to it. Undo 
 newly created area and identities too.
 
 Saving a project with these identities declares the `field-origin` capability, even when the
-offline area has never been sent as a field package. Earlier RustGIS releases that do not
+offline area has never been sent as a field package. Earlier HuaGIS releases that do not
 support this capability refuse the saved project rather than discard its return association.
 
 A field copy made before these identities were introduced still opens, and Send Field Package
@@ -179,7 +179,7 @@ guess its home from names. After verifying which original home offline area it b
 user can explicitly recover it from the native command line:
 
 ```sh
-rustgis-cli run --project home.rgis \
+huagis-cli run --project home.rgis \
   --cmd 'offline.bringBack={"path":"legacy-return.rgisfield","legacyArea":"Site"}' \
   --save recovered-home.rgis
 ```
@@ -194,7 +194,7 @@ If the older field copy was saved as a plain `.rgis` project, send its existing 
 first with the explicit legacy-return option:
 
 ```sh
-rustgis-cli run --project edited-field.rgis \
+huagis-cli run --project edited-field.rgis \
   --cmd 'offline.package={"path":"legacy-return.rgisfield","legacyReturn":true}'
 ```
 

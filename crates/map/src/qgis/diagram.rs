@@ -1,14 +1,14 @@
-//! QGIS diagrams as RustGIS diagrams ([`crate::DiagramSettings`]): pie charts as pies, of a fixed
+//! QGIS diagrams as HuaGIS diagrams ([`crate::DiagramSettings`]): pie charts as pies, of a fixed
 //! size or one interpolated between two values. Histograms and stacked bars are noted and left
 //! out: QGIS draws a histogram's bars by their values (and a fixed-size one not at all), a stacked
-//! bar as one column, where RustGIS's bars are each category's share side by side, which on
+//! bar as one column, where HuaGIS's bars are each category's share side by side, which on
 //! QGIS's renders differs from them more than drawing none.
 //!
 //! What QGIS writes, as measured on its renders: a pie's `width` is its diameter;
 //! `rotationOffset` is where the first slice starts, in degrees clockwise from 3 o'clock (none:
 //! 3 o'clock), unless an older file's `angleOffset` is there, which QGIS takes over it: sixteenths
 //! of a degree counterclockwise from 3 o'clock; and `direction="0"` lays the slices clockwise,
-//! anything else (`1`, or none) counterclockwise. RustGIS draws slices
+//! anything else (`1`, or none) counterclockwise. HuaGIS draws slices
 //! clockwise, so a counterclockwise pie is drawn with its categories in reverse order from the
 //! same start, which covers the same angles.
 
@@ -22,7 +22,7 @@ use crate::diagram::{
 
 /// The layer's diagram from its `<…DiagramRenderer>` (a child of a project's `<maplayer>` or a
 /// style's `<qgis>`), or `None` when it has none, it is switched off or nothing of it can be
-/// drawn (noted). `reference` is the layer's reference scale (RustGIS's), for sizes in map units.
+/// drawn (noted). `reference` is the layer's reference scale (HuaGIS's), for sizes in map units.
 pub(super) fn read(
     node: Node,
     layer: &str,
@@ -32,7 +32,7 @@ pub(super) fn read(
 ) -> Option<DiagramSettings> {
     let r = node.children().find(|c| c.is_element() && c.tag_name().name().ends_with("DiagramRenderer"))?;
     let cats: Vec<Node> = r.children().filter(|c| c.has_tag_name("DiagramCategory")).collect();
-    // Switched off: QGIS draws nothing, and neither does RustGIS.
+    // Switched off: QGIS draws nothing, and neither does HuaGIS.
     let cat = *cats.iter().find(|c| c.attribute("enabled") != Some("0"))?;
     let renderer = r.tag_name().name();
     let scaled = match renderer {
@@ -46,7 +46,7 @@ pub(super) fn read(
     match r.attribute("diagramType").unwrap_or("Pie") {
         "Pie" => {}
         "Histogram" => {
-            report.skipped(layer, "its histogram diagrams (RustGIS's bar diagrams draw each category's share, not its value)");
+            report.skipped(layer, "its histogram diagrams (HuaGIS's bar diagrams draw each category's share, not its value)");
             return None;
         }
         "Stacked" | "StackedBar" => {
@@ -77,7 +77,7 @@ pub(super) fn read(
             }
             continue;
         };
-        // RustGIS's legend names a category by its field: a label QGIS gives it otherwise is noted.
+        // HuaGIS's legend names a category by its field: a label QGIS gives it otherwise is noted.
         if let Some(label) = a.attribute("label").map(str::trim).filter(|l| !l.is_empty() && *l != field) {
             let more = if label.chars().count() > 40 { "…" } else { "" };
             renamed.push(format!("{field} as \"{}{more}\"", label.chars().take(40).collect::<String>()));
@@ -101,7 +101,7 @@ pub(super) fn read(
         report.approximated(
             layer,
             format!(
-                "{} diagram categor{} with a label of {} own, which RustGIS's legend shows by {} (the first: {first})",
+                "{} diagram categor{} with a label of {} own, which HuaGIS's legend shows by {} (the first: {first})",
                 renamed.len(),
                 if renamed.len() == 1 { "y" } else { "ies" },
                 if renamed.len() == 1 { "its" } else { "their" },
@@ -134,7 +134,7 @@ pub(super) fn read(
         if !sums_categories(by, &categories) {
             report.approximated(layer, sizing_note(by));
         }
-        // QGIS grows the pie's area from the lower value's, RustGIS from nothing: the two agree
+        // QGIS grows the pie's area from the lower value's, HuaGIS from nothing: the two agree
         // when the range starts at 0.
         if min != 0.0 || num(cat, "minimumSize").is_some_and(|m| m > 0.0) {
             report.approximated(layer, "its diagrams' sizes between two values, from a lower value other than 0 or with a smallest size: grown a little differently");
@@ -147,7 +147,7 @@ pub(super) fn read(
         DiagramSize::Fixed(size_of(num(cat, "width").unwrap_or(12.0), report))
     };
 
-    // Where the first slice starts: QGIS counts clockwise from 3 o'clock, RustGIS from 12.
+    // Where the first slice starts: QGIS counts clockwise from 3 o'clock, HuaGIS from 12.
     // An older file's angleOffset (sixteenths of a degree counterclockwise from 3 o'clock) wins.
     let start = match num(cat, "angleOffset") {
         Some(a) => 90.0 - a / 16.0,
@@ -188,19 +188,19 @@ pub(super) fn read(
     if smallest < MIN_SIZE {
         report.approximated(
             layer,
-            format!("its diagrams smaller than RustGIS draws them, drawn at least {:.2} mm across", MIN_SIZE * 2.0 * 25.4 / 96.0),
+            format!("its diagrams smaller than HuaGIS draws them, drawn at least {:.2} mm across", MIN_SIZE * 2.0 * 25.4 / 96.0),
         );
     }
     if largest > MAX_SIZE {
         report.approximated(
             layer,
-            format!("its diagrams larger than RustGIS draws them, drawn {} mm across", (MAX_SIZE * 2.0 * 25.4 / 96.0).round()),
+            format!("its diagrams larger than HuaGIS draws them, drawn {} mm across", (MAX_SIZE * 2.0 * 25.4 / 96.0).round()),
         );
     }
     if stroke_width > MAX_STROKE_WIDTH {
         report.approximated(
             layer,
-            format!("its diagrams' outline, wider than RustGIS draws it, drawn {:.1} mm wide", MAX_STROKE_WIDTH * 25.4 / 96.0),
+            format!("its diagrams' outline, wider than HuaGIS draws it, drawn {:.1} mm wide", MAX_STROKE_WIDTH * 25.4 / 96.0),
         );
     }
     let d = DiagramSettings {
@@ -254,7 +254,7 @@ pub(super) fn check_fields(layer: &mut crate::Layer, name: &str, by: Option<&str
 }
 
 /// Whether `by` (a field, or an expression adding fields) is the sum of exactly the categories'
-/// fields, which is what a RustGIS diagram is sized by.
+/// fields, which is what a HuaGIS diagram is sized by.
 fn sums_categories(by: &str, categories: &[DiagramCategory]) -> bool {
     let Some(mut terms) = by.split('+').map(field_name).collect::<Option<Vec<String>>>() else { return false };
     let mut fields: Vec<String> = categories.iter().map(|c| c.field.to_lowercase()).collect();

@@ -1633,7 +1633,7 @@ fn read_ascii(path: &Path, text: &str, name: &str, nodata: Option<f64>) -> Resul
 }
 
 /// The coordinate system and WKT notice in the `.prj` next to an ASCII grid. An unreadable
-/// definition returns no system and explains why, so the grid says it assumes longitude/latitude. Another body's system RustGIS
+/// definition returns no system and explains why, so the grid says it assumes longitude/latitude. Another body's system HuaGIS
 /// doesn't understand is an error instead, because the grid would land in the wrong place as
 /// longitude/latitude.
 fn sidecar_crs(path: &Path) -> Result<(Option<Crs>, Option<String>)> {
@@ -2447,7 +2447,7 @@ mod scan_tests {
         let r = read_scan_limited("big", Cursor::new(&png), 900).unwrap();
         assert_scan(&r, (20, 15), 3, ColorHint::Rgb { alpha: false });
         assert_eq!(r.overview, Some((40, 30)));
-        // Past the decoded-size allowance it is refused rather than allocated, in RustGIS's words.
+        // Past the decoded-size allowance it is refused rather than allocated, in HuaGIS's words.
         let e = read_scan_limited("big", Cursor::new(&png), 100).unwrap_err().to_string();
         assert!(e.contains("save it as a TIFF"), "{e}");
         // A file larger than the allowance is refused before it is read (whatever its extension).

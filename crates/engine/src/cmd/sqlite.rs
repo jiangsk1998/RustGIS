@@ -165,7 +165,7 @@ fn add_layer(s: &mut Session, p: &Value) -> CmdResult {
                     editable.skipped
                 ),
                 None => format!(
-                    "{name}: {} rows with a geometry RustGIS can't read weren't loaded; saving leaves them as they are",
+                    "{name}: {} rows with a geometry HuaGIS can't read weren't loaded; saving leaves them as they are",
                     editable.skipped
                 ),
             };

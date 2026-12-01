@@ -292,8 +292,12 @@ pub fn show(app: &mut RustGisApp, ctx: &egui::Context) {
             if !matches!(status, Status::Active { .. }) {
                 ui.label(crate::i18n::fmt("This computer: {id}", &[("id", &short_id(&app.license.identifier))]));
                 ui.add_space(6.0);
-                let server_label = ui.label(tl!("License server"));
-                ui.add(egui::TextEdit::singleline(&mut app.license.server).desired_width(f32::INFINITY)).labelled_by(server_label.id);
+                // The server is only for private deployments: keep it out of sight unless asked.
+                egui::CollapsingHeader::new(tl!("Advanced")).default_open(false).show(ui, |ui| {
+                    let server_label = ui.label(tl!("License server"));
+                    ui.add(egui::TextEdit::singleline(&mut app.license.server).desired_width(f32::INFINITY))
+                        .labelled_by(server_label.id);
+                });
                 ui.add_space(4.0);
                 let key_label = ui.label(tl!("License key"));
                 ui.add(egui::TextEdit::singleline(&mut app.license.key_input).desired_width(f32::INFINITY).hint_text("HUAGIS-…"))

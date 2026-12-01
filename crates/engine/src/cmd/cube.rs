@@ -1,4 +1,4 @@
-//! Data cubes (opengeos/RustGIS#579): rasters on one grid at a series of dates, whatever they come
+//! Data cubes (huagis/HuaGIS#579): rasters on one grid at a series of dates, whatever they come
 //! from, and the trend of each cell over them.
 //!
 //! A [`TimeCube`] gives its dates and the slice at each one. The sources:
@@ -45,7 +45,7 @@ pub const MAX_VALUES: u64 = if cfg!(target_arch = "wasm32") { 16_000_000 } else 
 /// Sen's slope takes: far fewer in the browser, which works them out on one thread. At the cap a
 /// run can take minutes on the desktop, which the app runs on threads with progress and Cancel;
 /// `cube.trend` called directly (a script, the assistant, an MCP client) takes
-/// [`MAX_WAITED_PAIRS`], but where only a shell waits on it (`rustgis-cli run`:
+/// [`MAX_WAITED_PAIRS`], but where only a shell waits on it (`huagis-cli run`:
 /// [`Session::long_runs`](crate::Session::long_runs)) it takes this.
 pub const MAX_PAIRS: u64 = if cfg!(target_arch = "wasm32") { 50_000_000 } else { 20_000_000_000 };
 /// The most pairs a trend worked out where it's called compares (`cube.trend` without `ran`: a
@@ -1044,7 +1044,7 @@ fn trend_cmd(s: &mut Session, p: &Value) -> CmdResult {
         return add_outputs(s, rasters, dates);
     }
     // Worked out here, waited for with no Cancel: in the app (a script, the assistant) and Python a
-    // run of seconds, not minutes; where only a shell waits on it (`rustgis-cli run`), the panes'
+    // run of seconds, not minutes; where only a shell waits on it (`huagis-cli run`), the panes'
     // bound, its progress told.
     let mut run = trend_start(s, p)?;
     run.max_pairs = if s.long_runs.is_some() { MAX_PAIRS } else { MAX_WAITED_PAIRS };
@@ -1875,7 +1875,7 @@ pub fn reduce_start(s: &mut Session, p: &Value) -> Result<ReduceRun, String> {
 }
 
 /// `cube.reduce`: the summary computed here (blocking), its progress told where only a shell waits
-/// on it (`rustgis-cli run`), its layers added, each kept in the project as a GeoTIFF.
+/// on it (`huagis-cli run`), its layers added, each kept in the project as a GeoTIFF.
 fn reduce_cmd(s: &mut Session, p: &Value) -> CmdResult {
     let run = reduce_start(s, p)?;
     let rasters = run_here(s.long_runs, "cube.reduce", run.total(), |cancel, done| run.run(cancel, done))?;

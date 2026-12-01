@@ -8,7 +8,7 @@ use egui::{Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId,
 
 use crate::i18n;
 
-/// RustGIS brand colour (the Project tab and the logo) and its lighter tint.
+/// HuaGIS brand colour (the Project tab and the logo) and its lighter tint.
 pub const BRAND: Color32 = Color32::from_rgb(0xB8, 0x4A, 0x2C);
 pub const BRAND_DARK: Color32 = Color32::from_rgb(0x96, 0x3A, 0x22);
 /// Contextual tab group colour (Feature Layer, Labeling, Data).

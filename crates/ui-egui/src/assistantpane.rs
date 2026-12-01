@@ -586,7 +586,7 @@ fn signed_in(app: &mut RustGisApp, c: &chatgpt::Credentials, ctx: &egui::Context
     app.assistant.account = Some(c.account());
     app.assistant.login_error = None;
     let saved = saved_accounts(app);
-    // "Use another account" with an account already saved registers RustGIS for it again.
+    // "Use another account" with an account already saved registers HuaGIS for it again.
     app.assistant.duplicate = saved.iter().any(|a| a.subject == c.subject && a.client_id != c.client_id);
     app.assistant.accounts = Some(saved);
     // The first sign-in says that the plan is now used (once).
@@ -3169,12 +3169,12 @@ pub(crate) mod tests {
         finish(&mut app, None);
         assert!(app.session.notices.is_empty());
         let warning =
-            rustgis_assistant::Error::new(rustgis_assistant::Recovery::Auth, "the ChatGPT sign-ins were saved by a newer RustGIS");
+            rustgis_assistant::Error::new(rustgis_assistant::Recovery::Auth, "the ChatGPT sign-ins were saved by a newer HuaGIS");
         finish(&mut app, Some(warning.clone()));
         finish(&mut app, Some(warning));
         assert_eq!(app.session.notices.len(), 1);
-        assert!(app.session.notices[0].text.contains("newer RustGIS"));
-        assert!(app.assistant.login_error.as_ref().unwrap().detail.contains("newer RustGIS"));
+        assert!(app.session.notices[0].text.contains("newer HuaGIS"));
+        assert!(app.assistant.login_error.as_ref().unwrap().detail.contains("newer HuaGIS"));
         let mut other = plan_app();
         other.assistant.agent.as_mut().unwrap().config = Config::from_env("custom");
         other.session.notices.clear();

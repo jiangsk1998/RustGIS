@@ -213,7 +213,7 @@ fn discover_matching(
         // A service group takes every layer read, not those listed: it can't take part of this.
         found.incomplete = true;
         found.service.notes.push(format!(
-            "each listed layer repeats its document's address, {long} bytes long here, and RustGIS lists at most {} MiB of them (at least one layer)",
+            "each listed layer repeats its document's address, {long} bytes long here, and HuaGIS lists at most {} MiB of them (at least one layer)",
             MAX_LISTED_ADDRESS_BYTES >> 20
         ));
     }
@@ -412,7 +412,7 @@ fn fetch_capabilities(url: &str, caps: &str) -> Result<Vec<u8>, String> {
     crate::render::rustgis_tiles::cache::download_blocking(caps).map_err(|e| crate::sources::message_with_address(url, &e))
 }
 
-/// Leaves out the layers whose addresses a document on the web may not send RustGIS to: the
+/// Leaves out the layers whose addresses a document on the web may not send HuaGIS to: the
 /// capabilities are hostile input, and their endpoints and links must not reach into the local
 /// network (unless the service itself is there) or a forbidden address.
 fn vet(mut svc: Service, caps: &str) -> Service {
@@ -427,7 +427,7 @@ fn vet(mut svc: Service, caps: &str) -> Service {
     });
     let dropped = before - svc.layers.len();
     if dropped > 0 {
-        svc.notes.push(format!("{dropped} layers point to addresses RustGIS won't fetch for a service on the web and are left out"));
+        svc.notes.push(format!("{dropped} layers point to addresses HuaGIS won't fetch for a service on the web and are left out"));
     }
     svc
 }
@@ -473,7 +473,7 @@ fn added_layers(r: &Value) -> Vec<u32> {
 }
 
 /// Gives the layers an add's result `r` names the symbology their ArcGIS service's description
-/// sets (`drawing`, its `drawingInfo`), and says, by the layer's `name`, what of it RustGIS draws
+/// sets (`drawing`, its `drawingInfo`), and says, by the layer's `name`, what of it HuaGIS draws
 /// otherwise (#2080).
 pub(crate) fn apply_drawing_info(s: &mut Session, r: &Value, name: &str, drawing: &Value) {
     let mut notes = rustgis_map::arcgis_style::Notes::default();
@@ -640,7 +640,7 @@ fn download_layer_with(
             previous = Some(fetched.origin);
             let page = fetched.bytes;
             if page.len() > left {
-                return Err("the pages are larger than RustGIS downloads".into());
+                return Err("the pages are larger than HuaGIS downloads".into());
             }
             // The description isn't the features: it leaves them the whole budget.
             if !describing {
@@ -1172,7 +1172,7 @@ fn add_discovered(s: &mut Session, p: &Value, url: &str, want: &str, found: &Dis
     let slider = match (&layer.time, asked) {
         (Some(t), Some(a)) if a.eq_ignore_ascii_case("slider") => Some(t.slider().ok_or_else(|| match t.changes() {
             _ if t.values.is_empty() && t.cut > 0 => format!(
-                "{}: its {} times are left out, past the {} RustGIS keeps for one document's layers, so there is nothing for the time slider to step through",
+                "{}: its {} times are left out, past the {} HuaGIS keeps for one document's layers, so there is nothing for the time slider to step through",
                 layer.title,
                 t.cut,
                 rustgis_data::ogc::MAX_DOCUMENT_TIME_VALUES
@@ -1205,7 +1205,7 @@ fn add_discovered(s: &mut Session, p: &Value, url: &str, want: &str, found: &Dis
     if let Some(t) = layer.time.as_ref().filter(|t| t.cut > 0) {
         s.notify(
             format!(
-                "{}: {} of its times are left out: RustGIS keeps at most {} for a layer and {} for one document's layers",
+                "{}: {} of its times are left out: HuaGIS keeps at most {} for a layer and {} for one document's layers",
                 layer.title,
                 t.cut,
                 rustgis_data::ogc::MAX_TIME_VALUES,
@@ -1634,7 +1634,7 @@ pub(crate) fn coverage_check(name: &str, bytes: &[u8]) -> Result<(), String> {
 }
 
 /// `catalog.search`: a page of a catalogue's (CSW) records matching words and an area, with the
-/// links RustGIS can follow (those pointing where a document on the web may not send it left out).
+/// links HuaGIS can follow (those pointing where a document on the web may not send it left out).
 pub(super) fn catalog_search(s: &mut Session, p: &Value) -> CmdResult {
     let bound = crate::service_logins::request_params(s, p)?;
     let p = bound.as_ref();
@@ -1667,7 +1667,7 @@ pub(super) fn catalog_search(s: &mut Session, p: &Value) -> CmdResult {
     let mut out = json!({"matched": page.matched, "count": records.len(), "next": page.next, "records": records, "request": request});
     if dropped > 0 {
         out["notes"] =
-            json!([format!("{dropped} links point to addresses RustGIS won't fetch for a catalogue on the web and are left out")]);
+            json!([format!("{dropped} links point to addresses HuaGIS won't fetch for a catalogue on the web and are left out")]);
     }
     if !s.policy_user() {
         crate::sources::redact_url_fields(&mut out);

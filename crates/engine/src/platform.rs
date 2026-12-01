@@ -80,8 +80,8 @@ impl Event {
             // A name is the user's own text and may hold a tab: the rest of the line is the name.
             ["saved", name @ ..] if !name.is_empty() => Event::Saved { name: name.join("\t") },
             ["position", lon, lat, accuracy, rest @ ..] if rest.len() <= 1 => {
-                let unknown = || Event::Failed(format!("The system reported something RustGIS doesn't know: {line}"));
-                // A time given that isn't one is a line RustGIS doesn't know, as below.
+                let unknown = || Event::Failed(format!("The system reported something HuaGIS doesn't know: {line}"));
+                // A time given that isn't one is a line HuaGIS doesn't know, as below.
                 let time = match rest.first() {
                     None => None,
                     Some(ms) => match ms.parse::<i64>() {
@@ -93,7 +93,7 @@ impl Event {
                     // A place on the Earth, or it is no position: a failure that quotes the line.
                     (Ok(lon), Ok(lat)) if (-180.0..=180.0).contains(&lon) && (-90.0..=90.0).contains(&lat) => {
                         // No accuracy given is no accuracy; one given that isn't a distance is a
-                        // line RustGIS doesn't know, not a position quietly taken without it.
+                        // line HuaGIS doesn't know, not a position quietly taken without it.
                         match accuracy.parse::<f64>() {
                             _ if accuracy.is_empty() => Event::Position(Fix { lon, lat, accuracy: None, time }),
                             Ok(metres) if metres.is_finite() && metres >= 0.0 => {
@@ -106,7 +106,7 @@ impl Event {
                 }
             }
             ["failed", text @ ..] => Event::Failed(text.join("\t")),
-            _ => Event::Failed(format!("The system reported something RustGIS doesn't know: {line}")),
+            _ => Event::Failed(format!("The system reported something HuaGIS doesn't know: {line}")),
         }
     }
 }

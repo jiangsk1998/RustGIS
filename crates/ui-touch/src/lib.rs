@@ -1468,7 +1468,7 @@ fn more(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens) {
         if copies::folder().is_some_and(|f| f.is_dir()) {
             copies_row(app, ui, t, &ctx);
         }
-        // The whole of RustGIS is still there, for a tablet or a job the touch interface has no
+        // The whole of HuaGIS is still there, for a tablet or a job the touch interface has no
         // button for yet. The Project page's Start brings this interface back at the next start.
         if row(ui, t, "pane", tl!("Use the Desktop Interface")) {
             set_sheet(ui.ctx(), Sheet::None);
@@ -1479,7 +1479,7 @@ fn more(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens) {
                 // Nothing to keep positions coming for out of sight now, and no interface that
                 // would say so.
                 app.keep_locating = false;
-                app.session.notify(tl!("The desktop interface is on until RustGIS is started again."), false);
+                app.session.notify(tl!("The desktop interface is on until HuaGIS is started again."), false);
             }
         }
     });

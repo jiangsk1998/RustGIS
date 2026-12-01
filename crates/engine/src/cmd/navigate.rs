@@ -985,8 +985,8 @@ pub(crate) fn bookmarks_file(map: &Map) -> Result<Vec<u8>, String> {
 
 fn import_bookmarks(s: &mut Session, p: &Value) -> CmdResult {
     let text = super::items::read_text(p)?;
-    let v: Value = serde_json::from_str(&text).map_err(|e| format!("not a RustGIS bookmarks file: {e}"))?;
-    let list = v.get("bookmarks").and_then(Value::as_array).ok_or("not a RustGIS bookmarks file: no bookmarks")?;
+    let v: Value = serde_json::from_str(&text).map_err(|e| format!("not a HuaGIS bookmarks file: {e}"))?;
+    let list = v.get("bookmarks").and_then(Value::as_array).ok_or("not a HuaGIS bookmarks file: no bookmarks")?;
     let m = s.map_mut();
     let mut names = Vec::new();
     // The map's bookmarks by name (the first of any that differ only in case, as found before),

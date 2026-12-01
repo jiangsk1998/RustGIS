@@ -14,7 +14,7 @@ const MAX_MARKER_SIZE: f32 = 80.0;
 /// The most classes a service's renderer brings, as many as a QGIS style's.
 const MAX_CLASSES: usize = 4096;
 
-/// The colour a picture marker is drawn in, which RustGIS can't draw yet.
+/// The colour a picture marker is drawn in, which HuaGIS can't draw yet.
 const PICTURE_FILL: Rgba = Rgba::rgb(0x80, 0x80, 0x80);
 
 /// What of a service's symbology was drawn differently or left out, each with how many symbols it
@@ -41,9 +41,9 @@ impl Notes {
 }
 
 /// Gives `layer`, a feature layer just added from an ArcGIS service, the symbology its
-/// description's `drawingInfo` sets: its renderer, when RustGIS draws its kind (a simple one, by
+/// description's `drawingInfo` sets: its renderer, when HuaGIS draws its kind (a simple one, by
 /// unique values of a field or by class breaks), and its transparency. What can't be drawn as the
-/// service draws it is noted, its labels too; a renderer RustGIS doesn't read leaves the layer's
+/// service draws it is noted, its labels too; a renderer HuaGIS doesn't read leaves the layer's
 /// own. Anything but an object changes nothing.
 pub fn apply(layer: &mut Layer, drawing_info: &Value, notes: &mut Notes) {
     if !drawing_info.is_object() || layer.is_raster() {
@@ -56,7 +56,7 @@ pub fn apply(layer: &mut Layer, drawing_info: &Value, notes: &mut Notes) {
             }
             layer.transparency = t.clamp(0.0, 100.0) as f32;
         }
-        Some(None) => notes.add("a transparency RustGIS can't read, left out"),
+        Some(None) => notes.add("a transparency HuaGIS can't read, left out"),
         None => {}
     }
     // The service's labels aren't carried over (#2080), unless it shows none.
@@ -68,7 +68,7 @@ pub fn apply(layer: &mut Layer, drawing_info: &Value, notes: &mut Notes) {
         None | Some(Value::Null) => return,
         Some(r) if r.is_object() => r,
         Some(_) => {
-            notes.add("its renderer, which RustGIS can't read, drawn with RustGIS's single symbol");
+            notes.add("its renderer, which HuaGIS can't read, drawn with HuaGIS's single symbol");
             return;
         }
     };
@@ -78,7 +78,7 @@ pub fn apply(layer: &mut Layer, drawing_info: &Value, notes: &mut Notes) {
     }
     match renderer.get("type").and_then(Value::as_str) {
         Some("simple") if renderer.get("symbol").is_none_or(Value::is_null) => {
-            notes.add("its renderer names no symbol, drawn with RustGIS's single symbol");
+            notes.add("its renderer names no symbol, drawn with HuaGIS's single symbol");
         }
         Some("simple") => {
             if let Some((symbol, dash)) = symbol(renderer.get("symbol").unwrap_or(&Value::Null), g, None, notes) {
@@ -88,7 +88,7 @@ pub fn apply(layer: &mut Layer, drawing_info: &Value, notes: &mut Notes) {
         }
         Some("uniqueValue") => unique(layer, renderer, g, notes),
         Some("classBreaks") => class_breaks(layer, renderer, g, notes),
-        _ => notes.add("its renderer, of a kind RustGIS doesn't read, drawn with RustGIS's single symbol"),
+        _ => notes.add("its renderer, of a kind HuaGIS doesn't read, drawn with HuaGIS's single symbol"),
     }
     if renderer.get("visualVariables").and_then(Value::as_array).is_some_and(|v| !v.is_empty()) {
         notes.add("sizes, colours or rotations by value (visual variables), left out");
@@ -105,7 +105,7 @@ pub fn apply(layer: &mut Layer, drawing_info: &Value, notes: &mut Notes) {
 fn unique(layer: &mut Layer, r: &Value, g: GeometryType, notes: &mut Notes) {
     let Some((fi, field)) = class_field(layer, r, "field1", notes) else { return };
     if ["field2", "field3"].iter().any(|k| r.get(k).and_then(Value::as_str).is_some_and(|f| !f.trim().is_empty())) {
-        notes.add("its renderer by the values of several fields, drawn with RustGIS's single symbol");
+        notes.add("its renderer by the values of several fields, drawn with HuaGIS's single symbol");
         return;
     }
     let ty = layer.dataset.fields.get(fi).map_or(FieldType::Text, |f| f.ty);
@@ -116,7 +116,7 @@ fn unique(layer: &mut Layer, r: &Value, g: GeometryType, notes: &mut Notes) {
     let (mut class_labels, mut class_strokes) = (BTreeMap::new(), BTreeMap::new());
     for info in infos {
         let Some(value) = info.get("value").and_then(|v| class_value(v, ty)) else {
-            notes.add("classes with no value RustGIS can read, left out");
+            notes.add("classes with no value HuaGIS can read, left out");
             continue;
         };
         // A value listed again is drawn as its first class, as ArcGIS draws it.
@@ -140,7 +140,7 @@ fn unique(layer: &mut Layer, r: &Value, g: GeometryType, notes: &mut Notes) {
         classes.push((value, symbol));
     }
     if classes.is_empty() {
-        notes.add("its renderer by unique values lists none, drawn with RustGIS's single symbol");
+        notes.add("its renderer by unique values lists none, drawn with HuaGIS's single symbol");
         return;
     }
     // Its label only with a symbol to show it by.
@@ -185,13 +185,13 @@ fn unique(layer: &mut Layer, r: &Value, g: GeometryType, notes: &mut Notes) {
 }
 
 /// A renderer by class breaks (`classBreaks`) as a Graduated Colors renderer with its bounds, kept
-/// as they are (Manual), each class with its label. What RustGIS draws otherwise is noted: values
+/// as they are (Manual), each class with its label. What HuaGIS draws otherwise is noted: values
 /// outside every class or none (ArcGIS draws them with its default symbol, or not at all), gaps
 /// between classes, a background fill. One by a normalised value or an expression leaves the
 /// layer's own renderer, noted.
 fn class_breaks(layer: &mut Layer, r: &Value, g: GeometryType, notes: &mut Notes) {
     if r.get("normalizationType").and_then(Value::as_str).is_some_and(|t| t != "esriNormalizeByNone") {
-        notes.add("its renderer by class breaks of a normalised value, drawn with RustGIS's single symbol");
+        notes.add("its renderer by class breaks of a normalised value, drawn with HuaGIS's single symbol");
         return;
     }
     let Some((fi, field)) = class_field(layer, r, "field", notes) else { return };
@@ -199,7 +199,7 @@ fn class_breaks(layer: &mut Layer, r: &Value, g: GeometryType, notes: &mut Notes
     let mut infos: Vec<(f64, &Value)> = Vec::new();
     for info in r.get("classBreakInfos").and_then(Value::as_array).into_iter().flatten() {
         let Some(max) = finite(info.get("classMaxValue")) else {
-            notes.add("classes with no upper bound RustGIS can read, left out");
+            notes.add("classes with no upper bound HuaGIS can read, left out");
             continue;
         };
         if infos.len() >= MAX_CLASSES {
@@ -209,7 +209,7 @@ fn class_breaks(layer: &mut Layer, r: &Value, g: GeometryType, notes: &mut Notes
         infos.push((max, info));
     }
     let Some(last) = infos.iter().map(|i| i.0).reduce(f64::max) else {
-        notes.add("its renderer by class breaks lists none, drawn with RustGIS's single symbol");
+        notes.add("its renderer by class breaks lists none, drawn with HuaGIS's single symbol");
         return;
     };
     infos.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -222,7 +222,7 @@ fn class_breaks(layer: &mut Layer, r: &Value, g: GeometryType, notes: &mut Notes
     // A lower bound that is there but isn't a number is read as if it weren't.
     let unread = |v: Option<&Value>| v.is_some_and(|v| !v.is_null()) && finite(v).is_none();
     if unread(r.get("minValue")) || infos.iter().any(|i| unread(i.1.get("classMinValue"))) {
-        notes.add("lower bounds RustGIS can't read, left out");
+        notes.add("lower bounds HuaGIS can't read, left out");
     }
     let ds = &layer.dataset;
     let values = || (0..ds.features.len()).map(|row| ds.value(row, fi).as_f64());
@@ -288,22 +288,22 @@ fn class_breaks(layer: &mut Layer, r: &Value, g: GeometryType, notes: &mut Notes
 /// or one the layer hasn't.
 fn class_field(layer: &Layer, r: &Value, key: &str, notes: &mut Notes) -> Option<(usize, String)> {
     if r.get("valueExpression").and_then(Value::as_str).is_some_and(|e| !e.trim().is_empty()) {
-        notes.add("its renderer by an expression (Arcade), drawn with RustGIS's single symbol");
+        notes.add("its renderer by an expression (Arcade), drawn with HuaGIS's single symbol");
         return None;
     }
     let Some(name) = r.get(key).and_then(Value::as_str).filter(|f| !f.trim().is_empty()) else {
-        notes.add("its renderer names no field, drawn with RustGIS's single symbol");
+        notes.add("its renderer names no field, drawn with HuaGIS's single symbol");
         return None;
     };
     let Some(fi) = layer.dataset.field_index(name.trim()) else {
-        notes.add("its renderer's field, which the layer hasn't, drawn with RustGIS's single symbol");
+        notes.add("its renderer's field, which the layer hasn't, drawn with HuaGIS's single symbol");
         return None;
     };
     Some((fi, layer.dataset.fields.get(fi).map_or_else(|| name.to_string(), |f| f.name.clone())))
 }
 
 /// A class's value as the layer's values print where they are matched to it (Unique Values
-/// compares them as text): a number in a numeric field as RustGIS prints it (`"1.0"` as `1`);
+/// compares them as text): a number in a numeric field as HuaGIS prints it (`"1.0"` as `1`);
 /// `None` for a value that is neither text nor a number.
 fn class_value(v: &Value, ty: FieldType) -> Option<String> {
     let text = match v {
@@ -337,7 +337,7 @@ fn label(v: &Value, key: &str, notes: &mut Notes) -> Option<String> {
 
 /// A class's symbol for a `g` layer and its line's dash pattern: its own; a picture marker as a
 /// circle in `picture`, a ramp's colour so that its classes tell apart (grey without one); one
-/// RustGIS can't draw, or none, as its own symbol in `color` (noted).
+/// HuaGIS can't draw, or none, as its own symbol in `color` (noted).
 fn class_symbol(s: Option<&Value>, g: GeometryType, picture: Option<Rgba>, color: Rgba, notes: &mut Notes) -> (Symbol, Option<Dash>) {
     let own = || {
         let base = Symbol::default_for(g, 0);
@@ -360,8 +360,8 @@ fn strokes(dash: Dash) -> Vec<LineStroke> {
     vec![LineStroke { dash: Some(dash), ..LineStroke::default() }]
 }
 
-/// An ArcGIS symbol as a RustGIS symbol for a `g` layer, with a line's dash pattern; `None` (noted)
-/// for a symbol that isn't for that geometry or that RustGIS can't draw. A picture marker is a
+/// An ArcGIS symbol as a HuaGIS symbol for a `g` layer, with a line's dash pattern; `None` (noted)
+/// for a symbol that isn't for that geometry or that HuaGIS can't draw. A picture marker is a
 /// circle in `picture`, a ramp's colour, or grey without one.
 fn symbol(s: &Value, g: GeometryType, picture: Option<Rgba>, notes: &mut Notes) -> Option<(Symbol, Option<Dash>)> {
     let kind = s.get("type").and_then(Value::as_str).unwrap_or_default();
@@ -381,7 +381,7 @@ fn symbol(s: &Value, g: GeometryType, picture: Option<Rgba>, notes: &mut Notes) 
                     color(s.get("color"), notes)
                 }
                 _ => {
-                    notes.add("fill styles RustGIS doesn't draw, drawn solid");
+                    notes.add("fill styles HuaGIS doesn't draw, drawn solid");
                     color(s.get("color"), notes)
                 }
             };
@@ -407,7 +407,7 @@ fn symbol(s: &Value, g: GeometryType, picture: Option<Rgba>, notes: &mut Notes) 
                 }
                 None | Some("esriSMSCircle") => Marker::Circle,
                 Some(_) => {
-                    notes.add("marker shapes RustGIS doesn't draw, drawn as circles");
+                    notes.add("marker shapes HuaGIS doesn't draw, drawn as circles");
                     Marker::Circle
                 }
             };
@@ -447,11 +447,11 @@ fn symbol(s: &Value, g: GeometryType, picture: Option<Rgba>, notes: &mut Notes) 
             Some((Symbol { fill: Rgba::TRANSPARENT, stroke, stroke_width, ..base }, None))
         }
         ("esriSFS" | "esriSLS" | "esriSMS" | "esriPMS" | "esriPFS", _) => {
-            notes.add("a symbol for another kind of geometry, drawn with RustGIS's own");
+            notes.add("a symbol for another kind of geometry, drawn with HuaGIS's own");
             None
         }
         _ => {
-            notes.add("a symbol of a kind RustGIS doesn't read, drawn with RustGIS's own");
+            notes.add("a symbol of a kind HuaGIS doesn't read, drawn with HuaGIS's own");
             None
         }
     }
@@ -469,23 +469,23 @@ fn outline(s: &Value, dashed: &'static str, notes: &mut Notes) -> (Rgba, f32) {
 
 /// A simple line symbol's (`esriSLS`) colour, width in points and dash pattern: none at all
 /// (transparent, `0`) when absent or of style `esriSLSNull`, `width` when it names none. A style
-/// RustGIS doesn't know is drawn solid, noted.
+/// HuaGIS doesn't know is drawn solid, noted.
 fn line(s: Option<&Value>, width: f32, notes: &mut Notes) -> (Rgba, f32, Option<Dash>) {
     let Some(s) = s.filter(|s| s.is_object()) else { return (Rgba::TRANSPARENT, 0.0, None) };
     let style = style(s, notes).unwrap_or("esriSLSSolid");
     if style == "esriSLSNull" {
         return (Rgba::TRANSPARENT, 0.0, None);
     }
-    let w = number(s.get("width"), "line widths RustGIS can't read, drawn at RustGIS's", notes).map_or(width, |w| {
+    let w = number(s.get("width"), "line widths HuaGIS can't read, drawn at HuaGIS's", notes).map_or(width, |w| {
         if w > f64::from(MAX_STROKE_WIDTH) {
-            notes.add("line widths past RustGIS's widest (50 points), drawn at it");
+            notes.add("line widths past HuaGIS's widest (50 points), drawn at it");
         } else if w < 0.0 {
             notes.add("line widths below 0, drawn at 0");
         }
         w.clamp(0.0, f64::from(MAX_STROKE_WIDTH)) as f32
     });
     let dash = dash(style, w).unwrap_or_else(|| {
-        notes.add("line styles RustGIS doesn't draw, drawn solid");
+        notes.add("line styles HuaGIS doesn't draw, drawn solid");
         None
     });
     (color(s.get("color"), notes), w, dash)
@@ -493,7 +493,7 @@ fn line(s: Option<&Value>, width: f32, notes: &mut Notes) -> (Rgba, f32, Option<
 
 /// The dash pattern of a simple line style, in points: ArcGIS's, in line widths (as the ArcGIS
 /// Maps SDK for JavaScript draws them), at least a point wide; `Some(None)` for a solid line, and
-/// `None` for a style RustGIS doesn't know.
+/// `None` for a style HuaGIS doesn't know.
 fn dash(style: &str, width: f32) -> Option<Option<Dash>> {
     let steps: &[f32] = match style {
         "esriSLSSolid" | "esriSLSInsideFrame" => return Some(None),
@@ -521,7 +521,7 @@ fn color(v: Option<&Value>, notes: &mut Notes) -> Rgba {
     let parts = v.as_array().filter(|a| a.len() == 3 || a.len() == 4);
     let read: Option<Vec<f64>> = parts.and_then(|p| p.iter().map(|n| n.as_f64().filter(|n| n.is_finite())).collect());
     let Some(read) = read else {
-        notes.add("colours RustGIS can't read, drawn transparent");
+        notes.add("colours HuaGIS can't read, drawn transparent");
         return Rgba::TRANSPARENT;
     };
     let mut c = [0u8, 0, 0, 255];
@@ -539,9 +539,9 @@ fn color(v: Option<&Value>, notes: &mut Notes) -> Rgba {
 /// A marker's size in points, `default` when it names none, within Style › Marker's range; one
 /// past it, or below 0, is said.
 fn size(v: Option<&Value>, default: f32, notes: &mut Notes) -> f32 {
-    number(v, "marker sizes RustGIS can't read, drawn at RustGIS's", notes).map_or(default, |s| {
+    number(v, "marker sizes HuaGIS can't read, drawn at HuaGIS's", notes).map_or(default, |s| {
         if s > f64::from(MAX_MARKER_SIZE) {
-            notes.add("marker sizes past RustGIS's largest (80 points), drawn at it");
+            notes.add("marker sizes past HuaGIS's largest (80 points), drawn at it");
         } else if s < 0.0 {
             notes.add("marker sizes below 0, drawn at 0");
         }
@@ -555,7 +555,7 @@ fn style<'a>(s: &'a Value, notes: &mut Notes) -> Option<&'a str> {
     let v = s.get("style").filter(|v| !v.is_null())?;
     let style = v.as_str();
     if style.is_none() {
-        notes.add("styles RustGIS can't read, drawn as ArcGIS's default");
+        notes.add("styles HuaGIS can't read, drawn as ArcGIS's default");
     }
     style
 }
@@ -689,20 +689,20 @@ mod tests {
         for (info, said) in [
             (
                 json!({"renderer": {"type": "uniqueValue", "field1": "NAME", "uniqueValueInfos": []}}),
-                "its renderer by unique values lists none, drawn with RustGIS's single symbol",
+                "its renderer by unique values lists none, drawn with HuaGIS's single symbol",
             ),
             (
                 json!({"renderer": {"type": "classBreaks", "field": "NAME", "classBreakInfos": []}}),
-                "its renderer by class breaks lists none, drawn with RustGIS's single symbol",
+                "its renderer by class breaks lists none, drawn with HuaGIS's single symbol",
             ),
-            (json!({"renderer": {"type": "heatmap"}}), "its renderer, of a kind RustGIS doesn't read, drawn with RustGIS's single symbol"),
+            (json!({"renderer": {"type": "heatmap"}}), "its renderer, of a kind HuaGIS doesn't read, drawn with HuaGIS's single symbol"),
             (
                 json!({"renderer": {"type": "simple", "symbol": {"type": "esriSMS"}}}),
-                "a symbol for another kind of geometry, drawn with RustGIS's own",
+                "a symbol for another kind of geometry, drawn with HuaGIS's own",
             ),
             (
                 json!({"renderer": {"type": "simple", "symbol": {"type": "CIMSymbolReference"}}}),
-                "a symbol of a kind RustGIS doesn't read, drawn with RustGIS's own",
+                "a symbol of a kind HuaGIS doesn't read, drawn with HuaGIS's own",
             ),
         ] {
             let (l, notes) = styled(GeometryType::Polygon, info);
@@ -741,14 +741,14 @@ mod tests {
         let info = json!({"renderer": {"type": "simple", "symbol": {"type": "esriSMS", "style": "esriSMSPath", "color": [0, 0, 0, 255]}}});
         let (l, notes) = styled(GeometryType::Point, info);
         let Renderer::Single(s) = l.renderer else { panic!("a single symbol") };
-        assert_eq!((s.marker, notes.text().as_str()), (Marker::Circle, "marker shapes RustGIS doesn't draw, drawn as circles"));
+        assert_eq!((s.marker, notes.text().as_str()), (Marker::Circle, "marker shapes HuaGIS doesn't draw, drawn as circles"));
         // No style is a circle, as ArcGIS draws it.
         let info = json!({"renderer": {"type": "simple", "symbol": {"type": "esriSMS", "color": [0, 0, 0, 255]}}});
         assert!(styled(GeometryType::Point, info).1.is_empty());
         let info = json!({"renderer": {"type": "simple", "symbol": {"type": "esriSLS", "style": "esriSLSWavy", "color": [0, 0, 0, 255], "width": 1}}});
         let (l, notes) = styled(GeometryType::Polyline, info);
         assert!(l.line_strokes.is_empty(), "solid");
-        assert_eq!(notes.text(), "line styles RustGIS doesn't draw, drawn solid");
+        assert_eq!(notes.text(), "line styles HuaGIS doesn't draw, drawn solid");
         let info =
             json!({"renderer": {"type": "simple", "symbol": {"type": "esriSLS", "style": "esriSLSInsideFrame", "color": [0, 0, 0, 255]}}});
         assert!(styled(GeometryType::Polyline, info).1.is_empty(), "drawn solid, as ArcGIS draws it");
@@ -756,7 +756,7 @@ mod tests {
             json!({"renderer": {"type": "simple", "symbol": {"type": "esriSFS", "style": "esriSFSDotted", "color": [9, 9, 9, 255]}}});
         let (l, notes) = styled(GeometryType::Polygon, info);
         let Renderer::Single(s) = l.renderer else { panic!("a single symbol") };
-        assert_eq!((s.fill, notes.text().as_str()), (Rgba::rgb(9, 9, 9), "fill styles RustGIS doesn't draw, drawn solid"));
+        assert_eq!((s.fill, notes.text().as_str()), (Rgba::rgb(9, 9, 9), "fill styles HuaGIS doesn't draw, drawn solid"));
     }
 
     #[test]
@@ -777,7 +777,7 @@ mod tests {
             "outline": {"color": [0, 0, 0, 255], "width": 60}}}});
         assert_eq!(
             styled(GeometryType::Point, info).1.text(),
-            "line widths past RustGIS's widest (50 points), drawn at it; colours RustGIS can't read, drawn transparent; marker sizes past RustGIS's largest (80 points), drawn at it"
+            "line widths past HuaGIS's widest (50 points), drawn at it; colours HuaGIS can't read, drawn transparent; marker sizes past HuaGIS's largest (80 points), drawn at it"
         );
         // A colour of none, or null, is transparent as ArcGIS draws it, and in range says nothing.
         let info =
@@ -785,7 +785,7 @@ mod tests {
         assert!(styled(GeometryType::Point, info).1.is_empty());
         // A simple renderer without a symbol says so.
         let info = json!({"renderer": {"type": "simple"}});
-        assert_eq!(styled(GeometryType::Point, info).1.text(), "its renderer names no symbol, drawn with RustGIS's single symbol");
+        assert_eq!(styled(GeometryType::Point, info).1.text(), "its renderer names no symbol, drawn with HuaGIS's single symbol");
     }
 
     #[test]
@@ -807,7 +807,7 @@ mod tests {
         assert_eq!(
             notes.text(),
             "transparency past 0 to 100, brought into it; line widths below 0, drawn at 0; \
-             colours RustGIS can't read, drawn transparent; marker sizes past RustGIS's largest (80 points), drawn at it"
+             colours HuaGIS can't read, drawn transparent; marker sizes past HuaGIS's largest (80 points), drawn at it"
         );
         // Parts past 0 to 255, a negative size and a transparency below 0 are brought in, said.
         let info =
@@ -828,7 +828,7 @@ mod tests {
         let (l, notes) = styled(GeometryType::Point, info);
         let Renderer::Single(s) = l.renderer else { panic!("a single symbol") };
         assert_eq!(s.size, MAX_MARKER_SIZE);
-        assert_eq!(notes.text(), "picture markers, drawn as grey circles; marker sizes past RustGIS's largest (80 points), drawn at it");
+        assert_eq!(notes.text(), "picture markers, drawn as grey circles; marker sizes past HuaGIS's largest (80 points), drawn at it");
         // Not an object: nothing changes.
         for info in [json!(null), json!([]), json!("simple"), json!({"renderer": null})] {
             let (l, notes) = styled(GeometryType::Point, info);
@@ -839,7 +839,7 @@ mod tests {
         for renderer in [json!("simple"), json!([]), json!(3)] {
             let (l, notes) = styled(GeometryType::Point, json!({ "renderer": renderer }));
             assert_eq!(l.renderer, layer(GeometryType::Point).renderer);
-            assert_eq!(notes.text(), "its renderer, which RustGIS can't read, drawn with RustGIS's single symbol");
+            assert_eq!(notes.text(), "its renderer, which HuaGIS can't read, drawn with HuaGIS's single symbol");
         }
     }
 
@@ -899,7 +899,7 @@ mod tests {
             let (l, notes) = styled_rows(with_rows(GeometryType::Point, code, &[("a", value(1)), ("b", value(2))]), info);
             assert_eq!(l.renderer.symbol_for(&l.dataset, 0).fill, Rgba::rgb(255, 0, 0));
             assert_eq!(l.renderer.symbol_for(&l.dataset, 1).fill, Rgba::rgb(0, 0, 255));
-            assert_eq!(notes.text(), "classes with no value RustGIS can read, left out");
+            assert_eq!(notes.text(), "classes with no value HuaGIS can read, left out");
         }
         // In a text field, a value stays as it is.
         assert_eq!(class_value(&json!("1.0"), FieldType::Text).as_deref(), Some("1.0"));
@@ -945,7 +945,7 @@ mod tests {
         assert_eq!(classes.first().map(|c| c.1.fill), Some(Ramp::default().pick(0, 2).with_alpha(base.fill.a())));
         assert_eq!(
             notes.text(),
-            "a symbol of a kind RustGIS doesn't read, drawn with RustGIS's own; a symbol for another kind of geometry, drawn with RustGIS's own"
+            "a symbol of a kind HuaGIS doesn't read, drawn with HuaGIS's own; a symbol for another kind of geometry, drawn with HuaGIS's own"
         );
     }
 
@@ -956,27 +956,27 @@ mod tests {
         for (renderer, said) in [
             (
                 json!({"type": "uniqueValue", "field1": "NAME", "field2": "KIND", "fieldDelimiter": ",", "uniqueValueInfos": infos.clone()}),
-                "its renderer by the values of several fields, drawn with RustGIS's single symbol",
+                "its renderer by the values of several fields, drawn with HuaGIS's single symbol",
             ),
             (
                 json!({"type": "uniqueValue", "field1": "NAME", "field2": "", "field3": "KIND", "uniqueValueInfos": infos.clone()}),
-                "its renderer by the values of several fields, drawn with RustGIS's single symbol",
+                "its renderer by the values of several fields, drawn with HuaGIS's single symbol",
             ),
             (
                 json!({"type": "uniqueValue", "field1": "NAME", "valueExpression": "$feature.NAME", "uniqueValueInfos": infos.clone()}),
-                "its renderer by an expression (Arcade), drawn with RustGIS's single symbol",
+                "its renderer by an expression (Arcade), drawn with HuaGIS's single symbol",
             ),
             (
                 json!({"type": "uniqueValue", "uniqueValueInfos": infos.clone()}),
-                "its renderer names no field, drawn with RustGIS's single symbol",
+                "its renderer names no field, drawn with HuaGIS's single symbol",
             ),
             (
                 json!({"type": "uniqueValue", "field1": "KIND", "uniqueValueInfos": infos.clone()}),
-                "its renderer's field, which the layer hasn't, drawn with RustGIS's single symbol",
+                "its renderer's field, which the layer hasn't, drawn with HuaGIS's single symbol",
             ),
             (
                 json!({"type": "classBreaks", "field": "NAME", "normalizationType": "esriNormalizeByField", "normalizationField": "AREA"}),
-                "its renderer by class breaks of a normalised value, drawn with RustGIS's single symbol",
+                "its renderer by class breaks of a normalised value, drawn with HuaGIS's single symbol",
             ),
         ] {
             let (l, notes) = styled(GeometryType::Polygon, json!({ "renderer": renderer }));
@@ -1020,7 +1020,7 @@ mod tests {
         assert_eq!(breaks.as_slice(), [20.0, 30.0], "each bound once");
         assert_eq!(
             notes.text(),
-            "classes with no upper bound RustGIS can read, left out; classes with the upper bound of one before, left out; \
+            "classes with no upper bound HuaGIS can read, left out; classes with the upper bound of one before, left out; \
              values between its classes, drawn in the class above; \
              values below its first class or above its last, drawn in the first or last class; features with no value, drawn grey; \
              its background fill under the class symbols, left out"
@@ -1044,8 +1044,8 @@ mod tests {
         assert_eq!((s.marker, s.size, s.stroke_width, l.transparency), (Marker::Circle, base.size, 0.0, 0.0));
         assert_eq!(
             notes.text(),
-            "a transparency RustGIS can't read, left out; styles RustGIS can't read, drawn as ArcGIS's default; \
-             line widths RustGIS can't read, drawn at RustGIS's; marker sizes RustGIS can't read, drawn at RustGIS's"
+            "a transparency HuaGIS can't read, left out; styles HuaGIS can't read, drawn as ArcGIS's default; \
+             line widths HuaGIS can't read, drawn at HuaGIS's; marker sizes HuaGIS can't read, drawn at HuaGIS's"
         );
     }
 
@@ -1086,7 +1086,7 @@ mod tests {
         // A lower bound that isn't a number is said; one absent or null isn't.
         for (min, first) in [(json!("low"), json!(10)), (json!(0), json!({"v": 1}))] {
             let (_, notes) = styled_rows(rows(10), breaks(min, first));
-            assert_eq!(notes.text(), "lower bounds RustGIS can't read, left out");
+            assert_eq!(notes.text(), "lower bounds HuaGIS can't read, left out");
         }
         let (_, notes) = styled_rows(rows(10), breaks(json!(null), json!(10)));
         assert!(notes.is_empty(), "{}", notes.text());

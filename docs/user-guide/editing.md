@@ -186,7 +186,7 @@ an untilted, non-globe Earth view. The geometry commands (`edit.addBox`, `edit.u
 grid on an Earth map. Boxes crossing the antimeridian, the polar editing limit, and unsupported
 projection or datum transformations are refused. The grid is frozen for an existing box.
 Scripts can supply an original image grid
-from `raster::geotiff::read_image_grid` through `rustgis_engine::box_edit::Frame::from_grid`;
+from `raster::geotiff::read_image_grid` through `huagis_engine::box_edit::Frame::from_grid`;
 then the box dimensions and centre are original image pixels, including for rotated/skewed
 GeoTIFFs. This does not bind a layer to an image or save image metadata.
 
@@ -338,8 +338,8 @@ if it has a selection, otherwise the first layer with selected features. Paste (
 adds them to the layer selected in Layers, matching fields by name and converting values to the
 destination field types; unmatched fields stay empty. Geometry types must match. **Paste Special**
 adds them as a new layer instead. Copied features also go on the system clipboard as GeoJSON, so
-they can be pasted into another RustGIS window or a text editor, and GeoJSON copied elsewhere
-pastes into RustGIS. **Copy Path** copies the selected layer's data source path.
+they can be pasted into another HuaGIS window or a text editor, and GeoJSON copied elsewhere
+pastes into HuaGIS. **Copy Path** copies the selected layer's data source path.
 
 Whole-layer copying is separate: use **Copy Layer** or **Copy Group** and **Paste Layer** in the
 Layers pane's context menus to preserve symbology and other layer settings, including when
@@ -365,7 +365,7 @@ path ends in `.jpg`, `.jpeg`, `.png` or `.webp`, with fields taken in the order 
 address that can be fetched comes before a plain `http://` one or one on the local network. Fields
 such as `image_page_url` or `image_credit` stay links or text in the list.
 
-A picture from RustGIS's own asset server (`https://assets.rustgis.app/…`) is fetched as the pop-up
+A picture from HuaGIS's own asset server (`https://assets.rustgis.app/…`) is fetched as the pop-up
 opens. A picture from any other server isn't: the pop-up shows **Show Picture** and the server's
 name, and fetches nothing until you click it, because the request tells that server that someone
 opened the data (see [Privacy](../privacy.md)). A spinner shows while a picture is fetched. PNG, JPEG,
@@ -386,7 +386,7 @@ styles), beneath the map's own layers. Each shows its tile layer and source laye
 buildings`) and its attributes; tile features can't be selected or zoomed to.
 
 They ask WMS layers too (WMS tile layers that are shown and, as far as their service's
-capabilities say, queryable): RustGIS sends the service a standard GetFeatureInfo request for the
+capabilities say, queryable): HuaGIS sends the service a standard GetFeatureInfo request for the
 point (WMS 1.3.0 or 1.1.1, as in the layer's address), asking for GeoJSON when it offers it, else
 GML, other XML, plain text or HTML. While it asks, the pop-up says "Asking the map service…".
 When something else is under the click, it waits up to 4 seconds for every layer asked to answer,
@@ -394,7 +394,7 @@ then shows the features found and answered together, in drawing order; answers t
 join it as they arrive. When nothing else is, it waits until an answer has features, and closes
 once every layer asked has answered (or failed) without any.
 When the service answers with an error in that format (swisstopo's MapServer can't write some of
-its layers as GeoJSON, but answers them in GML), RustGIS asks again in the next format it offers,
+its layers as GeoJSON, but answers them in GML), HuaGIS asks again in the next format it offers,
 and keeps asking that layer in it for the rest of the session.
 Topmost asks only the highest WMS layer that can be asked at the point (one that covers it and is
 queryable), and only when it is drawn over the feature found, or nothing was found; its features

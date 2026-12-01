@@ -513,7 +513,7 @@ pub(crate) fn add(s: &mut Session, p: &Value) -> CmdResult {
             // Absolute, so the project finds the store again from anywhere.
             let full = std::path::absolute(&d).map(|p| p.display().to_string()).unwrap_or(d);
             // A window is kept in the project as a GeoTIFF, as a web store's slice is, and its
-            // label only names it: an older RustGIS reading the folder again by the label would
+            // label only names it: an older HuaGIS reading the folder again by the label would
             // read the whole slice and save it back without the window. The layer is read from
             // its GeoTIFF (embedded bytes come before a path, in older versions too); its path
             // only keeps where the store is, for a series or summary from the layer once the
@@ -561,7 +561,7 @@ pub(crate) fn add(s: &mut Session, p: &Value) -> CmdResult {
     }
 }
 
-// --- Following the time slider (opengeos/RustGIS#554) --------------------------------------------
+// --- Following the time slider (huagis/HuaGIS#554) --------------------------------------------
 
 /// Slices kept for layers that follow the time slider, by store and selection: the last few, so
 /// stepping back and forth or looping doesn't read them again.
@@ -1396,7 +1396,7 @@ fn add_following(s: &mut Session, p: &Value) -> CmdResult {
     }
 }
 
-// --- A point's time series (opengeos/RustGIS#555) -------------------------------------------------
+// --- A point's time series (huagis/HuaGIS#555) -------------------------------------------------
 
 /// The store a series reads, and what of it: from a Zarr layer (one that follows the time slider,
 /// or a slice: its store, variable and steps), or from the parameters.
@@ -1592,7 +1592,7 @@ fn series(s: &mut Session, p: &Value) -> CmdResult {
     }
 }
 
-// --- A summary over time (opengeos/RustGIS#556) ----------------------------------------------------
+// --- A summary over time (huagis/HuaGIS#556) ----------------------------------------------------
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use super::cube::Stat;

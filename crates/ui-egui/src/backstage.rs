@@ -178,7 +178,7 @@ fn about(ui: &mut Ui, t: &Tokens) {
     ui.add_space(8.0);
     crate::i18n::paragraph(
         ui,
-        "HuaGIS is a free and open-source GIS written in pure Rust. It runs on the desktop and in the browser, and every action is a command you can also run from the command line.",
+        "HuaGIS is a modern GIS for mapping, analyzing and sharing geospatial data on the desktop and in the browser. Every action is a command you can also run from the command line.",
         regular(12.5),
         t.text,
     );
@@ -187,7 +187,7 @@ fn about(ui: &mut Ui, t: &Tokens) {
     ui.add_space(8.0);
     crate::i18n::paragraph(
         ui,
-        "Sample data © Natural Earth (public domain). HuaGIS is licensed under Apache-2.0.",
+        "Sample data © Natural Earth (public domain).",
         regular(12.5),
         t.text_dim,
     );

@@ -2,7 +2,7 @@
 //! a command the app already has, so the menus add no behaviour of their own: File, View and Help
 //! items run their commands as the ribbon does (asking to save first when one would replace the
 //! project), the Edit items work as their keys do (on a focused text field, ModelBuilder's canvas,
-//! or the project), and Quit RustGIS asks to save unsaved changes. The shortcuts shown are the
+//! or the project), and Quit HuaGIS asks to save unsaved changes. The shortcuts shown are the
 //! keymap's, and items grey out as their commands do; Undo and Redo don't, since a text field
 //! undoes its own text when the project has nothing to undo.
 //!
@@ -78,7 +78,6 @@ const MENUS: &[(&str, &[Entry])] = &[
         "HuaGIS",
         &[
             Item("About HuaGIS", Command("ui.about", ""), None),
-            Item("Check for Updates…", Command("ui.checkUpdate", ""), None),
             Separator,
             Item("Settings…", Command("ui.tab", r#"{"tab":"Settings"}"#), Some((Key::Comma, false))),
             Separator,
@@ -141,12 +140,7 @@ const MENUS: &[(&str, &[Entry])] = &[
     ("Window", &[Entry::Std(Std::Minimize), Entry::Std(Std::Zoom), Separator, Entry::Std(Std::BringAllToFront)]),
     (
         "Help",
-        &[
-            Item("HuaGIS Help", Command("ui.learn", ""), None),
-            Item("Keyboard Shortcuts", Command("ui.shortcuts", ""), None),
-            Separator,
-            Item("Report an Issue", Command("ui.learn", r#"{"url":"https://github.com/opengeos/RustGIS/issues/new/choose"}"#), None),
-        ],
+        &[Item("Keyboard Shortcuts", Command("ui.shortcuts", ""), None)],
     ),
 ];
 
@@ -330,7 +324,7 @@ fn std_item(s: Std, lang: Lang) -> PredefinedMenuItem {
     let t = |s: &str| Some(label(lang, s).to_string());
     match s {
         Std::Services => PredefinedMenuItem::services(t("Services").as_deref()),
-        Std::Hide => PredefinedMenuItem::hide(t("Hide RustGIS").as_deref()),
+        Std::Hide => PredefinedMenuItem::hide(t("Hide HuaGIS").as_deref()),
         Std::HideOthers => PredefinedMenuItem::hide_others(t("Hide Others").as_deref()),
         Std::ShowAll => PredefinedMenuItem::show_all(t("Show All").as_deref()),
         Std::Minimize => PredefinedMenuItem::minimize(t("Minimize").as_deref()),

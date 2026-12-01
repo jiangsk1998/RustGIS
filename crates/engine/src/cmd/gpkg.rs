@@ -99,7 +99,7 @@ fn add_layer(s: &mut Session, p: &Value) -> CmdResult {
         if editable.skipped > 0 {
             s.notify(
                 format!(
-                    "{name}: {} rows with a geometry RustGIS can't read weren't loaded; saving leaves them as they are",
+                    "{name}: {} rows with a geometry HuaGIS can't read weren't loaded; saving leaves them as they are",
                     editable.skipped
                 ),
                 false,
@@ -380,7 +380,7 @@ pub(super) fn read_candidate(name: &str, edit: &rustgis_map::source::GpkgEdit) -
         ));
     }
     if editable.skipped > 0 {
-        notes.push(format!("{} rows with a geometry RustGIS can't read weren't loaded; saving leaves them as they are", editable.skipped));
+        notes.push(format!("{} rows with a geometry HuaGIS can't read weren't loaded; saving leaves them as they are", editable.skipped));
     }
     if let Some(note) = rustgis_data::source::unread_dates_note(&info.fields, &editable.unread_dates) {
         notes.push(format!("{note}; saving leaves them as they are unless they're edited"));

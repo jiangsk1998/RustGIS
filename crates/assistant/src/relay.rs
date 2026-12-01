@@ -1,8 +1,8 @@
 //! A loopback relay: an MCP client drives the session of the desktop app that is already open.
 //!
 //! The app starts a listener with its `ui.mcpRelay` command (off until then), and
-//! `rustgis-cli mcp --attach` connects to it. The relay is the same [`crate::mcp`] protocol as
-//! `rustgis-cli mcp`, one JSON-RPC message per line, so there is no second command protocol:
+//! `huagis-cli mcp --attach` connects to it. The relay is the same [`crate::mcp`] protocol as
+//! `huagis-cli mcp`, one JSON-RPC message per line, so there is no second command protocol:
 //! every action reaches the open [`Session`] through [`Session::run`], one undo step per command,
 //! exactly as the private-session server does.
 //!
@@ -35,12 +35,12 @@ use crate::mcp::{Server, expects_reply};
 mod http;
 pub use http::{HTTP_PATH, HTTP_PORT, HTTP_PORT_ENV, default_http_port, http_token, http_token_path};
 
-/// The port `rustgis-cli mcp --attach` connects to unless it names another. (GeoLibre's runner
+/// The port `huagis-cli mcp --attach` connects to unless it names another. (GeoLibre's runner
 /// is 8766; the relay takes the next one.)
 pub const DEFAULT_PORT: u16 = 8767;
 
 /// The environment variable that changes the relay's default port, for the app and
-/// `rustgis-cli mcp --attach` alike (a second app, or a port another program holds).
+/// `huagis-cli mcp --attach` alike (a second app, or a port another program holds).
 pub const PORT_ENV: &str = "RUSTGIS_MCP_PORT";
 
 /// The port the relay listens on, and `--attach` connects to, unless one is named:
@@ -128,7 +128,7 @@ struct Request {
     state: Arc<AtomicU8>,
 }
 
-/// A RustGIS-side approval, scoped to one exact MCP message and one run's grant.
+/// A HuaGIS-side approval, scoped to one exact MCP message and one run's grant.
 #[derive(Clone)]
 pub struct Approval {
     pub id: u64,
@@ -177,7 +177,7 @@ struct Shared {
     full_access: AtomicBool,
     /// Run-scoped tokens and what each allows ([`Relay::grant`]), by token.
     grants: Mutex<HashMap<String, (bool, PathBuf)>>,
-    /// Local-agent grants require RustGIS approval unless their explicit auto setting is on.
+    /// Local-agent grants require HuaGIS approval unless their explicit auto setting is on.
     reviewed: Mutex<HashMap<String, bool>>,
     approvals: Mutex<Vec<Approval>>,
     /// The connections attached with a grant, by connection id, so revoking it closes them.
@@ -298,7 +298,7 @@ impl Shared {
     }
 }
 
-/// A run-scoped token ([`Relay::grant`]): its file, for `rustgis-cli mcp --attach PORT
+/// A run-scoped token ([`Relay::grant`]): its file, for `huagis-cli mcp --attach PORT
 /// --token-file FILE`. Dropping it revokes the token, removes the file and closes the
 /// connections that attached with it.
 pub struct Grant {
@@ -408,7 +408,7 @@ impl std::fmt::Debug for Relay {
 /// system's temporary folder. [`token_path`] and [`read_token`] use the same folder.
 pub fn token_dir() -> PathBuf {
     if let Some(runtime) = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).filter(|p| p.is_absolute() && p.is_dir()) {
-        return runtime.join("rustgis");
+        return runtime.join("huagis");
     }
     let user: String = std::env::var("USER")
         .or_else(|_| std::env::var("USERNAME"))
@@ -421,13 +421,13 @@ pub fn token_dir() -> PathBuf {
 }
 
 /// The token file for `port`, in [`token_dir`]. The relay writes it when it starts (readable by
-/// this user only) and removes it when it stops; `rustgis-cli mcp --attach` reads it through
+/// this user only) and removes it when it stops; `huagis-cli mcp --attach` reads it through
 /// [`read_token`], so no token ever travels through a command line, an argument or the clipboard.
 pub fn token_path(port: u16) -> PathBuf {
     token_dir().join(format!("{port}.token"))
 }
 
-/// Reads the token the running relay on `port` wrote, for `rustgis-cli mcp --attach`. The folder
+/// Reads the token the running relay on `port` wrote, for `huagis-cli mcp --attach`. The folder
 /// and file must be this user's: a regular file, not a symlink, both owned by the user running
 /// this process, and private to that user (no group or other access).
 pub fn read_token(port: u16) -> Result<String, String> {
@@ -568,7 +568,7 @@ impl Relay {
         }
         let listener = TcpListener::bind(addr).map_err(|e| {
             if e.kind() == std::io::ErrorKind::AddrInUse {
-                format!("{addr}: the port is in use (another RustGIS, or another program); set {PORT_ENV} to another port")
+                format!("{addr}: the port is in use (another HuaGIS, or another program); set {PORT_ENV} to another port")
             } else {
                 format!("{addr}: {e}")
             }
@@ -669,7 +669,7 @@ impl Relay {
             "started_at": crate::chatgpt::rfc3339(i64::try_from(started).unwrap_or(0)),
             "version": env!("CARGO_PKG_VERSION"),
             "token_file": shared.token_file,
-            "attach": format!("rustgis-cli mcp --attach {}", shared.port),
+            "attach": format!("huagis-cli mcp --attach {}", shared.port),
             // MCP over HTTP, once it runs (the file is written again when it starts).
             "http_url": lock(&shared.http_port).map(|p| format!("http://127.0.0.1:{p}{}", http::HTTP_PATH)),
             "http_token_file": lock(&shared.http_port).and(http_token_path()),
@@ -751,7 +751,7 @@ impl Relay {
         self.complete_archive_read(s, result, None);
     }
 
-    /// Ends the admitted archive command for good because RustGIS is closing: `why` answers it
+    /// Ends the admitted archive command for good because HuaGIS is closing: `why` answers it
     /// and every remaining request of its message, none of which runs, and the slot is cleared.
     pub fn abandon_archive_read(&self, s: &mut Session, why: String) {
         self.complete_archive_read(s, Err(why.clone()), Some(&why));
@@ -854,7 +854,7 @@ impl Relay {
     }
 
     /// With automatic approval off, gated MCP messages attached with this grant wait for
-    /// RustGIS-side approval. Neither --yes nor the global relay checkbox widens the grant.
+    /// HuaGIS-side approval. Neither --yes nor the global relay checkbox widens the grant.
     pub fn grant_reviewed(&self, auto: bool) -> Result<Grant, String> {
         let grant = self.grant(true)?;
         let grants = lock(&self.owner.shared.grants);
@@ -1428,7 +1428,7 @@ fn connection(stream: TcpStream, slot: &mut Slot) {
             && app_busy(&shared, asked_at)
             && state.compare_exchange(PENDING, CANCELLED, SeqCst, SeqCst).is_ok()
         {
-            let busy = "RustGIS isn't drawing (a dialog is open, a long task is running, or its window is hidden); the request was not run, try again when it is back";
+            let busy = "HuaGIS isn't drawing (a dialog is open, a long task is running, or its window is hidden); the request was not run, try again when it is back";
             if !send_line(&mut output, &error_reply(&id, BUSY_CODE, busy)) {
                 return;
             }
@@ -1819,7 +1819,7 @@ mod tests {
         read_token(relay.port()).unwrap()
     }
 
-    /// Attaches a client the way `rustgis-cli mcp --attach` does.
+    /// Attaches a client the way `huagis-cli mcp --attach` does.
     fn attach(client: &mut TcpStream, relay: &Relay, access: bool) {
         let hello = json!({"jsonrpc": "2.0", "method": "rustgis/attach", "params": {"access": access, "token": token(relay)}});
         writeln!(client, "{hello}").unwrap();

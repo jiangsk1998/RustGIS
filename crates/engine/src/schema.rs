@@ -30,19 +30,19 @@ impl JsonSchema for Open {
 }
 
 /// The schema as [`PATH`] holds it: JSON Schema 2020-12, with the formats it covers (the one this
-/// RustGIS writes and the newest it reads) and the capabilities it knows, so changing any of them
+/// HuaGIS writes and the newest it reads) and the capabilities it knows, so changing any of them
 /// changes the file too.
 ///
 /// An error when the generated schema has no `properties.format` to bound, so a change to how
 /// the project is saved can't drop the constraints below without notice.
 pub fn project() -> Result<serde_json::Value, String> {
     let mut schema = schemars::generate::SchemaSettings::draft2020_12().into_generator().into_root_schema_for::<Project>();
-    schema.insert("$id".into(), format!("https://raw.githubusercontent.com/opengeos/RustGIS/main/{PATH}").into());
-    schema.insert("title".into(), "RustGIS project (.rgis)".into());
+    schema.insert("$id".into(), format!("https://raw.githubusercontent.com/huagis/HuaGIS/main/{PATH}").into());
+    schema.insert("title".into(), "HuaGIS project (.rgis)".into());
     schema.insert(
         "description".into(),
         format!(
-            "A RustGIS project file, as RustGIS reads it. Generated from the Rust types by `cargo xtask schema`; don't edit it by hand. It writes format {FORMAT} and reads formats up to {READ_FORMAT}."
+            "A HuaGIS project file, as HuaGIS reads it. Generated from the Rust types by `cargo xtask schema`; don't edit it by hand. It writes format {FORMAT} and reads formats up to {READ_FORMAT}."
         )
         .into(),
     );
@@ -55,7 +55,7 @@ pub fn project() -> Result<serde_json::Value, String> {
         .and_then(serde_json::Value::as_object_mut)
         .ok_or("the project schema has no `properties`: the project is no longer saved as an object")?;
     // A newer format is refused (`check_format`), and so is a `requires` naming a capability this
-    // RustGIS doesn't know, listing more than MAX_REQUIRES or holding anything but names (null is
+    // HuaGIS doesn't know, listing more than MAX_REQUIRES or holding anything but names (null is
     // nothing required).
     properties
         .get_mut("format")
@@ -68,7 +68,7 @@ pub fn project() -> Result<serde_json::Value, String> {
     properties.insert(
         "requires".into(),
         serde_json::json!({
-            "description": "The capabilities this file needs past its format, each one this RustGIS knows.",
+            "description": "The capabilities this file needs past its format, each one this HuaGIS knows.",
             "type": ["array", "null"],
             "maxItems": MAX_REQUIRES,
             "items": { "type": "string", "enum": CAPABILITIES }

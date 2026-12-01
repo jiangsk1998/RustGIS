@@ -932,7 +932,7 @@ mod tests {
         );
     }
 
-    /// Indexed FlatGeobuf conversion drops empty polygons in GDAL, before RustGIS reads it.
+    /// Indexed FlatGeobuf conversion drops empty polygons in GDAL, before HuaGIS reads it.
     /// Both a new conversion and a cache hit must say how many source features were lost.
     #[test]
     fn conversion_reports_empty_polygons_left_out_but_not_clean_input() {
@@ -951,7 +951,7 @@ mod tests {
                 let source = super::super::open_path(&converted[0].path, None).unwrap();
                 let batch = source.read(&super::super::Request { extent: None, limit: 10 }).unwrap();
                 assert_eq!(batch.features.len(), 1);
-                assert_eq!(batch.skipped, 0, "GDAL dropped the feature before RustGIS read it");
+                assert_eq!(batch.skipped, 0, "GDAL dropped the feature before HuaGIS read it");
                 if lossy {
                     assert_eq!(notes, vec!["lossy: GDAL conversion left out 1 of 2 source features"]);
                 } else {

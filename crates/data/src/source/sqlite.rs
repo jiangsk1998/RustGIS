@@ -168,7 +168,7 @@ impl SqliteSource {
         // The primary key, else the rowid.
         let (cols, key) = columns(&conn, &table)?;
         if key.is_none() && without_rowid(&conn, &table)? {
-            return Err(DataError::Format(format!("{table} is a WITHOUT ROWID table, whose rows have no id RustGIS can use")));
+            return Err(DataError::Format(format!("{table} is a WITHOUT ROWID table, whose rows have no id HuaGIS can use")));
         }
         let named = gpkg_named(&conn, &table).or_else(|| spatialite_named(&conn, &table));
         let detection = sqlite_detect::detect(&cols, named, |column| sample_blobs(&conn, &table, column));

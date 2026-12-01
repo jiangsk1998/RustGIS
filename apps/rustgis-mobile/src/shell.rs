@@ -563,7 +563,7 @@ impl egui::DroppedFile for Pushed {
 /// gave no such folder.
 pub fn pushed(dir: Option<PathBuf>, app: &mut RustGisApp) -> Vec<PathBuf> {
     let Some(dir) = dir else {
-        app.session.warn(tl!("This device gives RustGIS no folder for files put on it: there are no pushed files to open."));
+        app.session.warn(tl!("This device gives HuaGIS no folder for files put on it: there are no pushed files to open."));
         return Vec::new();
     };
     let entries = match std::fs::read_dir(&dir) {
@@ -623,7 +623,7 @@ pub fn pushed(dir: Option<PathBuf>, app: &mut RustGisApp) -> Vec<PathBuf> {
 pub fn front_end(folders: bool) -> RustGisApp {
     let mut app = RustGisApp::with_sample();
     if !folders {
-        app.session.warn(tl!("This device gives RustGIS no folder of its own: settings, the tile cache and recovery copies are off."));
+        app.session.warn(tl!("This device gives HuaGIS no folder of its own: settings, the tile cache and recovery copies are off."));
     }
     // As on the desktop: commands run on the window's thread must not hold it.
     app.session.in_place_wait = false;
@@ -663,7 +663,7 @@ pub fn run<P: Phone + 'static>(
     app.chrome = Some(rustgis_ui_touch::chrome);
     app.session.mark_saved();
     eframe::run_native(
-        "RustGIS",
+        "HuaGIS",
         options,
         Box::new(move |_cc| {
             Ok(Box::new(App {

@@ -786,7 +786,7 @@ impl Terrio {
 }
 
 /// What a transformation had to do that changes where places land: a datum transformation that
-/// needs a grid RustGIS doesn't have, so the next one was used (NAD27's to WGS 84 then places
+/// needs a grid HuaGIS doesn't have, so the next one was used (NAD27's to WGS 84 then places
 /// features about 10 m off). The flags terrio-crs keeps for a transformer are turned into notes
 /// by [`grid_note`].
 fn record_warning(message: String) {
@@ -813,10 +813,10 @@ fn record_warning(message: String) {
     }
 }
 
-/// A transformer RustGIS didn't keep ([`MAX_BUILT`]) needed a missing grid: [`record_warning`].
+/// A transformer HuaGIS didn't keep ([`MAX_BUILT`]) needed a missing grid: [`record_warning`].
 static UNNAMED_NEEDS_GRID: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// Whether a coordinate system RustGIS can't name, one of more than [`MAX_BUILT`] used this run,
+/// Whether a coordinate system HuaGIS can't name, one of more than [`MAX_BUILT`] used this run,
 /// needed a missing datum grid since this was last asked: for the session to say so.
 pub fn take_unnamed_grid_need() -> bool {
     UNNAMED_NEEDS_GRID.swap(false, std::sync::atomic::Ordering::Relaxed)
@@ -834,7 +834,7 @@ fn needs_grid() -> &'static std::sync::Mutex<Vec<String>> {
     NEEDS.get_or_init(Default::default)
 }
 
-/// The note for `crs`, when its most accurate datum transformation needed a grid RustGIS doesn't
+/// The note for `crs`, when its most accurate datum transformation needed a grid HuaGIS doesn't
 /// have yet, so the next one was used: for the app to say once (`Session`'s notices). A system
 /// that hasn't needed one, or hasn't been used, has none.
 pub fn grid_note(crs: Crs) -> Option<String> {
@@ -856,7 +856,7 @@ pub fn definition_and_label(crs: Crs) -> Option<(String, String)> {
 /// ([`needs_a_missing_grid`]), `names` naming them (the app lists a few and counts the rest):
 /// one notice for all of them, with their count.
 pub fn grid_notes_text(count: usize, names: &str) -> String {
-    const TAIL: &str = "the most accurate datum transformation needs a grid RustGIS doesn't have yet, so the next one was used; places may be metres off (NAD27, for one, is about 10 m off without its grid)";
+    const TAIL: &str = "the most accurate datum transformation needs a grid HuaGIS doesn't have yet, so the next one was used; places may be metres off (NAD27, for one, is about 10 m off without its grid)";
     match count {
         1 => format!("{names}: {TAIL}"),
         _ => format!("{count} coordinate systems ({names}): {TAIL}"),
@@ -894,7 +894,7 @@ fn area_centre_uncached(code: u16) -> Option<Coord> {
     Some(Coord::new(lon, (s + n) / 2.0))
 }
 
-/// Whether a definition's most accurate datum transformation needs a grid RustGIS doesn't have,
+/// Whether a definition's most accurate datum transformation needs a grid HuaGIS doesn't have,
 /// asked once per definition at a place where it is used (`at`: the middle of an EPSG code's area
 /// of use): terrio-crs notes a missing grid by the first place a transformer takes, which may be
 /// one where the grid doesn't reach (a world map's corner), and then never again. A system
@@ -956,7 +956,7 @@ pub fn grid_note_of(def: &str, label: &str) -> Option<String> {
     needs_a_missing_grid(def).then(|| grid_notes_text(1, label))
 }
 
-/// Whether a definition's most accurate datum transformation needed a grid RustGIS doesn't have,
+/// Whether a definition's most accurate datum transformation needed a grid HuaGIS doesn't have,
 /// as far as it has been used or probed ([`probe_grid`]).
 pub fn needs_a_missing_grid(def: &str) -> bool {
     let map = built().lock().unwrap_or_else(|e| e.into_inner());
@@ -999,7 +999,7 @@ impl std::fmt::Debug for Transformer {
 /// central one (#1701), by PROJ's name.
 const WORLD_METHODS: [&str; 3] = ["natearth", "wintri", "eck4"];
 
-/// No datum grids yet (opengeos/RustGIS#2032, A4): none read from the computer's PROJ folders,
+/// No datum grids yet (huagis/HuaGIS#2032, A4): none read from the computer's PROJ folders,
 /// from paths a definition names (a project file's), or downloaded, so a place lands where it does
 /// on every computer and in the browser. A transformation that needs one takes the next PROJ
 /// lists, and says so ([`grid_note`]). Set before terrio-crs builds any transformer.
@@ -1226,7 +1226,7 @@ mod tests {
         }
     }
 
-    /// NAD27's most accurate transformation needs a grid RustGIS doesn't have: the next one is
+    /// NAD27's most accurate transformation needs a grid HuaGIS doesn't have: the next one is
     /// used (about 10 m), and its note names the system. WGS 84's UTM has none.
     #[test]
     fn a_missing_datum_grid_is_noted() {
@@ -1260,7 +1260,7 @@ mod tests {
         assert_eq!(area_centre(22300), None);
     }
 
-    /// A missing grid that only a transformer RustGIS doesn't keep met is said unnamed, once; one
+    /// A missing grid that only a transformer HuaGIS doesn't keep met is said unnamed, once; one
     /// met by a definition being built is that definition's.
     #[test]
     fn a_missing_grid_without_a_name_is_flagged_once() {
@@ -1397,7 +1397,7 @@ mod tests {
     }
 
     /// A world projection on a sphere whose radius isn't finite and positive places nothing,
-    /// either way (#2038, which checked RustGIS's own world projections before terrio-crs took
+    /// either way (#2038, which checked HuaGIS's own world projections before terrio-crs took
     /// them over); one of 1 m or the Earth's still works, with its offsets.
     #[test]
     fn world_projections_with_invalid_radii_place_nothing() {
@@ -1639,7 +1639,7 @@ mod tests {
         assert!((back.x - lonlat.0).abs() < 1e-7 && (back.y - lonlat.1).abs() < 1e-7, "EPSG:{code}: {back:?}");
     }
 
-    /// EPSG codes 9020–20003 come from the built-in gap table (opengeos/RustGIS#198); the
+    /// EPSG codes 9020–20003 come from the built-in gap table (huagis/HuaGIS#198); the
     /// expected coordinates are pyproj's (PROJ 9.8, EPSG dataset v12.029).
     #[test]
     fn codes_crs_definitions_lacks() {
@@ -1659,7 +1659,7 @@ mod tests {
         check(9377, (-74.08, 4.65), (4_880_256.854, 2_071_911.388), 0.01);
         assert_eq!(Crs::parse("EPSG:9377"), Ok(Crs::Epsg(9377)));
         assert_eq!(Crs::parse("urn:ogc:def:crs:EPSG::9377"), Ok(Crs::Epsg(9377)));
-        // VN-2000 UTM zones 48N and 49N (opengeos/RustGIS#684)
+        // VN-2000 UTM zones 48N and 49N (huagis/HuaGIS#684)
         assert_eq!(Crs::parse("EPSG:3405"), Ok(Crs::Epsg(3405)));
         assert_eq!(Crs::parse("EPSG:3406"), Ok(Crs::Epsg(3406)));
         for bare in ["VN-2000", "VN2000", "vn-2000", "vn2000", "  VN-2000  ", "VN 2000", "vn_2000"] {
@@ -1857,7 +1857,7 @@ mod tests {
         assert_eq!(unusable_epsg(28707), "the coordinate system EPSG:28707 isn't supported");
     }
 
-    /// The ESRI table (opengeos/RustGIS#213) is in order and holds only projected systems on Earth.
+    /// The ESRI table (huagis/HuaGIS#213) is in order and holds only projected systems on Earth.
     #[test]
     fn esri_table_is_sound() {
         let defs = super::super::esri::DEFS;
@@ -1872,7 +1872,7 @@ mod tests {
         assert_eq!(esri_codes().count(), defs.len());
         // South America Albers Equal Area Conic, which opened the issue.
         assert!(esri_proj4(102033).is_some_and(|d| d.contains("+proj=aea") && d.contains("+lon_0=-60")));
-        // Left out: World Miller (left out when RustGIS computed it on a sphere), a lunar system, a
+        // Left out: World Miller (left out when HuaGIS computed it on a sphere), a lunar system, a
         // Hammer–Aitoff PROJ can't write as a string, and codes that don't exist.
         for code in [54003, 103877, 54044, 0, 4326, u32::MAX] {
             assert_eq!(esri_proj4(code), None, "ESRI:{code}");

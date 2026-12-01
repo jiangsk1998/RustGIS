@@ -1,17 +1,17 @@
 # Command Line
 
-`rustgis-cli` runs RustGIS engine commands headlessly, using the same ids as the app.
+`huagis-cli` runs HuaGIS engine commands headlessly, using the same ids as the app.
 Window and pane commands (`ui.*`) belong to the app and are not available in a private CLI session.
 
 ```sh
-rustgis-cli commands                  # every command id with its parameters
-rustgis-cli tools                     # geoprocessing tools
-rustgis-cli info data.geojson         # project and layer summary as JSON
-rustgis-cli render data.geojson map.png --basemap ocean --width 1600 --height 900
-rustgis-cli render data.geojson map.png --tiles 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
-rustgis-cli logo icon.png --size 256  # the app icon as a PNG
-rustgis-cli plugins                   # installed plugins (also: browse, get, install, uninstall…)
-rustgis-cli skills                    # the AI Assistant's skills (also: add, remove, enable, disable)
+huagis-cli commands                  # every command id with its parameters
+huagis-cli tools                     # geoprocessing tools
+huagis-cli info data.geojson         # project and layer summary as JSON
+huagis-cli render data.geojson map.png --basemap ocean --width 1600 --height 900
+huagis-cli render data.geojson map.png --tiles 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+huagis-cli logo icon.png --size 256  # the app icon as a PNG
+huagis-cli plugins                   # installed plugins (also: browse, get, install, uninstall…)
+huagis-cli skills                    # the AI Assistant's skills (also: add, remove, enable, disable)
 ```
 
 `commands` lists the engine commands and their JSON parameters; `tools` lists geoprocessing
@@ -50,7 +50,7 @@ opens a project, and repeatable `--data <path>` adds files, in that order. Repea
 commands in order; `--save <path>` saves the resulting project:
 
 ```sh
-rustgis-cli run --sample \
+huagis-cli run --sample \
   --cmd 'gp.run={"tool":"countPoints","params":{"polygons":"Countries","points":"Cities"}}' \
   --cmd 'layer.symbology={"layer":"Countries_Summarize","type":"graduated","field":"point_count"}' \
   --cmd 'bookmark.go={"name":"Europe"}' \
@@ -71,13 +71,13 @@ lets files on NASA's Earthdata data servers use the Earthdata Login token the ap
 (`earthdata.login` with `"remember": true` remembers one from here, too).
 Command parameters and environment variables take precedence over saved secrets. Connection
 changes aren't saved back to the desktop preferences. The flag applies to `run`, `ask`, `mcp`,
-`render` and `info`; for example, `rustgis-cli run --use-saved-secrets --cmd connection.list`.
+`render` and `info`; for example, `huagis-cli run --use-saved-secrets --cmd connection.list`.
 Without the flag, nothing reads the keychain or desktop preferences, including in CI. Reads are
 lazy: a command that doesn't need a secret neither touches the keychain nor emits a keychain
 warning. If the keychain is unavailable (a headless server or locked keyring, for example), the
 run continues without that saved secret and warns once on standard error. An unreadable or
 malformed preferences file produces a separate warning when opting in; missing preferences are
-normal. On macOS, Keychain may ask once per item whether `rustgis-cli` may read it; **Always
+normal. On macOS, Keychain may ask once per item whether `huagis-cli` may read it; **Always
 Allow** stops that question for the executable and item.
 
 Web-service logins are loaded only for the same connection ID, origin and login definition;
@@ -102,7 +102,7 @@ folder>` (repeatable) loads one more for this run only. Their commands and tools
 `plugin:vector-toolkit/hexagon-grid`:
 
 ```sh
-rustgis-cli run --sample --plugin vector-toolkit-0.1.0.rgplugin \
+huagis-cli run --sample --plugin vector-toolkit-0.1.0.rgplugin \
   --cmd 'gp.run={"tool":"plugin:vector-toolkit/hexagon-grid","params":{"input":"Countries","size":300}}' \
   --cmd 'share.exportMap={"path":"hexagons.png"}'
 ```
@@ -114,16 +114,16 @@ rustgis-cli run --sample --plugin vector-toolkit-0.1.0.rgplugin \
 Rasters work the same way:
 
 ```sh
-rustgis-cli render dem.tif dem.png
-rustgis-cli run --data dem.tif \
+huagis-cli render dem.tif dem.png
+huagis-cli run --data dem.tif \
   --cmd 'raster.symbology={"type":"shadedRelief","ramp":"Terrain","zFactor":1.5}' \
   --cmd 'raster.info={}' \
   --cmd 'share.exportMap={"path":"relief.png","dpi":192}'
 ```
 
 <figure markdown="span">
-  ![A map of Europe exported by rustgis-cli](https://assets.rustgis.app/images/cli-export.webp)
-  <figcaption>A map exported by <code>rustgis-cli</code>, with no window open.</figcaption>
+  ![A map of Europe exported by huagis-cli](https://assets.rustgis.app/images/cli-export.webp)
+  <figcaption>A map exported by <code>huagis-cli</code>, with no window open.</figcaption>
 </figure>
 
 ## Asking the AI assistant
@@ -133,12 +133,12 @@ then the model answers and acts on the project through commands; `--save` keeps 
 
 ```sh
 export ANTHROPIC_API_KEY=…            # or OPENAI_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY, …
-rustgis-cli ask --sample "Which 5 countries have the largest GDP?"
-rustgis-cli ask --sample "Buffer the cities by 200 km and label them" --save buffered.rgis
-rustgis-cli ask --data parcels.geojson --provider ollama --model qwen3:8b "Summarise the fields"
-rustgis-cli ask --models --provider openai          # the provider's models
-rustgis-cli ask --login                             # sign in with ChatGPT to use your ChatGPT plan
-rustgis-cli ask --sample --provider chatgpt "Zoom to Tokyo"
+huagis-cli ask --sample "Which 5 countries have the largest GDP?"
+huagis-cli ask --sample "Buffer the cities by 200 km and label them" --save buffered.rgis
+huagis-cli ask --data parcels.geojson --provider ollama --model qwen3:8b "Summarise the fields"
+huagis-cli ask --models --provider openai          # the provider's models
+huagis-cli ask --login                             # sign in with ChatGPT to use your ChatGPT plan
+huagis-cli ask --sample --provider chatgpt "Zoom to Tokyo"
 ```
 
 The provider is `--provider` (`anthropic`, `openai`, `chatgpt`, `gemini`, `openrouter`, `ollama`, `custom`, `requesty`, `trustedrouter`, `opper`),
@@ -159,7 +159,7 @@ and `--logout` signs out. Without `--use-saved-secrets`, the command line has no
 it uses a sign-in an earlier version saved in the settings folder, but not one the desktop app
 keeps in the keychain, and its own sign-ins last for the command only. A later `--logout` or
 `--remove-account` of such a sign-in clears it on this computer but can't end its session at
-OpenAI (its token is gone); disconnect RustGIS in ChatGPT's settings for that. Without the flag,
+OpenAI (its token is gone); disconnect HuaGIS in ChatGPT's settings for that. Without the flag,
 those commands refuse an account whose token is in the keychain, and `--login` never replaces
 such a sign-in. With `--use-saved-secrets`, the CLI uses, remembers, signs out and removes
 keychain sign-ins as the app does. See
@@ -167,24 +167,24 @@ keychain sign-ins as the app does. See
 
 ## Serving AI agents
 
-`mcp` runs RustGIS as a Model Context Protocol server for agents such as Claude Code, Cursor and
+`mcp` runs HuaGIS as a Model Context Protocol server for agents such as Claude Code, Cursor and
 VS Code, which then run commands, look at the map and search the documentation themselves:
 
 ```sh
-claude mcp add rustgis -- rustgis-cli mcp --sample
+claude mcp add huagis -- huagis-cli mcp --sample
 ```
 
 To use the already-open desktop project instead, enable its MCP Relay and register
-`rustgis-cli mcp --attach`. Do not combine `--attach` with `--sample`, `--project` or `--data`.
+`huagis-cli mcp --attach`. Do not combine `--attach` with `--sample`, `--project` or `--data`.
 File and network commands require `--yes` unless the app's agent-control setting grants access.
 
 `mcp-register --client claude` registers the open desktop app's MCP over HTTP with Claude Code,
 for when agents are turned on in the app. Without `--client`, it prints the configuration;
-`--name` (default `rustgis-live`) and `--port` (default `RUSTGIS_MCP_HTTP_PORT`, else 8768)
+`--name` (default `huagis-live`) and `--port` (default `RUSTGIS_MCP_HTTP_PORT`, else 8768)
 change the entry:
 
 ```sh
-rustgis-cli mcp-register --client claude
+huagis-cli mcp-register --client claude
 ```
 
 See [MCP Server](mcp.md).

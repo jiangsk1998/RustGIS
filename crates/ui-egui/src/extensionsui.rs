@@ -80,7 +80,7 @@ pub fn show(app: &mut RustGisApp, ctx: &egui::Context) {
         .show(ctx, |ui| {
             ui.label(
                 egui::RichText::new(tl!(
-                    "Extensions are optional parts of RustGIS: nothing to download. Turn one off to hide its tab and commands."
+                    "Extensions are optional parts of HuaGIS: nothing to download. Turn one off to hide its tab and commands."
                 ))
                 .size(12.0)
                 .color(t.text_dim),

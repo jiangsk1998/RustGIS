@@ -896,7 +896,6 @@ pub(crate) const UI_COMMANDS: &[(&str, &str, &str)] = &[
     ("ui.moveSharedVertices", "Shared Vertices", "Edit › Features"),
     ("ui.traceEdges", "Trace", "Edit › Features"),
     ("ui.exportMap", "Export Map…", "Publish › Output"),
-    ("ui.checkUpdate", "Check for Updates…", "Help › Help"),
     #[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
     ("ui.license", "License…", "Settings › License"),
 ];
@@ -1304,30 +1303,32 @@ pub fn command_search(app: &mut RustGisApp, ctx: &egui::Context) {
 }
 
 /// The project's website and source code, opened in a new tab in the browser build so the app
-/// (and its map) stays open.
+/// (and its map) stays open. The desktop build shows no upstream links.
 pub(crate) fn project_links(ui: &mut egui::Ui) {
+    #[cfg(target_arch = "wasm32")]
     ui.horizontal(|ui| {
-        ui.add(egui::Hyperlink::from_label_and_url(tl!("Website"), "https://rustgis.app").open_in_new_tab(true));
+        ui.add(egui::Hyperlink::from_label_and_url(tl!("Website"), "https://huagis.app").open_in_new_tab(true));
         ui.label("·");
-        ui.add(egui::Hyperlink::from_label_and_url(tl!("GitHub"), "https://github.com/opengeos/RustGIS").open_in_new_tab(true));
+        ui.add(egui::Hyperlink::from_label_and_url(tl!("GitHub"), "https://github.com/huagis/HuaGIS").open_in_new_tab(true));
     });
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = ui;
 }
 
-/// Links to the licence notices of the software and data RustGIS is built with. The web app
+/// Links to the licence notices of the software and data HuaGIS is built with. The web app
 /// serves its own copy of `THIRD-PARTY-LICENSES.txt`; the desktop packages ship one next to
-/// LICENSE, and link to the current one on GitHub.
+/// LICENSE and show no upstream links.
 pub(crate) fn licence_links(ui: &mut egui::Ui) {
+    #[cfg(target_arch = "wasm32")]
     ui.horizontal(|ui| {
-        let notices = if cfg!(target_arch = "wasm32") {
-            "THIRD-PARTY-LICENSES.txt"
-        } else {
-            "https://github.com/opengeos/RustGIS/blob/main/THIRD-PARTY-LICENSES.txt"
-        };
+        let notices = "THIRD-PARTY-LICENSES.txt";
         ui.add(egui::Hyperlink::from_label_and_url(tl!("Third-party licences"), notices).open_in_new_tab(true));
         ui.label("·");
-        let attribution = "https://github.com/opengeos/RustGIS/blob/main/ATTRIBUTION.md";
+        let attribution = "https://github.com/huagis/HuaGIS/blob/main/ATTRIBUTION.md";
         ui.add(egui::Hyperlink::from_label_and_url(tl!("Attribution"), attribution).open_in_new_tab(true));
     });
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = ui;
 }
 
 pub fn about(app: &mut RustGisApp, ctx: &egui::Context) {
@@ -1350,7 +1351,7 @@ pub fn about(app: &mut RustGisApp, ctx: &egui::Context) {
             let t = Tokens::get(ctx);
             crate::i18n::paragraph(
                 ui,
-                "A fast, free and open-source GIS written in pure Rust, for mapping, analyzing and sharing geospatial data on the desktop and in the browser.",
+                "HuaGIS is a modern GIS for mapping, analyzing and sharing geospatial data on the desktop and in the browser.",
                 regular(12.5),
                 t.text,
             );
@@ -1359,7 +1360,7 @@ pub fn about(app: &mut RustGisApp, ctx: &egui::Context) {
             ui.add_space(6.0);
             crate::i18n::paragraph(
                 ui,
-                "Sample data: Natural Earth (public domain). Licensed under Apache-2.0.",
+                "Sample data: Natural Earth (public domain).",
                 regular(10.5),
                 ui.visuals().weak_text_color(),
             );

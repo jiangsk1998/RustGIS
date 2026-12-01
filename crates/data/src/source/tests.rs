@@ -100,7 +100,7 @@ fn explicit_method_1028_warns_for_known_geopackage_authorities() {
 /// PROJ 9.8.1's WKT2 for EPSG:23031 (ED50 / UTM zone 31N), without its usage.
 pub(crate) const ED50_UTM31: &str = r#"PROJCRS["ED50 / UTM zone 31N",BASEGEOGCRS["ED50",DATUM["European Datum 1950",ELLIPSOID["International 1924",6378388,297,LENGTHUNIT["metre",1]]],PRIMEM["Greenwich",0,ANGLEUNIT["degree",0.0174532925199433]],ID["EPSG",4230]],CONVERSION["UTM zone 31N",METHOD["Transverse Mercator",ID["EPSG",9807]],PARAMETER["Latitude of natural origin",0,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8801]],PARAMETER["Longitude of natural origin",3,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8802]],PARAMETER["Scale factor at natural origin",0.9996,SCALEUNIT["unity",1],ID["EPSG",8805]],PARAMETER["False easting",500000,LENGTHUNIT["metre",1],ID["EPSG",8806]],PARAMETER["False northing",0,LENGTHUNIT["metre",1],ID["EPSG",8807]]],CS[Cartesian,2],AXIS["(E)",east,ORDER[1],LENGTHUNIT["metre",1]],AXIS["(N)",north,ORDER[2],LENGTHUNIT["metre",1]],ID["EPSG",23031]]"#;
 
-/// NAD 27 longitude/latitude in WKT2. Its shift to WGS 84 is a grid, so RustGIS knows none.
+/// NAD 27 longitude/latitude in WKT2. Its shift to WGS 84 is a grid, so HuaGIS knows none.
 const NAD27_WKT2: &str = r#"GEOGCRS["NAD27",DATUM["North American Datum 1927",ELLIPSOID["Clarke 1866",6378206.4,294.978698213898]],CS[ellipsoidal,2],AXIS["lat",north],AXIS["lon",east],ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",4267]]"#;
 
 /// [`ED50_UTM31`] bound to WGS 84 by Spain's NTv2 grid from ED50 (PROJ reads it).
@@ -137,7 +137,7 @@ fn a_geopackage_row_read_by_its_code_says_its_definitions_grid() {
     }
 }
 
-/// EPSG:27700's own shift to WGS 84, as RustGIS writes it in WKT1.
+/// EPSG:27700's own shift to WGS 84, as HuaGIS writes it in WKT1.
 const BNG_SHIFT: &str = "TOWGS84[446.448,-125.157,542.06,0.15,0.247,0.842,-20.489]";
 
 /// A GeoPackage row's EPSG code is used as a `.prj`'s own `AUTHORITY` is (#1677): when its
@@ -1715,7 +1715,7 @@ fn a_gpkg_system_defined_in_wkt2_is_read_from_it() {
 /// #1677: a GeoPackage row naming EPSG:27700 whose definition gives another shift to WGS 84 places
 /// its point where the same WKT in a Shapefile's `.prj` does, on the desktop and in the browser,
 /// not where the code alone would. So does one whose WKT2 is a `BOUNDCRS` with another shift. A
-/// GeoPackage RustGIS writes is read back by its code, with nothing to say.
+/// GeoPackage HuaGIS writes is read back by its code, with nothing to say.
 #[test]
 fn a_geopackage_definitions_shift_places_points_as_a_prj_does() {
     use crate::raster::wkt::tests::{WGS84_WKT2, bound_crs};
@@ -1787,7 +1787,7 @@ fn a_geopackage_definitions_shift_places_points_as_a_prj_does() {
             assert!(notes[0].contains(said), "{name}: {notes:?}");
         }
     }
-    // As RustGIS writes them: `definition` is the system's WKT, with the code's own shift.
+    // As HuaGIS writes them: `definition` is the system's WKT, with the code's own shift.
     for code in [27700, 23031, 31467, 2056, 32631, 3857] {
         let crs = Crs::from_epsg(code).unwrap();
         let p = d.join(format!("written_{code}.gpkg"));
@@ -3597,7 +3597,7 @@ fn declared_z_and_m_are_said_and_counted() {
     assert!(info.zm_dropped && info.notes.contains(&crate::zm_note(None)), "{:?}", info.notes);
 }
 
-/// A GeoParquet whose columns RustGIS has no field type for (a decimal too wide for a 64-bit
+/// A GeoParquet whose columns HuaGIS has no field type for (a decimal too wide for a 64-bit
 /// integer, binary, a list, a struct, a leaf beside the bbox covering's box) are said and left
 /// out, while dates and timestamps become native values; the box's
 /// zmin and zmax aren't, and a file of ordinary columns says nothing.
@@ -3660,9 +3660,9 @@ fn geoparquet_columns_not_kept_or_read_as_numbers_are_said() {
     w.write(&RecordBatch::try_new(schema, cols).unwrap()).unwrap();
     w.close().unwrap();
 
-    let left_out = "4 columns of types RustGIS has no field for were left out: \
+    let left_out = "4 columns of types HuaGIS has no field for were left out: \
                     price (decimal), tags (list), extra (struct), geometry_bbox (struct)";
-    let photo = "photo holds data that isn't pictures RustGIS can show, so it isn't read";
+    let photo = "photo holds data that isn't pictures HuaGIS can show, so it isn't read";
     // Read in place: the source's notes, which adding the layer gives as notices.
     let src = open_path(&path, None).unwrap();
     let info = src.info();
@@ -3711,7 +3711,7 @@ fn flatgeobuf_binary_columns_are_said_and_left_out() {
     .unwrap();
     w.write(std::fs::File::create(&path).unwrap()).unwrap();
 
-    let note = "blob holds data that isn't pictures RustGIS can show, so it isn't read";
+    let note = "blob holds data that isn't pictures HuaGIS can show, so it isn't read";
     let src = open_path(&path, None).unwrap();
     assert_eq!(src.info().notes, vec![note.to_string()]);
     let names: Vec<&str> = src.info().fields.iter().map(|f| f.name.as_str()).collect();
@@ -4555,7 +4555,7 @@ fn a_query_box_leaves_out_nothing_in_view_when_its_edge_is_refused() {
 
 /// The ISO text database servers give for dates (PostgreSQL with `DateStyle` ISO and `TimeZone`
 /// UTC, MySQL's casts with `Z` added for a `TIMESTAMP`, SQL Server's style 126 cut to
-/// microseconds) reads as dates without a count. What RustGIS can't hold (`infinity`, a year BC
+/// microseconds) reads as dates without a count. What HuaGIS can't hold (`infinity`, a year BC
 /// or past 9999, MySQL's zero and partial dates) is null and counted, and none is null uncounted.
 #[cfg(not(target_arch = "wasm32"))]
 #[test]

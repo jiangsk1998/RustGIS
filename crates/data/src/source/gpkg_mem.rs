@@ -261,7 +261,7 @@ impl GpkgMemSource {
             match src.peek_zm() {
                 Some(true) => src.info.drop_zm(None),
                 Some(false) => {}
-                None => src.info.notes.push("couldn't tell whether it has Z or M values, which RustGIS doesn't keep".into()),
+                None => src.info.notes.push("couldn't tell whether it has Z or M values, which HuaGIS doesn't keep".into()),
             }
         }
         Ok(src)

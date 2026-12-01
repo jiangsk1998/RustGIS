@@ -7,7 +7,7 @@
 
 **Analyze › AI Assistant** (also View › Windows, or Command Search) opens a chat pane. Ask a
 question about your data or say what to do with the map, and the assistant answers by running
-RustGIS commands and geoprocessing tools for you:
+HuaGIS commands and geoprocessing tools for you:
 
 - "Which 5 countries have the largest GDP?" reads the Countries table and answers.
 - "Label the cities with their names, and zoom to Tokyo."
@@ -45,7 +45,7 @@ message box is empty or showing a recalled message. Drag the grip above it to re
 **Stop** ends the current assistant run; background local-agent threads have their own Stop
 controls.
 
-From the command line, `rustgis-cli ask` sends one request (see
+From the command line, `huagis-cli ask` sends one request (see
 [Command Line](../cli.md#asking-the-ai-assistant)).
 
 ## Choosing a model
@@ -80,26 +80,26 @@ small local models may stop early or skip steps.
 With a ChatGPT plan you can use the assistant without an API key, through OpenAI's
 [Sign in with ChatGPT for open-source apps](https://developers.openai.com/siwc/token-sharing-open-source).
 Choose **ChatGPT (sign in)** and click **Continue with ChatGPT**: your browser opens OpenAI's
-sign-in page, where you approve RustGIS using your plan (the first time, OpenAI registers RustGIS
+sign-in page, where you approve HuaGIS using your plan (the first time, OpenAI registers HuaGIS
 as an app of your account; you can rename it there). Afterwards the settings show the account's
 email, **Using ChatGPT plan**, and a **Weekly usage** link to
 [your ChatGPT usage settings](https://chatgpt.com/settings/usage?tab=overview), where you can see and limit
-what RustGIS uses or disconnect it. **Sign out** clears local tokens and attempts to revoke the
-remote session. If OpenAI does not confirm revocation, RustGIS says so; disconnect RustGIS in
+what HuaGIS uses or disconnect it. **Sign out** clears local tokens and attempts to revoke the
+remote session. If OpenAI does not confirm revocation, HuaGIS says so; disconnect HuaGIS in
 ChatGPT settings to ensure that remote access ends. The registration remains for signing in again.
 The account picker retains separate registrations, even when their emails match. **Use another
 account** adds a registration; choose an existing one to reuse its issued client ID. **Remove
 account** signs the selected one out and forgets it. From the command line:
 
 ```sh
-rustgis-cli ask --login                 # continue with ChatGPT in the browser
-rustgis-cli ask --login --another-account  # or register RustGIS for another account
-rustgis-cli ask --sample --provider chatgpt "Zoom to Tokyo"
-rustgis-cli ask --accounts              # list saved registrations
-rustgis-cli ask --account oaiapp_...      # select one by its issued client id
-rustgis-cli ask --login --account oaiapp_... # reauthorize that registration
-rustgis-cli ask --remove-account oaiapp_...  # sign out and forget it
-rustgis-cli ask --logout
+huagis-cli ask --login                 # continue with ChatGPT in the browser
+huagis-cli ask --login --another-account  # or register HuaGIS for another account
+huagis-cli ask --sample --provider chatgpt "Zoom to Tokyo"
+huagis-cli ask --accounts              # list saved registrations
+huagis-cli ask --account oaiapp_...      # select one by its issued client id
+huagis-cli ask --login --account oaiapp_... # reauthorize that registration
+huagis-cli ask --remove-account oaiapp_...  # sign out and forget it
+huagis-cli ask --logout
 ```
 
 The model catalog loads after sign-in, on startup when signed in, and when switching to this
@@ -116,12 +116,12 @@ Plus, Team/Business, Enterprise and Edu accounts, macOS and Linux have not been 
 Plan usage limits and model catalogs depend on the selected account and workspace.
 Team/Business, Enterprise and Edu workspace policy may block plan usage.
 
-Weekly usage opens ChatGPT's settings page. RustGIS does not show a live percentage: there is
+Weekly usage opens ChatGPT's settings page. HuaGIS does not show a live percentage: there is
 no documented usage endpoint, and the tested live responses supplied no rate-limit headers.
 
 ## Tool output limits
 
-The assistant can `search_docs` and `read_doc` to look up RustGIS features and commands.
+The assistant can `search_docs` and `read_doc` to look up HuaGIS features and commands.
 Each tool result defaults to an estimated **24,000 tokens**, the absolute ceiling, so a whole
 skill file (up to the 64 KB limit) arrives in one `load_skill` result. Like
 [Codex's truncation utilities](https://github.com/openai/codex/blob/main/codex-rs/utils/output-truncation/src/lib.rs),
@@ -154,7 +154,7 @@ Skills are instructions for a kind of task. The assistant sees only each skill's
 line on when to use it, and reads its instructions on demand, so skills cost little until used.
 Loaded instructions share the configured tool-output budget; oversized results are explicitly
 marked as truncated. Split long skills or raise that limit (up to its existing ceiling) when
-complete instructions do not fit. RustGIS comes with these:
+complete instructions do not fit. HuaGIS comes with these:
 
 | Skill             | For                                                                                                                                 |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -205,9 +205,9 @@ description: Map flood depth and extent from a depth raster and the river networ
 From the command line:
 
 ```sh
-rustgis-cli skills                      # every skill, where it comes from, and whether it's on
-rustgis-cli skills add ./flood-map      # a SKILL.md, a folder or a .zip
-rustgis-cli skills disable explore-data # enable / disable / remove <name>
+huagis-cli skills                      # every skill, where it comes from, and whether it's on
+huagis-cli skills add ./flood-map      # a SKILL.md, a folder or a .zip
+huagis-cli skills disable explore-data # enable / disable / remove <name>
 ```
 
 ### Skill folders and ZIP names
@@ -249,10 +249,10 @@ it is distinct from the background threads below.
 ## Agents on this computer
 
 On the desktop, the assistant can hand a task to a coding agent you already have, such as Claude
-Code, Codex, Gemini CLI, GitHub Copilot CLI, Cursor, OpenCode or goose. RustGIS talks to it through the
+Code, Codex, Gemini CLI, GitHub Copilot CLI, Cursor, OpenCode or goose. HuaGIS talks to it through the
 [Agent Client Protocol](https://agentclientprotocol.com) (ACP), as code editors do. The agent
-works on the map open here through RustGIS's tools, and with its own: calling a web API RustGIS
-doesn't have, running a script, writing files. It suits tasks RustGIS's own tools can't do.
+works on the map open here through HuaGIS's tools, and with its own: calling a web API HuaGIS
+doesn't have, running a script, writing files. It suits tasks HuaGIS's own tools can't do.
 
 It is off until you turn it on: in the settings, tick **Let the assistant hand tasks to agents on
 this computer**. The settings list the agents found. Starting a task or sending a follow-up waits for your approval in the assistant, unless automatic approval is enabled. Then ask, for example: "Have Claude Code
@@ -270,12 +270,12 @@ fetch the USGS stream gauges in Texas and add them to the map."
   file it writes) waits for **Allow**, **Always allow** (when the agent offers it) or
   **Decline** in its window. **Allow** never becomes a persistent approval: if no once-only
   option exists, use the explicitly labelled **Always allow** or decline. **Approve agents' actions without asking** lets them through
-  instead. Turn it on only if you trust the agent with your computer. With it off, RustGIS
+  instead. Turn it on only if you trust the agent with your computer. With it off, HuaGIS
   sends a task only after confirming an asking or read-only mode; an agent with unknown or
   missing modes must first report a compatible mode. Turning the setting off during a turn
   that bypasses approval cancels that turn and requests an asking mode where available.
   Cancellation cannot recall actions the agent already performed.
-- **RustGIS checks its own tools.** File, network, plugin-command and project-replacement
+- **HuaGIS checks its own tools.** File, network, plugin-command and project-replacement
   requests from a local agent wait for a separate **Allow** or **Decline** in its window.
   Approval applies only to that exact MCP message and that agent's run; a batch is approved or
   declined as a whole. The agent's `--yes` and the general relay checkbox cannot bypass this
@@ -284,19 +284,19 @@ fetch the USGS stream gauges in Texas and add them to the map."
   **Approve agents' actions without asking** explicitly bypasses this queue for these local
   agents and allows subsequent delegations without confirmation; turn it on only if you trust
   the agent and its inputs. It also selects the agent's own full-access mode where available.
-- **Its work is kept.** Each task gets a folder in `Documents/RustGIS/Agent work`, and what the
+- **Its work is kept.** Each task gets a folder in `Documents/HuaGIS/Agent work`, and what the
   agent adds to the map comes from there. The assistant's reply names the folder.
 - **Its relay token carries its thread's permission.** It reaches the map through the MCP relay
-  with a token of its own, which RustGIS revokes when the thread ends. **Stop** in its window, or
+  with a token of its own, which HuaGIS revokes when the thread ends. **Stop** in its window, or
   **×** in the list, revokes its token immediately and terminates its live process tree on a
   background thread. A reaped leader's old process ID is never signalled.
 - **No console windows.** On Windows, agents start without a terminal window; their window in
-  RustGIS shows what they do.
+  HuaGIS shows what they do.
 - **Signing in is the agent's.** The agent uses its own account and sign-in. If it isn't
   signed in, sign in with it once (for example, `codex login`).
 - **Claude Code and Codex need Node.js.** They speak ACP through an adapter
   (`@agentclientprotocol/claude-agent-acp`, `@agentclientprotocol/codex-acp`), which `npx`
-  downloads from npm the first time, at the version RustGIS names. Agents with ACP built in
+  downloads from npm the first time, at the version HuaGIS names. Agents with ACP built in
   need nothing more. The web app doesn't offer agents.
 
 ## Privacy
@@ -318,14 +318,14 @@ warning stays visible. In the web app, **Remember** still saves the key unencryp
 browser's storage, with a note in settings.
 A ChatGPT sign-in's refresh token is kept in the system keychain, never in the preferences or a
 project file, and no token is ever logged. The short-lived access token stays in the memory of the
-RustGIS window that got it, so each time RustGIS starts it renews the sign-in once before its first
+HuaGIS window that got it, so each time HuaGIS starts it renews the sign-in once before its first
 request; after a restart, the browser may ask you to choose the account again when you sign in.
 `chatgpt-auth.json` in the app's settings folder keeps only the saved accounts (their client id,
 account, email, permissions, when the tokens expire, and which one is selected), no token. A
 sign-in from an earlier version, whose tokens are in that file, keeps working: they move to the
 keychain the first time they are used, and leave the file only once the keychain has taken them.
 If the keychain is unavailable, they stay in the file until it is, and the settings say so. A new
-sign-in the keychain can't take lasts until RustGIS closes and is never written to the file; the
+sign-in the keychain can't take lasts until HuaGIS closes and is never written to the file; the
 settings say it won't be remembered, and it never replaces a sign-in the keychain still holds for
 that account. **Sign out** revokes the session at OpenAI and deletes its token; if the keychain
 can't be read, you are still signed out on this computer, and the settings say the session
@@ -337,13 +337,13 @@ and it can't use, sign out or remove an account whose token is in the keychain. 
 it uses the keychain as the app does. Python's `Session(use_saved_secrets=True)` similarly opts
 connection commands into the system store; it does not add an assistant API. The ChatGPT
 provider's address is fixed, so only the
-OpenAI API receives the tokens. Renewals are serialized across RustGIS processes (a refresh token
+OpenAI API receives the tokens. Renewals are serialized across HuaGIS processes (a refresh token
 can be used only once), and the keychain is read under the same lock.
 Plain HTTP is only used for servers on your computer or local network.
 
 In the web app, the browser calls the provider directly. Anthropic, OpenAI, Gemini,
 OpenRouter, Requesty, TrustedRouter and Opper accept that; a local Ollama server must allow the page's origin
-(`OLLAMA_ORIGINS=https://web.rustgis.app ollama serve`).
+(`OLLAMA_ORIGINS=https://web.huagis.app ollama serve`).
 
 ## Retries and long conversations
 
@@ -351,7 +351,7 @@ The assistant keeps working as long as the model calls tools: there is no fixed 
 Long conversations are kept within the model's context by trimming older tool results and, when
 needed, summarizing earlier turns. Provider retries and conversation summaries are separate.
 
-RustGIS first trims older tool results and reasoning when the conversation grows too large.
+HuaGIS first trims older tool results and reasoning when the conversation grows too large.
 If that is not enough, or the provider rejects the context length, it asks the same model to
 summarize earlier turns. **Compact** requests this explicitly while the assistant is idle;
 **New conversation** clears the chat and its remembered approvals and ends local-agent
@@ -379,7 +379,7 @@ without an explicit retryable provider error stop without
 replay. Stop cancels a pending retry.
 
 Summary requests have a total input bound, retaining the newest history if older text must be
-omitted. If the provider rejects a summary as too long, RustGIS halves that bound and tries again,
+omitted. If the provider rejects a summary as too long, HuaGIS halves that bound and tries again,
 down to 1,024 bytes; further failure stops and preserves the original conversation. This learned
 bound lasts for the conversation. A cut, refused or failed summary never replaces history.
 The summariser treats retrieved text as data, not instructions. Internal summary markers in user messages are escaped in model
@@ -405,7 +405,7 @@ native commands and already allowed execution keep their existing behavior.
 
 The assistant can work through many features of one layer on its own. Ask for it, for example
 "run the segmentation skill on each of the 17 monitoring sites", and the model reads the
-feature ids, then calls `batch_start` with the layer and ids. RustGIS queues them (at most 200)
+feature ids, then calls `batch_start` with the layer and ids. HuaGIS queues them (at most 200)
 and sends the assistant one feature at a time: it selects the feature, does the work, and calls
 `batch_done`. Each new feature's message starts with "(Not from the user: batch item…)" and is
 answered without you.

@@ -682,11 +682,11 @@ impl SqliteEditTable {
         if loaded.zm || has_zm {
             let message = match row {
                 Some((k, _)) => format!(
-                    "row {}: its geometry has Z or M values, which RustGIS doesn't keep, so its geometry can't be saved (its attributes can)",
+                    "row {}: its geometry has Z or M values, which HuaGIS doesn't keep, so its geometry can't be saved (its attributes can)",
                     k.cast_signed()
                 ),
                 None => format!(
-                    "{} needs Z or M values, which RustGIS doesn't keep, so new features with a geometry can't be saved",
+                    "{} needs Z or M values, which HuaGIS doesn't keep, so new features with a geometry can't be saved",
                     self.table()
                 ),
             };

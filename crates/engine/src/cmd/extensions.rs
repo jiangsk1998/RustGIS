@@ -30,7 +30,7 @@ fn list(s: &mut Session, _: &Value) -> CmdResult {
 
 fn enable(s: &mut Session, p: &Value) -> CmdResult {
     // Text that isn't clearly true or false is refused, not read as false: it would turn a whole
-    // part of RustGIS off.
+    // part of HuaGIS off.
     let on = match p.get("enabled") {
         None | Some(Value::Null) => true,
         Some(v) => bool_value(v).ok_or("enabled must be true or false")?,

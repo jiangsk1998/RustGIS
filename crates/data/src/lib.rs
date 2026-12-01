@@ -72,7 +72,7 @@ use serde::{Deserialize, Serialize};
 /// says so (see [`no_programs_here`]) instead of asking for an install that can't be made.
 pub const RUNS_PROGRAMS: bool = !cfg!(any(target_arch = "wasm32", target_os = "android", target_os = "ios"));
 
-/// What runs RustGIS where [`RUNS_PROGRAMS`] is false, for a message that says a program can't run
+/// What runs HuaGIS where [`RUNS_PROGRAMS`] is false, for a message that says a program can't run
 /// there: "a phone" or "the browser". Empty where programs run.
 pub fn no_programs_here() -> &'static str {
     if RUNS_PROGRAMS {
@@ -357,7 +357,7 @@ pub struct Dataset {
     /// recover it; import the original file with a CRS override instead. Kept across project saves.
     #[serde(default)]
     pub crs_incomplete: bool,
-    /// The source had Z or M values (heights or measures), which RustGIS doesn't keep: they were
+    /// The source had Z or M values (heights or measures), which HuaGIS doesn't keep: they were
     /// dropped on import, so an export writes x and y only. Kept across project saves.
     #[serde(default)]
     pub zm_dropped: bool,
@@ -455,7 +455,7 @@ pub fn zm_note(features: Option<u64>) -> String {
         Some(n) => format!("{n} features had Z or M values (heights or measures), which were"),
         None => "its Z or M values (heights or measures) were".to_string(),
     };
-    format!("{what} dropped: RustGIS keeps x and y only, so exports won't have them")
+    format!("{what} dropped: HuaGIS keeps x and y only, so exports won't have them")
 }
 
 /// What an export of `layers` says when any lost Z or M values on import, or `None`: one notice,

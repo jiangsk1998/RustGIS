@@ -87,7 +87,7 @@ pub fn to_kml(ds: &Dataset, name_field: Option<usize>) -> crate::Result<String> 
 /// A cancelled run ([`crate::progress`]) stops it with [`crate::DataError::Cancelled`].
 pub fn to_gpx(ds: &Dataset, name_field: Option<usize>) -> crate::Result<String> {
     let mut out = String::from(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"RustGIS\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n",
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"HuaGIS\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n",
     );
     let pt = |c: &Coord| format!("lat=\"{}\" lon=\"{}\"", c.y, c.x);
     let mut tracks = String::new();

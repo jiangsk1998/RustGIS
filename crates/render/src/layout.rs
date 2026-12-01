@@ -4546,7 +4546,7 @@ mod tests {
         let two = text_area(
             r,
             "Fonte: IBGE
-Elaboração: RustGIS",
+Elaboração: HuaGIS",
             14.0,
             plain,
             1.0,
