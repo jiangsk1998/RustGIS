@@ -5336,6 +5336,7 @@ pub fn shapefile_names_note(fields: &[Field], target: &str) -> Option<crate::los
 
 /// [`shapefile_names_note`] for a `.dbf` written in `style`'s encoding: names are cut to the bytes
 /// that encoding takes.
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn shapefile_names_note_styled(fields: &[Field], style: &DbfStyle, target: &str) -> Option<crate::loss::Note> {
     shapefile_names_note_encoded(fields, Some(&style.encoding), target)
 }
@@ -5766,7 +5767,6 @@ pub(crate) fn shapefile_column_names(fields: &[Field], encoding: Option<&crate::
 
 /// A dBase field name as the bytes `encoding` writes for it, for matching a `.dbf` header's
 /// columns.
-#[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn encoded_name(name: &str, encoding: &crate::dbf::DbfEncoding) -> Vec<u8> {
     use shapefile::dbase::encoding::Encoding;
     match encoding.decoder().encode(name) {

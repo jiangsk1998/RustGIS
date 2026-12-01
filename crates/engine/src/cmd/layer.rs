@@ -6278,6 +6278,7 @@ pub(crate) fn add_cog_with(s: &mut Session, p: &Value, url: &str, strict: bool, 
     // the view at once); a web address's is read off the frame, or waited for when it was probed.
     #[cfg(not(target_arch = "wasm32"))]
     let fetch_url = crate::service_logins::fetch_url(anonymous, &url);
+    #[cfg(not(target_arch = "wasm32"))]
     let info = if crate::render::rustgis_tiles::cog::is_local(&url) || probed {
         crate::render::rustgis_tiles::cog::info_blocking(&fetch_url).map(Some)
     } else {
@@ -6438,6 +6439,7 @@ fn add_in_place(
     // A header just read (natively) is waited for if something emptied the tile cache since (a
     // login ended): the layer would go unframed. A plugin's command in the app doesn't wait (it
     // runs on the frame), as in the browser.
+    #[cfg(not(target_arch = "wasm32"))]
     let info = if probed && !s.leave_downloads {
         cog::info_blocking(&fetch_address).map(Some)
     } else {

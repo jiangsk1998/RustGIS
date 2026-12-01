@@ -994,6 +994,7 @@ impl RasterLayer {
 
     /// Reads this layer's pixels from its file or embedded bytes (not a remote address, which
     /// [`Self::reload`] downloads whole).
+    #[cfg(not(target_arch = "wasm32"))]
     fn read_pixels(&self) -> Result<Arc<Raster>, String> {
         if let Some(bytes) = &self.embedded {
             let r = rustgis_data::raster::read_bytes(self.file_name.as_deref().unwrap_or("raster.tif"), bytes)
