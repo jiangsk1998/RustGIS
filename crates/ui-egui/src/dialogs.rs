@@ -2592,7 +2592,7 @@ fn add_database(app: &mut RustGisApp, ui: &mut egui::Ui) -> bool {
             }
         }
     });
-    // The connection that layers loaded for editing save through, until RustGIS closes.
+    // The connection that layers loaded for editing save through, until HuaGIS closes.
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(dsn) = app.session.postgis.clone() {
         ui.horizontal(|ui| {
@@ -3776,7 +3776,7 @@ pub(crate) fn format_degrees(deg: f64) -> String {
     if (deg - deg.round()).abs() < 1e-6 { format!("{:.0}°", deg) } else { format!("{deg}°") }
 }
 
-/// The chosen preset's parameters (opengeos/RustGIS#517): the central meridian, and a conic's
+/// The chosen preset's parameters (huagis/HuaGIS#517): the central meridian, and a conic's
 /// standard parallels, each written back into the chosen code. Nothing for a preset without any.
 fn preset_fields(app: &mut RustGisApp, ui: &mut egui::Ui) {
     use rustgis_engine::map::projection::{VN2000_UI_PROVINCES, parse_preset, preset_code, preset_params, preset_value};
@@ -5832,7 +5832,7 @@ mod tests {
         assert_eq!(h.state().dialogs.open, None);
     }
 
-    /// The Coordinate System dialog re-centres a preset (opengeos/RustGIS#517): the central
+    /// The Coordinate System dialog re-centres a preset (huagis/HuaGIS#517): the central
     /// meridian, set as assistive technology does, goes into the code that Apply uses.
     #[test]
     fn the_coordinate_system_dialog_sets_a_central_meridian() {

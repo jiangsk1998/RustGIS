@@ -53,7 +53,7 @@ pub struct Sources {
 /// The three lists, as the preference names them.
 const LISTS: [&str; 3] = ["favourites", "recent", "saved"];
 
-/// What of the saved sources this version couldn't use. A newer RustGIS may add kinds, fields and
+/// What of the saved sources this version couldn't use. A newer HuaGIS may add kinds, fields and
 /// lists: they are kept and written back unchanged, so a source noted or kept here never drops
 /// what the newer one wrote.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -261,7 +261,7 @@ impl Sources {
         }
         if rows > 0 {
             said.push(format!(
-                "{rows} saved data source{} couldn't be read (from a newer RustGIS, or damaged): not listed, and kept as {} when the sources are saved",
+                "{rows} saved data source{} couldn't be read (from a newer HuaGIS, or damaged): not listed, and kept as {} when the sources are saved",
                 if rows == 1 { "" } else { "s" },
                 if rows == 1 { "it was" } else { "they were" }
             ));
@@ -269,7 +269,7 @@ impl Sources {
         if !k.fields.is_empty() {
             let n = k.fields.len();
             said.push(format!(
-                "{n} saved data source{} settings this version doesn't know (from a newer RustGIS): ignored here, and kept when the sources are saved",
+                "{n} saved data source{} settings this version doesn't know (from a newer HuaGIS): ignored here, and kept when the sources are saved",
                 if n == 1 { " has" } else { "s have" }
             ));
         }
@@ -1227,7 +1227,7 @@ MIIE
         assert!(s.generation > before);
     }
 
-    /// Rows, fields and lists a newer RustGIS wrote are kept through recording a recent source
+    /// Rows, fields and lists a newer HuaGIS wrote are kept through recording a recent source
     /// and keeping a favourite here; a preference that can't be read at all is kept byte for
     /// byte. Clean input says nothing.
     #[test]

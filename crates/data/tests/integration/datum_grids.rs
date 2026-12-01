@@ -1,4 +1,4 @@
-//! A datum grid put in RustGIS's grid folder is used once RustGIS is told it is there
+//! A datum grid put in HuaGIS's grid folder is used once HuaGIS is told it is there
 //! ([`crs::grids_changed`]), as PROJ uses it (#2032 A4). Its own test binary: grids are
 //! process-wide, and the other tests' reference values are those without grids.
 //!
@@ -56,7 +56,7 @@ fn a_grid_in_the_grid_folder_is_used_once_it_is_there() {
     for t in [&kept_def, &kept_wkt] {
         assert!(close(t.to_lonlat(at).unwrap(), (-100.00041558862637, 39.99999688243282)), "{:?}", t.to_lonlat(at));
     }
-    // Put in the folder, it isn't used until RustGIS is told: transformers keep their operation.
+    // Put in the folder, it isn't used until HuaGIS is told: transformers keep their operation.
     std::fs::create_dir_all(&dir).unwrap();
     for grid in ["us_noaa_conus.tif", "us_noaa_ethpgn.tif"] {
         std::fs::copy(format!("{}/tests/data/grids/{grid}", env!("CARGO_MANIFEST_DIR")), dir.join(grid)).unwrap();
@@ -70,7 +70,7 @@ fn a_grid_in_the_grid_folder_is_used_once_it_is_there() {
         assert!(close(t.to_lonlat(at).unwrap(), (-100.00040583667015, 40.00000589472259)), "{:?}", t.to_lonlat(at));
     }
     assert!(close(after, (-100.00040583667015, 40.00000589472259)), "{after:?}");
-    // As the PROJ definition RustGIS keeps for it, and with nothing left to say.
+    // As the PROJ definition HuaGIS keeps for it, and with nothing left to say.
     let def = Crs::parse("+proj=longlat +datum=NAD27 +no_defs").unwrap();
     assert!(close(nad27(def), (-100.00040583667015, 40.00000589472259)));
     let _ = texas.transformer().unwrap();

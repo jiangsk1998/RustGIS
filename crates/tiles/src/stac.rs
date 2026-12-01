@@ -1046,7 +1046,7 @@ impl Item {
                 .or_else(|| self.assets.iter().filter(ok).find(|a| a.is_point_cloud()))
                 .or_else(|| self.assets.iter().filter(ok).find(|a| a.roles.iter().any(|r| r == "data")))
         };
-        choose(true).or_else(|| choose(false)).ok_or_else(|| format!("{}: no asset RustGIS can add", self.id))
+        choose(true).or_else(|| choose(false)).ok_or_else(|| format!("{}: no asset HuaGIS can add", self.id))
     }
 
     /// Its preview picture: the `thumbnail` asset (or one with that role, or a `preview`), a PNG
@@ -1115,7 +1115,7 @@ impl Item {
         let cut = href.chars().count() > 200;
         let shown: String = href.chars().take(200).chain(cut.then_some('…')).collect();
         Err(format!(
-            "{}: asset '{}' is at {shown} ({what}); RustGIS adds assets by their web or s3:// address",
+            "{}: asset '{}' is at {shown} ({what}); HuaGIS adds assets by their web or s3:// address",
             self.id,
             key.chars().take(200).collect::<String>()
         ))

@@ -1,10 +1,10 @@
-//! A Model Context Protocol server: RustGIS for any MCP client (Claude Code, Claude Desktop,
+//! A Model Context Protocol server: HuaGIS for any MCP client (Claude Code, Claude Desktop,
 //! Cursor, VS Code…). The client's model drives a session through the assistant's tools
 //! ([`crate::tools`]), sees the map as an image and reads the built-in documentation
 //! ([`crate::docs`]).
 //!
 //! Sans I/O: [`Server::handle`] takes one JSON-RPC message and gives back the reply, so
-//! `rustgis-cli mcp` (standard input and output) and the tests drive the same code.
+//! `huagis-cli mcp` (standard input and output) and the tests drive the same code.
 //!
 //! The client asks its user before each tool call; the server adds its own floor. File and
 //! network access is refused unless the server was started allowing it, and the user's own
@@ -30,17 +30,17 @@ pub const MAX_SNAPSHOT_WAIT: f64 = 30.0;
 const SNAPSHOT_WAIT: f64 = 5.0;
 
 /// What the model is told about the server when it connects.
-const INSTRUCTIONS: &str = "RustGIS is a desktop GIS. This server holds one RustGIS project in memory and acts on it.\n\
+const INSTRUCTIONS: &str = "HuaGIS is a desktop GIS. This server holds one HuaGIS project in memory and acts on it.\n\
 - list_layers shows the map. view_map shows it as an image: look after changing it. snapshot adds the view's extent and scale, and can save the image.\n\
 - Every action is a command: search_commands finds one, run_command runs it (navigation, layers, symbology, labels, selection, editing, layouts, export…). run runs several commands at once, as one undo step.\n\
 - Geoprocessing: search_tools, then describe_tool for its parameters, then run_tool; its output is a new layer, or a standalone table.\n\
 - read_features reads attribute rows of a layer or a standalone table, with a where clause.\n\
-- search_docs and read_doc look things up in the RustGIS documentation.\n\
+- search_docs and read_doc look things up in the HuaGIS documentation.\n\
 Open data with the layer.addData command ({\"path\": …}) and save with project.saveAs ({\"path\": \"*.rgis\"}); \
 file and network access works only when the server was started with --yes.";
 
 /// Added to [`INSTRUCTIONS`] on the desktop app's relay, where the session is the user's own.
-const LIVE: &str = "\nThis is the project the user has open in RustGIS, and they watch the map change as you work.\n\
+const LIVE: &str = "\nThis is the project the user has open in HuaGIS, and they watch the map change as you work.\n\
 - Call list_layers before acting on a project you haven't seen; name layers in your commands rather than relying on the one the user has selected.\n\
 - Call view_map after any visual change and check it before you say it worked.\n\
 - Each command is a step in the user's own undo history; don't undo what you didn't do.\n\
@@ -55,7 +55,7 @@ pub struct Server {
     /// The skills offered as prompts ([`crate::skills`]).
     pub skills: Vec<crate::skills::Skill>,
     /// Whether the session is the project the user has open (the desktop app's relay), so
-    /// commands that replace it stay the user's. Off for `rustgis-cli mcp`'s own session.
+    /// commands that replace it stay the user's. Off for `huagis-cli mcp`'s own session.
     pub users_project: bool,
     /// Full access, which the user turned on in the desktop app: no command is refused, the
     /// user's own automation (scripts, tasks, models, plugin commands and management) included,
@@ -224,7 +224,7 @@ fn archive_reply(id: Value, result: Result<String, String>) -> Value {
 }
 
 impl Server {
-    /// A server with the built-in skills. `rustgis-cli mcp` and the desktop's relay replace them
+    /// A server with the built-in skills. `huagis-cli mcp` and the desktop's relay replace them
     /// with the skills switched on (`skills::installed`): the user's, the plugins' and shared ones.
     pub fn new(allow_access: bool) -> Self {
         Self { allow_access, skills: crate::skills::built_in(), users_project: false, full_access: false }
@@ -347,7 +347,7 @@ impl Server {
             "resources/read" => {
                 let uri = params.get("uri").and_then(Value::as_str).ok_or((INVALID_PARAMS, "uri is required".to_string()))?;
                 let page =
-                    uri.strip_prefix("rustgis://docs/").and_then(docs::page).ok_or((RESOURCE_NOT_FOUND, format!("no resource '{uri}'")))?;
+                    uri.strip_prefix("huagis://docs/").and_then(docs::page).ok_or((RESOURCE_NOT_FOUND, format!("no resource '{uri}'")))?;
                 Ok(json!({"contents": [{"uri": uri, "mimeType": "text/markdown", "text": page.text}]}))
             }
             // Skills, as prompts: a client offers them to its user, or reads them for its model.
@@ -404,10 +404,10 @@ impl Server {
     fn snapshot(&self, s: &mut Session, a: &Value, scope: &Scope) -> Result<Value, String> {
         let note = match a.get("mode").and_then(Value::as_str) {
             Some("screen") if self.users_project => Some(
-                "the map isn't on screen in RustGIS (a layout or the catalog is shown, or the window is hidden), so it was drawn offscreen",
+                "the map isn't on screen in HuaGIS (a layout or the catalog is shown, or the window is hidden), so it was drawn offscreen",
             ),
             Some("screen") => {
-                Some("screen capture works only through the desktop app's MCP relay (rustgis-cli mcp --attach); drawn offscreen")
+                Some("screen capture works only through the desktop app's MCP relay (huagis-cli mcp --attach); drawn offscreen")
             }
             _ => None,
         };
@@ -468,7 +468,7 @@ fn initialize(params: &Value, instructions: &str) -> Value {
     json!({
         "protocolVersion": version,
         "capabilities": {"tools": {"listChanged": false}, "resources": {"listChanged": false}, "prompts": {"listChanged": false}},
-        "serverInfo": {"name": "rustgis", "title": "RustGIS", "version": env!("CARGO_PKG_VERSION")},
+        "serverInfo": {"name": "huagis", "title": "HuaGIS", "version": env!("CARGO_PKG_VERSION")},
         "instructions": instructions,
     })
 }
@@ -489,10 +489,10 @@ fn tool_list() -> Vec<Value> {
         .filter(|d| !tools::assistant_only(d.name))
         .map(|d| {
             let description = match d.name {
-                "run_command" => "Run a RustGIS command by id with JSON parameters (see search_commands for ids and parameters). Each run that changes the project is one undo step (edit.undo undoes it). Commands that read or write files or use the network run only when the server was started with --yes. A notice that reports lost data with a loss code is also in the result's losses, as {code, kind, text, action}; for an assumed.* code, ask the user rather than guess.".to_string(),
+                "run_command" => "Run a HuaGIS command by id with JSON parameters (see search_commands for ids and parameters). Each run that changes the project is one undo step (edit.undo undoes it). Commands that read or write files or use the network run only when the server was started with --yes. A notice that reports lost data with a loss code is also in the result's losses, as {code, kind, text, action}; for an assumed.* code, ask the user rather than guess.".to_string(),
                 "read_doc" => {
                     let pages: Vec<&str> = docs::PAGES.iter().map(|p| p.path).collect();
-                    format!("Read a RustGIS documentation page or section as Markdown. Use next_offset to continue budgeted results. Pages: {}.", pages.join(", "))
+                    format!("Read a HuaGIS documentation page or section as Markdown. Use next_offset to continue budgeted results. Pages: {}.", pages.join(", "))
                 }
                 _ => d.description.to_string(),
             };
@@ -501,7 +501,7 @@ fn tool_list() -> Vec<Value> {
         .collect();
     out.push(json!({
         "name": "run",
-        "description": "Run several RustGIS commands in one call, as one undo step (none when its lines only read the project, moved the view, exported, left a request, or ran a command that reports it changed nothing, such as a move to where the layers already are; a line that sets a value to the one it has still counts): a script with one `command-id {json}` per line (# starts a comment), e.g. `map.basemap {\"name\": \"ocean\"}`. A failing line stops the script, nothing it did to the project is kept (a file an earlier line wrote stays written), and the error names the line. Returns {success, result (the last command's), lines, layersAdded, notices, losses ({code, kind, text, action} for each notice that reports lost data with a loss code), error, duration_s}. Each line follows the same rules as run_command.",
+        "description": "Run several HuaGIS commands in one call, as one undo step (none when its lines only read the project, moved the view, exported, left a request, or ran a command that reports it changed nothing, such as a move to where the layers already are; a line that sets a value to the one it has still counts): a script with one `command-id {json}` per line (# starts a comment), e.g. `map.basemap {\"name\": \"ocean\"}`. A failing line stops the script, nothing it did to the project is kept (a file an earlier line wrote stays written), and the error names the line. Returns {success, result (the last command's), lines, layersAdded, notices, losses ({code, kind, text, action} for each notice that reports lost data with a loss code), error, duration_s}. Each line follows the same rules as run_command.",
         "inputSchema": {
             "type": "object",
             "properties": {"script": {"type": "string", "description": "One command per line: id {json}"}},
@@ -511,7 +511,7 @@ fn tool_list() -> Vec<Value> {
     }));
     out.push(json!({
         "name": "snapshot",
-        "description": "The map as a PNG image with JSON metadata (mode, size, lon/lat extent, centre, scale, projection, render_settled). mode \"screen\" is exactly what the user sees in the RustGIS window, after waiting up to wait_s for drawing and tiles to finish (desktop app relay only); \"render\" draws the same layers, view and styling offscreen at max_width, which works while the window is hidden; \"auto\" (default) captures the screen when the map is on it. save_path also writes the PNG to a file (needs --yes).",
+        "description": "The map as a PNG image with JSON metadata (mode, size, lon/lat extent, centre, scale, projection, render_settled). mode \"screen\" is exactly what the user sees in the HuaGIS window, after waiting up to wait_s for drawing and tiles to finish (desktop app relay only); \"render\" draws the same layers, view and styling offscreen at max_width, which works while the window is hidden; \"auto\" (default) captures the screen when the map is on it. save_path also writes the PNG to a file (needs --yes).",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -538,10 +538,10 @@ fn resource_list() -> Vec<Value> {
         .iter()
         .map(|p| {
             json!({
-                "uri": format!("rustgis://docs/{}", p.path),
+                "uri": format!("huagis://docs/{}", p.path),
                 "name": p.path,
                 "title": p.title(),
-                "description": format!("RustGIS documentation: {} ({})", p.title(), p.url()),
+                "description": format!("HuaGIS documentation: {} ({})", p.title(), p.url()),
                 "mimeType": "text/markdown",
             })
         })

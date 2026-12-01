@@ -46,7 +46,7 @@ A .qgs or .qgz project as a map	Un projet .qgs ou .qgz sous forme de carte
 A 3D globe seen from space.	Un globe 3D vu de l'espace.
 A blank map with a basemap	Une carte vierge avec un fond de carte
 A box behind the element, which moves with it.	Un cadre derrière l'élément, qui se déplace avec lui.
-A call for the rustgis Python package	Un appel pour le paquet Python rustgis
+A call for the Python package	Un appel pour le paquet Python rustgis
 A catalogue's (CSW 2.0.2) address: search its records by words and, if you like, the map's area, then add the services and files they link to.	L'adresse d'un catalogue (CSW 2.0.2) : recherchez ses fiches par mots et, si vous le souhaitez, par l'étendue de la carte, puis ajoutez les services et fichiers liés.
 A ChatGPT plan or app usage limit was reached. Review Weekly usage before trying again.	Une limite d’utilisation du forfait ChatGPT ou de l’application a été atteinte. Consultez l’utilisation hebdomadaire avant de réessayer.
 A ChatGPT sign-in can only be used with the OpenAI API.	Une connexion ChatGPT ne peut être utilisée qu'avec l'API OpenAI.
@@ -111,7 +111,7 @@ A rectangle behind the text.	Un rectangle derrière le texte.
 A report listing the selected layer's records, page after page.	Un rapport listant les enregistrements de la couche sélectionnée, page après page.
 A result that only feeds other tools is removed once the model has run; add an output to keep it.	Un résultat qui ne fait qu'alimenter d'autres outils est supprimé une fois le modèle exécuté ; ajoutez une sortie pour le conserver.
 A result the model keeps, under a name	Un résultat que le modèle conserve, sous un nom
-A rustgis-cli command, for a POSIX shell (macOS, Linux, WSL, Git Bash)	Une commande rustgis-cli, pour un shell POSIX (macOS, Linux, WSL, Git Bash)
+A huagis-cli command, for a POSIX shell (macOS, Linux, WSL, Git Bash)	Une commande huagis-cli, pour un shell POSIX (macOS, Linux, WSL, Git Bash)
 A saved key could not be read. A key entered now will be kept for this session only.	Une clé enregistrée n'a pas pu être lue. Une clé saisie maintenant ne sera conservée que pour cette session.
 A search area holds at most {n} shapes: Clear it to start again	Une zone de recherche contient au plus {n} formes : effacez-la pour recommencer
 A service import or refresh is already running.	Une importation ou une actualisation de service est déjà en cours.
@@ -5261,7 +5261,7 @@ Zoom: the map's zoom level, as web maps count it. Bearing: the direction the top
 {names}: needs Node.js (npx) for its ACP adapter.	{names} : nécessite Node.js (npx) pour son adaptateur ACP.
 {name} has no package for {platform}. It is available for: {platforms}.	{name} n'a pas de paquet pour {platform}. Disponible pour : {platforms}.
 {name} is larger than {mb} MB	{name} dépasse {mb} Mo
-{name} runs as a program on your computer: it needs the desktop app or rustgis-cli.	{name} s'exécute comme un programme sur votre ordinateur : elle nécessite l'application de bureau ou rustgis-cli.
+{name} runs as a program on your computer: it needs the desktop app or huagis-cli.	{name} s'exécute comme un programme sur votre ordinateur : elle nécessite l'application de bureau ou huagis-cli.
 {name} was withdrawn from the plugin registry: {reason}	{name} a été retirée du registre des extensions : {reason}
 {name}: the download doesn't match the registry; it wasn't installed.	{name} : le téléchargement ne correspond pas au registre ; l'extension n'a pas été installée.
 {name}: the download is a different plugin; it wasn't installed.	{name} : le téléchargement est une autre extension ; elle n'a pas été installée.

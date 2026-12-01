@@ -416,7 +416,7 @@ impl Durable for VecSteps {
 /// access. Unchanged documents keep their exact text; only changed typed copies are serialized.
 fn document(kind: Document, v: &Value, depth: usize, report: &mut Report) -> Option<Value> {
     let Some(text) = v.as_str().filter(|s| s.len() as u64 <= crate::project::max_bytes()) else { return invalid(v, report) };
-    // One this RustGIS wouldn't read, or would rewrite without what it doesn't know, stays as
+    // One this HuaGIS wouldn't read, or would rewrite without what it doesn't know, stays as
     // written. Only project and map readers read format 2 and refuse a document for what it
     // requires; for the others it is a format past `FORMAT` (also 2 now). A task's and a model's
     // readers do look at `requires`, so their cleaned copies keep it (`task_document` puts it and
@@ -459,7 +459,7 @@ fn text_document<T: DeserializeOwned + Serialize + Durable>(text: &str, depth: u
 
 /// A task document is cleaned through the typed task, as it always was (a key the task doesn't
 /// have is not kept), and then `format` and `requires` are put back from the document: `task.import`
-/// reads them (it refuses a newer format and what `requires` lists that this RustGIS doesn't know),
+/// reads them (it refuses a newer format and what `requires` lists that this HuaGIS doesn't know),
 /// and the typed copy has neither. Neither is a place for a credential, so a document whose header
 /// holds one is withheld whole (`[parameters withheld]`, which no replay reads as a task), as a
 /// document that doesn't read is; dropping only the header would let a replay skip the check.

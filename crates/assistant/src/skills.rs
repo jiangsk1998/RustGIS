@@ -49,7 +49,7 @@ pub struct Skill {
     pub source: Source,
 }
 
-/// The skills that come with RustGIS.
+/// The skills that come with HuaGIS.
 pub fn built_in() -> Vec<Skill> {
     [
         include_str!("../skills/thematic-map/SKILL.md"),
@@ -64,6 +64,7 @@ pub fn built_in() -> Vec<Skill> {
         include_str!("../skills/photo-interpretation/SKILL.md"),
         include_str!("../skills/result-projection/SKILL.md"),
         include_str!("../skills/tb-passthrough/SKILL.md"),
+        include_str!("../skills/road-extraction/SKILL.md"),
     ]
     .iter()
     .filter_map(|text| parse(text).ok())
@@ -759,7 +760,7 @@ mod local {
             std::fs::create_dir_all(&folder).unwrap();
             std::fs::write(folder.join("SKILL.md"), "---\nname: thematic-map\ndescription: shared\n---\nShared instructions.").unwrap();
             let places = Places { user: None, shared: Some(root.path().join("shared")), state: Some(root.path().join("state.json")) };
-            // The built-in is on, so `enable` means the shared one (`rustgis-cli skills enable`).
+            // The built-in is on, so `enable` means the shared one (`huagis-cli skills enable`).
             set_enabled(&places, "thematic-map", true).unwrap();
             assert!(list(&places).0.iter().any(|l| l.skill.name == "thematic-map" && l.on && matches!(l.skill.source, Source::Shared(_))));
             // And `disable` switches off the one that's on: the shared one, bringing back the built-in.

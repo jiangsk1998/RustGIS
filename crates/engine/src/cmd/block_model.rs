@@ -437,7 +437,7 @@ fn gltf(
         buffer["uri"] = json!(format!("data:application/octet-stream;base64,{}", base64::engine::general_purpose::STANDARD.encode(&buf)));
     }
     let doc = json!({
-        "asset": {"version": "2.0", "generator": "RustGIS map.exportBlock"},
+        "asset": {"version": "2.0", "generator": "HuaGIS map.exportBlock"},
         "scene": 0,
         "scenes": [{"name": "Block", "nodes": [0, 1, 2]}],
         "nodes": [{"name": "Ground", "mesh": 0}, {"name": "Walls", "mesh": 1}, {"name": "Base", "mesh": 2}],

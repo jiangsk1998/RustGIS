@@ -382,7 +382,7 @@ mod tests {
     }
 
     /// A conversion between two systems whose direct operation's best transformation needs a grid
-    /// RustGIS doesn't have notes the pair, by both names, for the missing-grid notice, and lists
+    /// HuaGIS doesn't have notes the pair, by both names, for the missing-grid notice, and lists
     /// the grid for download: LV03 to LV95 by swisstopo's CHENyx06, which neither system's own
     /// conversion to WGS 84 needs.
     #[test]

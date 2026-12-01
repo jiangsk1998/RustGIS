@@ -1,6 +1,6 @@
 //! One-click install of the `geolibre` runner: the archive for this platform from the pinned
 //! geolibre-rust release ([`crate::runner::RELEASE`]), downloaded over HTTPS, checked against its
-//! published SHA-256, unpacked and tried, and only then put in RustGIS's data folder (where
+//! published SHA-256, unpacked and tried, and only then put in HuaGIS's data folder (where
 //! [`crate::runner`] looks for it). A download that fails any of these leaves an installed runner
 //! as it was.
 //!
@@ -50,7 +50,7 @@ fn agent() -> ureq::Agent {
 fn get(agent: &ureq::Agent, url: &str) -> Result<ureq::http::Response<ureq::Body>, String> {
     agent
         .get(url)
-        .header("User-Agent", concat!("RustGIS/", env!("CARGO_PKG_VERSION")))
+        .header("User-Agent", concat!("HuaGIS/", env!("CARGO_PKG_VERSION")))
         .call()
         .map_err(|e| rustgis_data::diagnostics::message_with_address(url, &e.to_string()))
 }

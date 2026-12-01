@@ -405,7 +405,7 @@ pub(super) fn package_within(s: &Session, p: &Value, out: super::exports::Output
     let m = s.project.dl_models.get(i).ok_or("no model")?;
     let model = out.json_pretty(m)?;
     let about = json!({
-        "format": "RustGIS deep learning package",
+        "format": "HuaGIS deep learning package",
         "version": 1,
         "modelType": "pixel classification (multilayer perceptron)",
         "name": m.name,

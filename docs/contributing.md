@@ -1,6 +1,6 @@
 # Contributing
 
-Contributions are welcome. See [AGENTS.md](https://github.com/opengeos/RustGIS/blob/main/AGENTS.md)
+Contributions are welcome. See [AGENTS.md](https://github.com/huagis/HuaGIS/blob/main/AGENTS.md)
 for the conventions.
 
 1. Fork the repository and create a branch.
@@ -72,7 +72,7 @@ destroy user data.
 `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace -q`,
 `cargo xtask layers`, `cargo xtask test-hygiene`, `cargo xtask attribution`, `cargo xtask rows`
 and `cargo xtask schema --check`. The pre-commit hooks also check TOML, YAML, JSON, whitespace and large files.
-CI separately builds `rustgis-web` for `wasm32-unknown-unknown` and runs
+CI separately builds `huagis-web` for `wasm32-unknown-unknown` and runs
 `cargo deny --locked check licenses sources` against `deny.toml`, including development
 dependencies. The fuzz workflow applies the same source policy using `fuzz/deny.toml`, which
 also permits NCSA for libFuzzer. Sources are limited to crates.io; an intentional git source needs an explicit
@@ -112,7 +112,7 @@ Other workspace tasks:
 | `cargo xtask layers` | Check crate dependency direction (target-specific dependencies included) and keep UI dependencies out of lower layers; a new crate under `crates/` needs a layer in `LAYERS` |
 | `cargo xtask test-hygiene` | Check tests for documented timer waits (`// test-wait:`), `#[ignore = "..."]` reasons and tautological assertions |
 | `cargo xtask attribution` | Check that every image and font file has a row in `ATTRIBUTION.md` (its path, a directory above it or a pattern in backticks; a bare name covers a file at the repository root) |
-| `cargo xtask rows [--update]` | Check that direct `Feature` row accesses outside `rustgis-data` stay within `xtask/row-uses.txt`; `--update` writes a lower count |
+| `cargo xtask rows [--update]` | Check that direct `Feature` row accesses outside `huagis-data` stay within `xtask/row-uses.txt`; `--update` writes a lower count |
 | `cargo xtask memory` | Measure peak memory of representative CLI workflows against `xtask/memory-limits.txt` (Linux) |
 | `cargo xtask commands` | Refresh `crates/engine/command-surface.txt` after adding, removing or renaming a registered command or parameter |
 | `cargo xtask schema [--check]` | Regenerate `schema/project.schema.json` from the saved project types, or verify it is up to date (`--check`) |
@@ -127,9 +127,9 @@ to English until the catalogs are updated; see [Languages](i18n.md).
 ### Saved-file compatibility
 
 `crates/engine/src/project.rs::FORMAT` is the saved-document compatibility version that
-RustGIS writes, separate from the application release version; `READ_FORMAT` is the newest it
+HuaGIS writes, separate from the application release version; `READ_FORMAT` is the newest it
 reads. Project, map, layer and style imports check a top-level `format`, and a top-level
-`requires` (the capabilities a document needs, `CAPABILITIES` listing those this RustGIS knows),
+`requires` (the capabilities a document needs, `CAPABILITIES` listing those this HuaGIS knows),
 before interpreting their payloads. Missing metadata remains supported legacy content;
 style files currently remain arrays. Current companion writers keep their existing output.
 Every project serialization, including templates and packages, writes the current `FORMAT`,
@@ -180,26 +180,26 @@ The settings change every build's fingerprint, so the next build is a full one.
 **Build only what you're testing.** `cargo test --workspace` builds every crate's library, test
 binaries and examples; a change in `ui-egui` alone means its library twice (plain and for its unit
 tests), its integration test binaries and the examples. While you work, name what you need:
-`cargo test -p rustgis-ui-egui --lib`, `cargo test -p rustgis-engine --test integration project_save::`, or
-`cargo clippy -p rustgis-ui-egui --all-targets` to check without linking.
+`cargo test -p huagis-ui-egui --lib`, `cargo test -p huagis-engine --test integration project_save::`, or
+`cargo clippy -p huagis-ui-egui --all-targets` to check without linking.
 
 **cargo-nextest.** [cargo-nextest](https://nexte.st) (`cargo install cargo-nextest --locked`, or
 `brew install cargo-nextest` for a pre-built one) runs the test binaries side by side, each test in
 its own process, and filters tests by expression:
 
 ```sh
-cargo nextest run --workspace --no-fail-fast -E 'not (package(rustgis-engine) and test(hostile_params_never_panic))'
+cargo nextest run --workspace --no-fail-fast -E 'not (package(huagis-engine) and test(hostile_params_never_panic))'
 cargo test --workspace --doc   # nextest doesn't run doctests
 ```
 
 The engine's `hostile_params_never_panic`, which runs every command with junk parameters, is by far
 its slowest test; leaving it out while you iterate keeps a run short. Run it before you push, with
-`cargo nextest run -p rustgis-engine -E 'test(hostile_params_never_panic)'` or `cargo xtask ci`.
+`cargo nextest run -p huagis-engine -E 'test(hostile_params_never_panic)'` or `cargo xtask ci`.
 A test that fails now and then can be retried with `--retries 1`.
 
 **Dev optimization levels.** In `Cargo.toml`, `[profile.dev]` defaults to `opt-level = 0` so UI,
-engine, CLI and test binaries compile quickly, while third-party crates and `rustgis-render` build
-at `opt-level = 2` and `rustgis-geom`, `rustgis-data`, `rustgis-analysis` and `rustgis-plugins`
+engine, CLI and test binaries compile quickly, while third-party crates and `huagis-render` build
+at `opt-level = 2` and `huagis-geom`, `huagis-data`, `huagis-analysis` and `huagis-plugins`
 build at `opt-level = 1` so geometry, raster, analysis and plugin tests stay fast and reliable.
 
 **rust-analyzer in its own folder.** An editor's rust-analyzer and the terminal share `target/`:
@@ -248,9 +248,9 @@ is space. Agree on that purpose before reorganising a tab.
 | Analyze | Turning existing data into new results, from single tools to repeatable workflows, scripts and automation. |
 | View | How the map and workspace are displayed: map appearance and view configuration, and which panes and windows are open. Basic navigation stays on Home. |
 | Publish | Getting work out to others: printing, exporting or sharing products such as maps, layouts, reports and packages, including on the web. |
-| Plugins | Finding, installing and using plugins that extend RustGIS. |
+| Plugins | Finding, installing and using plugins that extend HuaGIS. |
 | Settings | Preferences that apply to every project, such as language, appearance and start-up. |
-| Help | Learning RustGIS, finding commands and shortcuts, and getting information about the app. |
+| Help | Learning HuaGIS, finding commands and shortcuts, and getting information about the app. |
 
 Keep Data, Style and Labeling fixed, rather than making the tab strip change with the selected
 layer. Their target should be explicit: a layer chooser at the left of each layer-dependent tab
@@ -342,7 +342,7 @@ Shelby County's census tracts checked against the areas the Census Bureau publis
 with `RUSTGIS_WORKFLOW_DATA` naming their folder (the list of files is in `nightly.yml`). To run
 it locally, download the files listed there into one folder, check them with `sha256sum` against
 the checksums beside them, and run
-`RUSTGIS_WORKFLOW_DATA=<folder> cargo test -p rustgis-engine --test integration workflows:: -- --ignored`.
+`RUSTGIS_WORKFLOW_DATA=<folder> cargo test -p huagis-engine --test integration workflows:: -- --ignored`.
 
 ### Tests that need GDAL or DuckDB
 
@@ -352,7 +352,7 @@ for GDAL's raster programs), not with `available()` or `usable()`. CI's `GDAL an
 installs both and sets `RUSTGIS_REQUIRE_GDAL` and `RUSTGIS_REQUIRE_DUCKDB`, so there a missing
 program fails the test instead of skipping it. The usual test jobs install neither, so they keep
 covering what a user without them sees. To run them the same way locally:
-`RUSTGIS_REQUIRE_GDAL=1 RUSTGIS_REQUIRE_DUCKDB=1 cargo test -p rustgis-data -p rustgis-engine`.
+`RUSTGIS_REQUIRE_GDAL=1 RUSTGIS_REQUIRE_DUCKDB=1 cargo test -p huagis-data -p huagis-engine`.
 
 ### Performance regressions
 
@@ -381,7 +381,7 @@ them all the same way:
   kind, clean input gives none.
 
 To run a failing seed again, or deeper:
-`PROPERTY_SEED=7 PROPERTY_CASES=2000 cargo test -p rustgis-engine --test integration never_silent_roundtrip::`.
+`PROPERTY_SEED=7 PROPERTY_CASES=2000 cargo test -p huagis-engine --test integration never_silent_roundtrip::`.
 
 ## Documentation
 
@@ -392,7 +392,7 @@ pip install -r requirements_docs.txt
 zensical serve        # http://localhost:8000
 ```
 
-Images live in [rustgis-assets](https://github.com/opengeos/rustgis-assets) and are linked by
+Images live in [huagis-assets](https://github.com/huagis/huagis-assets) and are linked by
 URL; don't commit images to this repository.
 
 For PR screenshots, GitHub web attachments are fine. The optional
@@ -402,7 +402,7 @@ image links; `gh` itself has no native standalone attachment-upload command.
 The screenshots are rendered by the app itself. From the repository root, run
 `crates/ui-egui/examples/shots/render.sh`; it needs ImageMagick (`magick`) and network access for
 tiles, plugins and the sample DEM. It runs the `ui_shot` scripts beside it and writes WebP files
-to `target/shots/`; copy them to `images/` in rustgis-assets. The `assistant` shot asks a real
+to `target/shots/`; copy them to `images/` in huagis-assets. The `assistant` shot asks a real
 model, so set `RUSTGIS_ASSISTANT_PROVIDER` and the provider's key first, or it shows an empty
 pane (see [AI Assistant](user-guide/assistant.md#choosing-a-model)).
 
@@ -414,13 +414,13 @@ pane (see [AI Assistant](user-guide/assistant.md#choosing-a-model)).
 3. Refresh third-party notices if dependencies changed (`cargo xtask notices`).
 4. Run the **Release dry run** workflow, which checks the version and builds the desktop/CLI
    packages without publishing anything:
-   `gh workflow run release-dry-run.yml -R opengeos/RustGIS --ref main -f version=<version>`
+   `gh workflow run release-dry-run.yml -R huagis/HuaGIS --ref main -f version=<version>`
 5. When it passes, publish a GitHub release tagged `v<version>` (the tag must match `Cargo.toml`).
 
 The **Release** workflow then builds and attaches the Windows installers, zip and MSIX, the
 macOS DMGs, the Linux tarballs, `.deb` and `.rpm` packages and AppImages, and `SHA256SUMS`. To try the packaging locally:
 
 ```sh
-cargo build --release --locked -p rustgis -p rustgis-cli
+cargo build --release --locked -p huagis -p huagis-cli
 packaging/package.sh <version>  # writes dist/ for the host platform
 ```

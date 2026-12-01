@@ -3,7 +3,7 @@
 //! site, or one), ArcGIS Hub, ArcGIS portals (ArcGIS Online, NASA's Earthdata GIS, an
 //! organisation's public items), OpenAerialMap, the USGS 3DEP elevation models, IGN's LiDAR HD
 //! tiles, GeoLens servers, Hugging Face datasets and the Ocean Data Platform. A search names
-//! datasets and the geospatial resources each offers: files RustGIS reads by address (GeoJSON,
+//! datasets and the geospatial resources each offers: files HuaGIS reads by address (GeoJSON,
 //! KML, zipped Shapefiles, GeoParquet, GeoTIFF, LiDAR…) and services it adds (WMS, WFS, ArcGIS
 //! REST); a Hugging Face dataset lists its files in a second request ([`Dataset::listing`]).
 //! Requests are built and answers read here; the fetching is the caller's.
@@ -91,7 +91,7 @@ pub struct Portal {
     pub category: Option<&'static str>,
 }
 
-/// What a resource is to RustGIS: a file read by address, or a service of a type.
+/// What a resource is to HuaGIS: a file read by address, or a service of a type.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Use {
     File,
@@ -107,7 +107,7 @@ pub enum Use {
     },
 }
 
-/// A dataset's resource RustGIS can add.
+/// A dataset's resource HuaGIS can add.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Resource {
     /// What it is, as people say it (`GeoJSON`, `Shapefile`, `ArcGIS REST`…).
@@ -479,7 +479,7 @@ impl Portal {
     }
 
     /// The datasets in a search's answer (read within `reach`, as its fetch observed it, which the
-    /// resources' own addresses are judged by), with the resources RustGIS can add; datasets
+    /// resources' own addresses are judged by), with the resources HuaGIS can add; datasets
     /// without one are left out, as are those outside `bbox` when they say where they are.
     /// `refused` notes the addresses (resources and pictures) left out for reaching past `reach`,
     /// for the caller to say.
@@ -636,7 +636,7 @@ fn rank(format: &str) -> usize {
         .unwrap_or(usize::MAX)
 }
 
-/// What a resource is, from its format label, media type and address; `None` for what RustGIS
+/// What a resource is, from its format label, media type and address; `None` for what HuaGIS
 /// doesn't add (web pages, PDFs, plain JSON…).
 pub fn classify(format: &str, media: &str, url: &str) -> Option<Resource> {
     let url = url.trim();
@@ -847,7 +847,7 @@ fn hub_dataset(base: &str, f: &Value) -> Option<Dataset> {
     })
 }
 
-/// The item types an ArcGIS portal's search asks for: those RustGIS adds.
+/// The item types an ArcGIS portal's search asks for: those HuaGIS adds.
 const ARCGIS_TYPES: [&str; 6] = ["Feature Service", "Map Service", "Image Service", "Vector Tile Service", "GeoJson", "Web Map"];
 
 /// The kinds of ArcGIS items a search can keep to: a name and the item types.
@@ -870,7 +870,7 @@ fn arcgis_words(q: &str) -> String {
     plain.split_whitespace().filter(|w| !matches!(*w, "AND" | "OR" | "NOT")).collect::<Vec<_>>().join(" ")
 }
 
-/// A web map's layers (its operational layers, those in groups too) RustGIS adds: ArcGIS services,
+/// A web map's layers (its operational layers, those in groups too) HuaGIS adds: ArcGIS services,
 /// named by their titles.
 fn web_map_layers(v: &Value, reach: Reach, refused: &mut Refused) -> Result<Vec<Resource>, String> {
     // A layer in a group is named after the group too (groups often repeat their layers' titles).
@@ -1270,7 +1270,7 @@ impl Portal {
     }
 
     /// The files a dataset's listing ([`Dataset::listing`], fetched from `from` and read within
-    /// `reach`, which the files' addresses are judged by) offers: those RustGIS adds, named by
+    /// `reach`, which the files' addresses are judged by) offers: those HuaGIS adds, named by
     /// their path in the dataset.
     /// `refused` notes the files left out for reaching past `reach`, for the caller to say.
     pub fn parse_listing(&self, from: &str, reach: Reach, refused: &mut Refused, bytes: &[u8]) -> Result<Vec<Resource>, String> {

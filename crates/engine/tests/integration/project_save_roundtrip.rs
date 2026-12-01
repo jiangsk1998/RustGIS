@@ -398,7 +398,7 @@ fn insert_at(v: &mut Value, n: &mut usize, key: &str) -> bool {
     match v {
         Value::Object(o) => {
             if *n == 0 {
-                o.insert(key.to_string(), json!({"from": "a newer RustGIS", "values": [1, 2]}));
+                o.insert(key.to_string(), json!({"from": "a newer HuaGIS", "values": [1, 2]}));
                 return true;
             }
             *n -= 1;
@@ -472,14 +472,14 @@ fn a_project_from_a_newer_rustgis_opens_only_when_this_version_can_keep_it() {
         count.set(count.get() + 1);
         match (open, raised) {
             (Ok(_), Some(k)) => Err(TestCaseError::fail(format!("a project of format +{k} opened"))),
-            (Err(e), Some(_)) if !e.contains("Update RustGIS") || seen(&b) != before => {
+            (Err(e), Some(_)) if !e.contains("Update HuaGIS") || seen(&b) != before => {
                 Err(TestCaseError::fail(format!("refused without saying to update, or changed the open project: {e}")))
             }
-            // A field put where a newer RustGIS couldn't write one (beside an enum's variant, in a
+            // A field put where a newer HuaGIS couldn't write one (beside an enum's variant, in a
             // list of values) makes a file this version can't read: refused, it changes nothing.
             (Err(e), None) if seen(&b) != before => Err(TestCaseError::fail(format!("a refused file changed the open project: {e}"))),
             (Ok(_), None) => {
-                // Fields this version doesn't know are left out, as a newer RustGIS that writes
+                // Fields this version doesn't know are left out, as a newer HuaGIS that writes
                 // something an older one would lose raises the format, or lists it in `requires`
                 // (docs/maintaining.md).
                 let mut changed = Vec::new();

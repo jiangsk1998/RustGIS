@@ -1,4 +1,4 @@
-//! RustGIS on Android and iOS (#1902).
+//! HuaGIS on Android and iOS (#1902).
 //!
 //! The desktop front end (`rustgis-ui-egui`) with the touch interface, in a `NativeActivity` on
 //! Android and a UIKit window on iOS, with the phone (a `rustgis_engine::platform::Platform`)
@@ -207,7 +207,7 @@ impl Queue {
         let mut taken = Vec::with_capacity(self.events.len() + 1);
         if self.dropped > 0 {
             let text = rustgis_ui_egui::i18n::fmt(
-                "{count} positions found while RustGIS was out of sight were dropped: more were waiting than it keeps.",
+                "{count} positions found while HuaGIS was out of sight were dropped: more were waiting than it keeps.",
                 &[("count", &self.dropped.to_string())],
             );
             taken.push(rustgis_engine::platform::Event::Failed(text));

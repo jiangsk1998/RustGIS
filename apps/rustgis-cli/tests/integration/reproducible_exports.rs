@@ -25,7 +25,7 @@ fn export(path: &std::path::Path, epoch: &str) -> std::process::Output {
 
 #[test]
 fn a_pinned_time_makes_geopackage_exports_identical() {
-    let dir = TempDir(std::env::temp_dir().join(format!("rustgis-cli-epoch-{}", std::process::id())));
+    let dir = TempDir(std::env::temp_dir().join(format!("huagis-cli-epoch-{}", std::process::id())));
     std::fs::create_dir_all(&dir.0).unwrap();
     let (a, b) = (dir.0.join("a.gpkg"), dir.0.join("b.gpkg"));
     for path in [&a, &b] {

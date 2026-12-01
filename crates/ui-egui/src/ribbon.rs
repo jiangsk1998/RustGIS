@@ -87,7 +87,7 @@ fn extension_tabs(app: &RustGisApp) -> Vec<(String, String)> {
         .collect()
 }
 
-/// RustGIS's tabs, then the tabs of extensions that are on (after Help), then plugins' own tabs:
+/// HuaGIS's tabs, then the tabs of extensions that are on (after Help), then plugins' own tabs:
 /// (tab id, caption in the interface language).
 pub(crate) fn all_tabs(app: &RustGisApp) -> Vec<(String, String)> {
     let mut tabs: Vec<(String, String)> = TABS.iter().map(|t| (t.to_string(), tl!(*t).to_string())).collect();
@@ -96,7 +96,7 @@ pub(crate) fn all_tabs(app: &RustGisApp) -> Vec<(String, String)> {
     tabs
 }
 
-/// Whether tab `tab` (one of RustGIS's, an extension's or a plugin's) is there to show.
+/// Whether tab `tab` (one of HuaGIS's, an extension's or a plugin's) is there to show.
 pub fn tab_exists(app: &RustGisApp, tab: &str) -> bool {
     if tab.starts_with("plugin:") {
         plugin_tabs(app).iter().any(|(id, _)| id == tab)
@@ -286,7 +286,7 @@ fn tab_strip(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens) {
             app.ui.backstage = true;
         }
         ui.add_space(6.0);
-        // RustGIS's tabs, extensions' and plugins' own tabs; the user can hide any of them.
+        // HuaGIS's tabs, extensions' and plugins' own tabs; the user can hide any of them.
         let mut tabs = all_tabs(app);
         tabs.retain(|(id, _)| !app.ui.hidden_tabs.iter().any(|h| h == id));
         // The tabs scroll between the Project button and the right-side controls (the collapse
@@ -3783,7 +3783,7 @@ fn plugins_tab(app: &mut RustGisApp, ui: &mut Ui) {
             app,
             "extension",
             "Extensions",
-            "Turn on or off the optional parts of RustGIS, such as Imagery.",
+            "Turn on or off the optional parts of HuaGIS, such as Imagery.",
             "ui.extensions",
             Value::Null,
             app.extensions.open,
@@ -4096,7 +4096,7 @@ fn settings_tab(app: &mut RustGisApp, ui: &mut Ui) {
     });
     group(ui, "Customize", |ui| {
         let hidden = app.ui.hidden_tabs.clone();
-        // RustGIS's tabs, extensions' and plugins' tabs.
+        // HuaGIS's tabs, extensions' and plugins' tabs.
         let mut all = all_tabs(app);
         all.retain(|(id, _)| !FIXED_TABS.contains(&id.as_str()));
         big_form_menu(ui, app, "settings", "Ribbon", "Choose which tabs the ribbon shows.", move |ui, app| {
@@ -4128,11 +4128,11 @@ fn settings_tab(app: &mut RustGisApp, ui: &mut Ui) {
         // The browser keeps what it downloads for the session; a computer, in a folder.
         let tip = if cfg!(target_arch = "wasm32") {
             tl!(
-                "When a coordinate system's most accurate datum transformation needs a grid RustGIS doesn't have, download it from PROJ's grid server (cdn.proj.org). Grids already downloaded stay in use for this session when this is off."
+                "When a coordinate system's most accurate datum transformation needs a grid HuaGIS doesn't have, download it from PROJ's grid server (cdn.proj.org). Grids already downloaded stay in use for this session when this is off."
             )
         } else {
             tl!(
-                "When a coordinate system's most accurate datum transformation needs a grid RustGIS doesn't have, download it from PROJ's grid server (cdn.proj.org). Grids already downloaded stay in use when this is off: to stop using them, delete the datum-grids folder in RustGIS's app data and start RustGIS again (grids installed for PROJ are still used)."
+                "When a coordinate system's most accurate datum transformation needs a grid HuaGIS doesn't have, download it from PROJ's grid server (cdn.proj.org). Grids already downloaded stay in use when this is off: to stop using them, delete the datum-grids folder in HuaGIS's app data and start HuaGIS again (grids installed for PROJ are still used)."
             )
         };
         let resp = ui.checkbox(&mut on, tl!("Download Datum Grids")).on_hover_text(tip);
@@ -4468,9 +4468,6 @@ fn help_tab(app: &mut RustGisApp, ui: &mut Ui) {
             app.ui.right == Some(RightPane::Diagnostics),
             false,
         );
-    });
-    group(ui, "Learn", |ui| {
-        big(ui, app, "help", "Learning\nResources", "Open the HuaGIS user guide.", "ui.learn", Value::Null, false, false);
     });
     group(ui, "Help", |ui| {
         big(ui, app, "help", "About", "About HuaGIS.", "ui.about", Value::Null, false, false);

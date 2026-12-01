@@ -37,7 +37,7 @@ pub(crate) const ENTRY: &str = "changes.v1.json";
 /// given. A returned package keeps the identity but never has it, so a device opening a return
 /// never takes its edited rows for those home gave.
 pub(crate) const GIVEN: &str = "given.v1.json";
-/// The newest version of the list this RustGIS writes and reads. Version 2 gives each layer's
+/// The newest version of the list this HuaGIS writes and reads. Version 2 gives each layer's
 /// shapes in its own system ([`LayerChanges::crs`]); a list in which every layer's are in
 /// longitude/latitude is written as version 1, which releases before it read too.
 const VERSION: u32 = 2;
@@ -134,7 +134,7 @@ fn present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Resul
 }
 
 impl Changes {
-    /// Reads the list from a package entry, refusing one from a newer RustGIS, one of another
+    /// Reads the list from a package entry, refusing one from a newer HuaGIS, one of another
     /// package, and one naming a feature twice in a layer.
     pub(crate) fn read(bytes: &[u8], package: &str) -> Result<Changes, String> {
         #[derive(Deserialize)]
@@ -144,11 +144,11 @@ impl Changes {
         let damaged = |e: serde_json::Error| format!("the field package's list of changes is damaged: {e}");
         let header: Header = serde_json::from_slice(bytes).map_err(damaged)?;
         if header.version > VERSION {
-            return Err("the field package's list of changes was made by a newer RustGIS: update RustGIS to bring it back".into());
+            return Err("the field package's list of changes was made by a newer HuaGIS: update HuaGIS to bring it back".into());
         }
         if header.version == 0 {
             return Err(format!(
-                "the field package's list of changes is of version {}, which no RustGIS writes: it is damaged",
+                "the field package's list of changes is of version {}, which no HuaGIS writes: it is damaged",
                 header.version
             ));
         }
@@ -344,7 +344,7 @@ pub(crate) fn forget(package: &str) -> Result<bool, String> {
     Ok(true)
 }
 
-/// The packages whose returns this run of RustGIS has sent ([`forget`]), as well as marked on disk.
+/// The packages whose returns this run of HuaGIS has sent ([`forget`]), as well as marked on disk.
 static SPENT: std::sync::Mutex<std::collections::BTreeSet<String>> = std::sync::Mutex::new(std::collections::BTreeSet::new());
 
 /// Whether package `package`'s return has been sent, in this run or an earlier one.
@@ -454,7 +454,7 @@ pub(crate) fn keep_rows(s: &mut Session, _p: &serde_json::Value) -> crate::CmdRe
 /// Cancel is looked at between rows, and progress counts them.
 pub(crate) fn keep_base(given: &GivenRows) -> Kept {
     rustgis_data::progress::check().map_err(|e| e.to_string())?;
-    let dir = base_dir(&given.package).ok_or("this device gives RustGIS no folder of its own to keep the field package's rows in")?;
+    let dir = base_dir(&given.package).ok_or("this device gives HuaGIS no folder of its own to keep the field package's rows in")?;
     if layers_file(&dir).is_some() {
         return Ok(Vec::new());
     }
@@ -719,7 +719,7 @@ pub(crate) fn list(map: &rustgis_map::Map, package: &str) -> Result<Option<Chang
         }
     }
     // Version 1 while every layer's shapes are in longitude/latitude, so a release before 2 reads
-    // the list; one with a layer's own system refuses version 2, saying a newer RustGIS made it.
+    // the list; one with a layer's own system refuses version 2, saying a newer HuaGIS made it.
     changes.version = if changes.layers.iter().any(|l| l.crs.is_some()) { VERSION } else { 1 };
     Ok(Some(changes))
 }
@@ -1456,15 +1456,15 @@ mod tests {
         assert!(let_go(&dir, "the rows").is_none());
     }
 
-    /// A list of a version RustGIS writes (1 and 2) is read; any other is refused: a newer one asks
-    /// for a newer RustGIS.
+    /// A list of a version HuaGIS writes (1 and 2) is read; any other is refused: a newer one asks
+    /// for a newer HuaGIS.
     #[test]
     fn a_list_of_a_version_rustgis_writes_is_read_and_another_refused() {
         let id = "0123456789abcdef0123456789abcdef";
         let list = |v: u32| format!(r#"{{"version":{v},"package":"{id}","layers":[]}}"#);
         assert!(Changes::read(list(1).as_bytes(), id).is_ok());
         assert!(Changes::read(list(2).as_bytes(), id).is_ok());
-        assert!(Changes::read(list(3).as_bytes(), id).unwrap_err().contains("newer RustGIS"));
+        assert!(Changes::read(list(3).as_bytes(), id).unwrap_err().contains("newer HuaGIS"));
         assert!(Changes::read(list(0).as_bytes(), id).unwrap_err().contains("damaged"));
     }
 }

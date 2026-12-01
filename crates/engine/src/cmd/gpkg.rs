@@ -101,7 +101,7 @@ fn add_layer(s: &mut Session, p: &Value) -> CmdResult {
         if editable.skipped > 0 {
             s.notify(
                 format!(
-                    "{name}: {} rows with a geometry RustGIS can't read weren't loaded; saving leaves them as they are",
+                    "{name}: {} rows with a geometry HuaGIS can't read weren't loaded; saving leaves them as they are",
                     editable.skipped
                 ),
                 false,
@@ -252,7 +252,7 @@ fn save_edits(s: &mut Session, p: &Value) -> CmdResult {
         let rows = changes.insert_rows;
         let edits = rustgis_data::source::edits::Edits { updates: changes.updates, deletes: changes.deletes, inserts: changes.inserts };
         // In the system the layer holds its geometry in: the table's own, longitude/latitude for
-        // a layer a project saved before RustGIS kept a table's own coordinates, or another,
+        // a layer a project saved before HuaGIS kept a table's own coordinates, or another,
         // converted straight to the table's; the rows read back come in that system too.
         let held = s.map().layer(id).ok_or("no such layer")?.dataset.coord_crs();
         let saved_rows = match src.save(&edits, &fields, edit.versions.iter().map(|(key, _)| key), &edit.revision, held).map_err(err)? {
@@ -410,7 +410,7 @@ pub(super) fn read_candidate(name: &str, edit: &rustgis_map::source::GpkgEdit) -
         ));
     }
     if editable.skipped > 0 {
-        notes.push(format!("{} rows with a geometry RustGIS can't read weren't loaded; saving leaves them as they are", editable.skipped));
+        notes.push(format!("{} rows with a geometry HuaGIS can't read weren't loaded; saving leaves them as they are", editable.skipped));
     }
     if let Some(note) = rustgis_data::source::unread_dates_note(&info.fields, &editable.unread_dates) {
         notes.push(note.map_text(|note| format!("{note}; saving leaves them as they are unless they're edited")));

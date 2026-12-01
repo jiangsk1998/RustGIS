@@ -392,7 +392,7 @@ impl GpkgSource {
         };
         info.note_columns(
             &left_out,
-            ["of a type RustGIS has no field for was left out", "of types RustGIS has no field for were left out"],
+            ["of a type HuaGIS has no field for was left out", "of types HuaGIS has no field for were left out"],
         );
         let file = Some((path.to_path_buf(), id));
         let mut src = GpkgSource {
@@ -417,7 +417,7 @@ impl GpkgSource {
             Some((z, m)) if z == 2 || m == 2 => match src.peek_zm() {
                 Some(true) => src.info.drop_zm(None),
                 Some(false) => {}
-                None => src.info.notes.push("couldn't tell whether it has Z or M values, which RustGIS doesn't keep"),
+                None => src.info.notes.push("couldn't tell whether it has Z or M values, which HuaGIS doesn't keep"),
             },
             _ => {}
         }

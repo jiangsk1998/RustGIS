@@ -19,7 +19,7 @@ Formats](data-formats.md).
 | LiDAR point clouds: LAS, LAZ, COPC (an evenly spread sample) | Yes | No |
 | Geotagged photos (JPEG with EXIF GPS): points with their thumbnails | Yes | No |
 | Esri File Geodatabase (`.gdb` folder; 3D multipatches as footprints) | Yes (desktop) | No |
-| Through GDAL: AutoCAD DWG, MapInfo TAB, OpenStreetMap XML, File Geodatabases RustGIS can't read itself… | Yes (desktop, when GDAL is installed) | No |
+| Through GDAL: AutoCAD DWG, MapInfo TAB, OpenStreetMap XML, File Geodatabases HuaGIS can't read itself… | Yes (desktop, when GDAL is installed) | No |
 | PostgreSQL/PostGIS databases, read live (large tables a view at a time) | Yes (desktop and phones) | No |
 | MySQL and MariaDB databases, read live (large tables a view at a time) | Yes (desktop and phones) | No |
 | SQL Server and Azure SQL databases, read live (large tables a view at a time) | Yes (desktop and phones) | No |
@@ -32,11 +32,11 @@ Formats](data-formats.md).
 | PDF pages: GeoPDFs placed by their coordinates, other pages as scans | Yes (desktop, command line and Python) | GeoTIFF after georeferencing |
 | Through GDAL: JPEG 2000, ERDAS Imagine, NetCDF, HDF, ENVI, SAGA… | Yes (desktop, when GDAL is installed) | No |
 | Web tiles: XYZ/TMS/WMS rasters, Mapbox Vector Tiles, MapLibre styles, PMTiles and MBTiles archives | Yes | Yes (Imagery › Create Hosted Imagery) |
-| RustGIS project (`.rgis`; older `.rgisx` files open too) | Yes | Yes |
+| HuaGIS project (`.rgis`; older `.rgisx` files open too) | Yes | Yes |
 
 Add data with **Home › Add › Add Data**: its main button opens the file picker, and its menu offers
 other ways to add data, including **Delimited Text…**, **From URL…** and **From Service…**. Files
-can also be dropped on the window or passed on the command line (`rustgis places.geojson`). The
+can also be dropped on the window or passed on the command line (`huagis places.geojson`). The
 file picker opens formats listed on [Supported Data Formats](data-formats.md), including
 cloud-optimised GeoTIFF, GeoParquet and FlatGeobuf (read in place, a view at a time; see [Files
 on the web](data-formats.md#files-on-the-web)). **Home › Add › Data Sources** opens the pane with
@@ -52,7 +52,7 @@ coordinate system the drawing's coordinates are in (the map's, to start with; bl
 they are) and whether its blocks (图块) are drawn. Drawings dropped together ask one after the
 other, so each keeps its own answers.
 A KML, KMZ, GPX, OpenStreetMap, DXF, LandXML or GeoRSS file, a zip of Shapefiles or a File
-Geodatabase that RustGIS reads itself, with layers of several geometry types, adds its polygons
+Geodatabase that HuaGIS reads itself, with layers of several geometry types, adds its polygons
 first and its points last, so its points are drawn on top, and a KML's ground overlays go under
 them. A name given goes to the first map layer added, the bottom one (a standalone table only gets
 it when the file has no map layer). A GeoPackage adds its tables in name order, and a file read
@@ -106,8 +106,8 @@ ones from, with the coordinate system (such as `EPSG:2263`) and the separator (c
 the columns again); `info.fileColumns` lists them for scripts. Add Data finds them itself
 (columns named like longitude/latitude, including GTFS `stop_lon`/`stop_lat`, easting/northing or
 geometry, and EWKT's `SRID=`). With no projected coordinate system or explicit column choices,
-RustGIS compares complete longitude/latitude and X/Y pairs regardless of column order.
-X/Y includes planar aliases such as easting/northing. RustGIS counts in-range, non-0,0 positions
+HuaGIS compares complete longitude/latitude and X/Y pairs regardless of column order.
+X/Y includes planar aliases such as easting/northing. HuaGIS counts in-range, non-0,0 positions
 for each pair, preferring longitude/latitude when the counts are equal and nonzero.
 That pair is used for the whole file. Automatic detection keeps X/Y and longitude/latitude
 separate. If it finds candidate names for both axes but no matching pair or WKT column,
@@ -211,7 +211,7 @@ layer; a layer read in place keeps none of the view it reads either.
 
 Coordinate systems are read and transformed as PROJ 9.9.0 does, through terrio-crs. A few EPSG
 and ESRI codes PROJ 9.9.0 dropped or can't compute (EPSG:3752 and 22700, ESRI:10820 and 65162)
-keep the definitions RustGIS read them by before, so they don't follow PROJ exactly. A project
+keep the definitions HuaGIS read them by before, so they don't follow PROJ exactly. A project
 saved by an earlier release keeps the definition it saved for a layer in an ESRI code, so that
 layer is placed as it was then (ESRI:102144 246 m from PROJ 9.9.0, for one); the same code read
 from a file now is placed as PROJ places it.
@@ -225,7 +225,7 @@ and place. In a `.prj` or other WKT:
   the built-in one of an EPSG code in the WKT, as in PROJ and GDAL. It also takes precedence over
   the EPSG code given beside the WKT in a GeoPackage system, a FlatGeobuf header or a File
   Geodatabase. A system
-  RustGIS can read only by that code keeps the code's transformation, with a notice. Web Mercator
+  HuaGIS can read only by that code keeps the code's transformation, with a notice. Web Mercator
   is on WGS 84, so a transformation its file gives is set aside, with a notice.
 - A `BOUNDCRS` whose transformation goes to another datum than WGS 84 continues with that
   datum's own transformation to WGS 84: the one the file gives it, else none for a datum treated
@@ -260,7 +260,7 @@ and place. In a `.prj` or other WKT:
   A PostGIS, MySQL or SQL Server layer's `crs` is
   read only for a geometry with no SRID of its own, by its EPSG code, with the same two notices; a
   geometry that has an SRID ignores it, so nothing is said of it. A DuckDB query's `crs` isn't
-  read by RustGIS: it goes to DuckDB, which transforms the geometry from it even when the
+  read by HuaGIS: it goes to DuckDB, which transforms the geometry from it even when the
   geometry's type gives a system, so none of these notices come with it.
 - A UTM name (`WGS_1984_UTM_Zone_31N`) gives its EPSG code only when the parameters are that
   zone's.
@@ -337,15 +337,15 @@ Features**.
 
 When [GDAL](https://gdal.org) is installed (its `ogr2ogr` and `ogrinfo` programs on the `PATH`,
 or the folder holding them in `RUSTGIS_GDAL_BIN`; GDAL 3.8 or later), the desktop app also opens
-the vector formats GDAL reads: DWG, MapInfo TAB, OpenStreetMap XML, File Geodatabases RustGIS
+the vector formats GDAL reads: DWG, MapInfo TAB, OpenStreetMap XML, File Geodatabases HuaGIS
 can't read itself (compressed ones, or ones with raster fields)
-and more. RustGIS doesn't link to GDAL: each layer is converted once, by `ogr2ogr`, into a
+and more. HuaGIS doesn't link to GDAL: each layer is converted once, by `ogr2ogr`, into a
 FlatGeobuf with a spatial index in the layer's own coordinate system (in WGS 84, with a notice,
-when RustGIS can't read that system), kept in the cache folder
-(`~/.cache/rustgis/gdal` on Linux, `~/Library/Caches/RustGIS/gdal` on macOS,
-`%LOCALAPPDATA%\RustGIS\cache\gdal` on Windows, or `RUSTGIS_GDAL_CACHE`). Adding the file again
+when HuaGIS can't read that system), kept in the cache folder
+(`~/.cache/huagis/gdal` on Linux, `~/Library/Caches/HuaGIS/gdal` on macOS,
+`%LOCALAPPDATA%\HuaGIS\cache\gdal` on Windows, or `RUSTGIS_GDAL_CACHE`). Adding the file again
 reuses the conversion and its layer listing until the file's path, size or modification time
-changes (for a File Geodatabase folder, RustGIS checks its files too). Missing or unreadable
+changes (for a File Geodatabase folder, HuaGIS checks its files too). Missing or unreadable
 cached listings are rebuilt; **Reload** always reads the source afresh. The first listing skips
 spatial extents but keeps feature counts to check for conversion losses. Large layers stream
 like any large FlatGeobuf (below). Every layer of the file is added; a layer mixing geometry
@@ -390,7 +390,7 @@ WHERE bbox.xmin BETWEEN -83.95 AND -83.89 AND bbox.ymin BETWEEN 35.94 AND 35.98
 ```
 
 The first geometry column becomes the layer's geometry; other columns become its attributes (types
-RustGIS doesn't read, such as lists, as text). `DATE` columns become dates, `TIMESTAMP` columns
+HuaGIS doesn't read, such as lists, as text). `DATE` columns become dates, `TIMESTAMP` columns
 date-times without a zone and `TIMESTAMPTZ` columns instants in UTC; a `TIMESTAMP_NS` is a
 date-time too, rounded to the microsecond, with a notice. A geometry that says its coordinate system
 is converted to longitude/latitude; give `"crs"` (such as `EPSG:2263`) for one that doesn't. A
@@ -454,7 +454,7 @@ count as one departure. When the feed has that file, remove the `-- ` before the
 **Home › Add › Add Data › Database…** (`layer.addDatabase`, desktop) connects to a PostgreSQL database with
 PostGIS and reads its tables live. The dialog takes a saved connection or a typed one, a password,
 a table (**List Tables**, or all tables with geometry) and a coordinate system for geometry that
-doesn't say its own. RustGIS talks to the server itself (nothing else to install;
+doesn't say its own. HuaGIS talks to the server itself (nothing else to install;
 TLS as libpq does it). `sslmode=prefer` (the default) uses TLS only when the server offers it, and otherwise connects
 without encryption, so a server in the middle can force a plaintext connection. `require` always
 uses TLS but doesn't check the server's certificate. On networks you don't trust, use
@@ -486,7 +486,7 @@ year BC or after 9999) are read as empty, and the layer counts them by field. `t
 `interval` columns stay text.
 
 Passwords are never written to the project. By default, an entered password lasts until
-RustGIS closes. For a named desktop connection, **Remember on this computer** is an unchecked
+HuaGIS closes. For a named desktop connection, **Remember on this computer** is an unchecked
 opt-in to the operating system's password store; see [Named connections](#named-connections)
 for reconnect, selection and forgetting rules. Opening a project can use a remembered password
 only for a unique, exact saved-address match, or an explicit session selection. Otherwise a
@@ -502,12 +502,12 @@ are kept in the project as they were when added.
 reaches DuckDB in its environment (`PGPASSWORD`), never on its command line:
 
 ```sh
-rustgis-cli run --cmd 'layer.addSql={"sql":"SELECT name, geom FROM roads WHERE lanes > 2","database":"postgres:host=localhost dbname=gis user=postgres","password":"…"}'
+huagis-cli run --cmd 'layer.addSql={"sql":"SELECT name, geom FROM roads WHERE lanes > 2","database":"postgres:host=localhost dbname=gis user=postgres","password":"…"}'
 ```
 
-RustGIS doesn't link to DuckDB: it runs `duckdb`, which writes the result as GeoParquet in the
-cache folder (`~/.cache/rustgis/duckdb` on Linux, `~/Library/Caches/RustGIS/duckdb` on macOS,
-`%LOCALAPPDATA%\RustGIS\cache\duckdb` on Windows, or `RUSTGIS_DUCKDB_CACHE`), sorted along a
+HuaGIS doesn't link to DuckDB: it runs `duckdb`, which writes the result as GeoParquet in the
+cache folder (`~/.cache/huagis/duckdb` on Linux, `~/Library/Caches/HuaGIS/duckdb` on macOS,
+`%LOCALAPPDATA%\HuaGIS\cache\duckdb` on Windows, or `RUSTGIS_DUCKDB_CACHE`), sorted along a
 Hilbert curve with a bounding-box covering, so large results stream like any large GeoParquet
 (below). DuckDB Spatial is installed the first time (a download from DuckDB's extension
 repository). A database table is converted once and reused until the file changes; a query runs
@@ -525,7 +525,7 @@ On the desktop, a PostgreSQL table with PostGIS can be loaded to be edited and i
 back to it. In **Home › Add › Add Data › Database…**, give a PostgreSQL connection, choose a table
 (**List Tables**) and tick **Load for editing**.
 
-- The connection (`pg.connect`) lasts until RustGIS closes, or until **Disconnect** in the same
+- The connection (`pg.connect`) lasts until HuaGIS closes, or until **Disconnect** in the same
   form (`pg.disconnect`). It isn't saved with the project, and neither is the password. Without a
   password, `PGPASSWORD` or libpq's password file serve.
 - The table (`pg.addLayer`; `pg.tables` lists those with a geometry or geography column) loads
@@ -533,7 +533,7 @@ back to it. In **Home › Add › Add Data › Database…**, give a PostgreSQL 
   A table whose geometries are of several types loads each type as its own layer (points on top), each up to that many.
   A **condition** (an SQL expression on its columns, such as `population > 10000`) loads only the
   rows it keeps. The layer is an ordinary layer in memory, so every editing tool works on it.
-  It keeps the table's own coordinates when RustGIS knows its SRID, and edits are written back
+  It keeps the table's own coordinates when HuaGIS knows its SRID, and edits are written back
   in that SRID; a row whose geometry isn't edited keeps it as the table holds it.
 
 - **Edit › Manage Edits › Save to PostGIS…** (`pg.saveEdits`), there while a layer is loaded for
@@ -564,7 +564,7 @@ clock time it shows. Either way its offset isn't kept. A date-time without a zon
 when the database's user can't insert, update or delete the table's rows; saving is then refused.
 
 ```sh
-rustgis-cli run --cmd 'pg.connect={"host":"localhost","database":"gis","user":"postgres"}' \
+huagis-cli run --cmd 'pg.connect={"host":"localhost","database":"gis","user":"postgres"}' \
   --cmd 'pg.addLayer={"table":"public.roads","where":"lanes > 2","name":"Roads"}' \
   --cmd 'edit.enable={"on":true}' \
   --cmd 'edit.setValue={"layer":"Roads","row":0,"field":"name","value":"Main St"}' \
@@ -582,7 +582,7 @@ feature table of an existing local `.gpkg` for editing. Choose its table with **
 when the file has several. The table needs one `INTEGER PRIMARY KEY`. At most 100,000 rows
 are loaded; **Most rows** can lower that limit. Whole numbers may use comma-grouped thousands
 (for example, `1,000`); fractional values are rejected. The layer keeps the table's own
-coordinates (its `srs_id`), and edits are written back in them. RustGIS does not
+coordinates (its `srs_id`), and edits are written back in them. HuaGIS does not
 directly edit rows outside that load, including rows with unreadable geometry. File-owned
 triggers can change other rows.
 
@@ -639,7 +639,7 @@ Read-only files cannot be saved. These editing commands are desktop-only; normal
 reading remains available in the browser.
 
 ```sh
-rustgis-cli run --cmd 'gpkg.addLayer={"path":"/data/roads.gpkg","table":"roads","name":"Roads"}' \
+huagis-cli run --cmd 'gpkg.addLayer={"path":"/data/roads.gpkg","table":"roads","name":"Roads"}' \
   --cmd 'edit.enable={"on":true}' \
   --cmd 'edit.setValue={"layer":"Roads","row":0,"field":"name","value":"Main St"}' \
   --cmd 'gpkg.saveEdits={"layer":"Roads"}'
@@ -653,7 +653,7 @@ need file permission to load or discard rows and cannot save edits back to the t
 
 **Home › Add › Add Data › Database…** (`layer.addDatabase`) also connects to a MySQL (8 or later) or
 MariaDB (10.2 or later) database and reads its spatial columns live, as it does PostGIS tables:
-RustGIS talks to the server itself, with nothing else to install. The connection is an address,
+HuaGIS talks to the server itself, with nothing else to install. The connection is an address,
 `mysql://user@host:3306/database` (or `mariadb://…`); what it leaves out is, as with the
 `mysql` client, `localhost`, port 3306 and your login name. **List Tables**
 (`info.databaseTables`) shows the database's tables and views with a geometry column, and every
@@ -676,13 +676,13 @@ don't trust, use `VERIFY_IDENTITY`, which checks the certificate and the host na
 certificate only. `DISABLED` turns encryption off:
 
 ```sh
-rustgis-cli run --cmd 'layer.addDatabase={"database":"mysql://gis@db.example:3306/city?ssl-mode=VERIFY_IDENTITY","password":"…"}' \
+huagis-cli run --cmd 'layer.addDatabase={"database":"mysql://gis@db.example:3306/city?ssl-mode=VERIFY_IDENTITY","password":"…"}' \
   --cmd 'share.exportMap={"path":"city.png"}'
 ```
 
 Large tables are read a view at a time through the column's spatial index (`MBRIntersects`), and
 a capped view is an evenly spread sample numbered on the server; smaller ones are loaded whole.
-RustGIS converts the geometry to longitude/latitude itself (MariaDB has no `ST_Transform`), from
+HuaGIS converts the geometry to longitude/latitude itself (MariaDB has no `ST_Transform`), from
 the column's SRID (MySQL's per-column SRID, MariaDB's `REF_SYSTEM_ID`) or else its rows'; give
 `"crs"` (such as `EPSG:2263`) for a column whose SRID is 0. A `GEOMETRY` column of mixed types
 becomes a layer per type, points on top. Features keep their ids between views from the table's
@@ -715,7 +715,7 @@ explicitly disabled with `trust-server-certificate=true`. `connect-timeout` sets
 connection deadline in seconds (default: 10, maximum: 300).
 
 ```sh
-rustgis-cli run --cmd 'layer.addDatabase={"database":"mssql://gis@db.example:1433/city","password":"…"}' \
+huagis-cli run --cmd 'layer.addDatabase={"database":"mssql://gis@db.example:1433/city","password":"…"}' \
   --cmd 'share.exportMap={"path":"city.png"}'
 ```
 
@@ -733,7 +733,7 @@ are read; give `"crs"` for SRID 0. Mixed geometry families become separate layer
 primary key provides stable feature ids; without one (including views), ids are numbered as read.
 
 `date` columns are read as dates, and `datetime`, `datetime2` and `smalldatetime` columns as
-date-times without a zone. A `datetimeoffset` keeps its offset. RustGIS keeps times to the
+date-times without a zone. A `datetimeoffset` keeps its offset. HuaGIS keeps times to the
 microsecond, so a seventh digit of a second (100 ns) is left out. Looking at up to 100,000 rows,
 the layer names the columns where those rows hold one, and says a larger table's may when they
 hold none (or all of them may, when they couldn't be looked at). `time` columns stay text.
@@ -757,7 +757,7 @@ authorize Windows identity. Reconnect with **Home › Add › Add Data › Datab
 
 A SQL Server database that holds an Esri enterprise geodatabase is read through the same SQL
 Server connection, and browsed the way ArcGIS Pro's Catalog shows it. There is no separate kind
-of connection: RustGIS looks for the geodatabase's catalog tables when the connection is browsed
+of connection: HuaGIS looks for the geodatabase's catalog tables when the connection is browsed
 or a table is opened. A database without them browses and reads exactly as described above. Only
 SQL Server geodatabases are read; PostgreSQL and Oracle ones are not, yet. Geodatabase layers and
 tables are read-only, versioned or not: nothing is edited or written back.
@@ -801,7 +801,7 @@ database, user, sign-in method and version, and the `mssql://` address they make
 another platform is refused with its platform named.
 
 ```sh
-rustgis-cli run --cmd 'connection.readSde={"path":"utility.sde"}'
+huagis-cli run --cmd 'connection.readSde={"path":"utility.sde"}'
 ```
 
 A saved connection's **Test** result names the geodatabase's release ("Enterprise geodatabase
@@ -826,11 +826,11 @@ more than 10,000 items lists the first 10,000 and says so.
 `db.schema.table`, and a registered table by its name:
 
 ```sh
-rustgis-cli run --cmd 'layer.addDatabase={"database":"mssql://gis@gis-db/utility","password":"…","layer":"Mains"}'
+huagis-cli run --cmd 'layer.addDatabase={"database":"mssql://gis@gis-db/utility","password":"…","layer":"Mains"}'
 ```
 
 Without `layer`, every feature class and other spatial table is added, and a notice counts the
-registered tables left for you to add by name. A class stored in a format RustGIS doesn't read
+registered tables left for you to add by name. A class stored in a format HuaGIS doesn't read
 (SDEBINARY: its table has no geometry or geography column) is left out. A class whose registered
 shape column isn't such a column, but whose table has another, is added and read from that
 column. One notice for each kind counts the classes and names the first few; when nothing can
@@ -891,7 +891,7 @@ don't give a match score, so there is none in the output.
 
 The geocoder is OpenStreetMap's public [Nominatim](https://nominatim.org) by default, or
 [Photon](https://photon.komoot.io) (`"provider": "photon"`). Their usage policies allow light
-use, so RustGIS sends them at most one request a second and 100 addresses a run; give `"url"` of
+use, so HuaGIS sends them at most one request a second and 100 addresses a run; give `"url"` of
 a Nominatim or Photon server of your own for more (up to 10,000, with no wait between requests).
 
 For addresses in the Netherlands, `"provider": "locatieserver"` (**Locatieserver (the
@@ -900,7 +900,7 @@ Netherlands)** in the dialog) uses PDOK's
 geocoder built on the Dutch government's address and place registers (BAG and others): it finds
 addresses, postcodes, streets, towns, municipalities and provinces. Its answers are open data from
 those registers; Find Place credits PDOK Locatieserver (Kadaster) under the results. PDOK
-publishes no request limit for it, so RustGIS sends it four requests a second and up to 10,000
+publishes no request limit for it, so HuaGIS sends it four requests a second and up to 10,000
 addresses a run. An address is matched to the house before its street (`Damrak 1, Amsterdam` is
 the building, not the middle of Damrak). Its places have a point but no extent, so Find Place
 zooms in close around them.
@@ -909,9 +909,9 @@ For U.S. street addresses, `"provider": "census"` (**U.S. Census (addresses)**) 
 [Census Bureau geocoder](https://geocoding.geo.census.gov/geocoder/Geocoding_Services_API.html),
 with the `Public_AR_Current` benchmark. Give a house number and street plus city/state or ZIP;
 it does not search general place names. Coordinates are calculated along address ranges, rather
-than surveyed building positions. RustGIS sends one single-record request at a time, at most one
+than surveyed building positions. HuaGIS sends one single-record request at a time, at most one
 a second, including through a proxy, with up to 10,000 distinct addresses a run; this pacing is a
-RustGIS precaution, not a published Census rate limit. This uses the single-line endpoint, not
+HuaGIS precaution, not a published Census rate limit. This uses the single-line endpoint, not
 Census's file-upload service. Puerto Rico addresses requiring Urbanization or Municipio are not
 supported by that endpoint. No Census geography attributes are added. Find Place credits the
 U.S. Census Bureau and zooms around the returned point. Direct access works in the desktop app
@@ -932,7 +932,7 @@ without adding a layer, even if its current request later finishes. `layer.geoco
 line waits for the answers.
 
 ```sh
-rustgis-cli run --cmd 'layer.addData={"path":"stores.csv"}' --cmd 'layer.geocode={"table":"stores","address":["street","city","country"]}'
+huagis-cli run --cmd 'layer.addData={"path":"stores.csv"}' --cmd 'layer.geocode={"table":"stores","address":["street","city","country"]}'
 ```
 
 The addresses are sent to the geocoder's server, so the [AI Assistant](assistant.md) asks before
@@ -959,11 +959,11 @@ Keys are typed, or, on the desktop and only when chosen, read from an AWS profil
 with no keys at all.
 
 ```sh
-rustgis-cli run --cmd 's3.connect={"name":"minio","endpoint":"https://minio.example.org","buckets":["my-bucket"],"accessKeyId":"…","secretAccessKey":"…"}' \
+huagis-cli run --cmd 's3.connect={"name":"minio","endpoint":"https://minio.example.org","buckets":["my-bucket"],"accessKeyId":"…","secretAccessKey":"…"}' \
   --cmd 's3.list={"url":"s3://my-bucket/rasters/"}' --cmd 'layer.addUrl={"url":"s3://my-bucket/rasters/dem.tif"}'
 ```
 
-Keys are kept until RustGIS closes unless you ask otherwise: never in a project (which keeps the
+Keys are kept until HuaGIS closes unless you ask otherwise: never in a project (which keeps the
 address), a command's result, a notice or the log. After **Connect**, **Save as Connection** keeps
 its name, endpoint, region and credential source under **Data Sources › Connections**, never its
 keys. Use **Saved connection** to pick it again.
@@ -1067,7 +1067,7 @@ On desktop and the command line, web tiles, service documents and file downloads
 **From URL…** connect directly, including `layer.addUrl`. These requests do not use
 `HTTP_PROXY`, `HTTPS_PROXY` or `ALL_PROXY`: a proxy could resolve a destination beyond the
 app's IP checks. There is no proxy override for these requests. If your network requires a
-proxy, download a file with a trusted external tool and open the local copy in RustGIS.
+proxy, download a file with a trusted external tool and open the local copy in HuaGIS.
 Live tile and service access requires direct connectivity. The web app uses the browser's
 network settings. Browser GET and HEAD requests refuse redirects, including HTTP-to-HTTPS upgrades
 and CDN hops, because the app cannot inspect their destinations. This includes **From URL…**
@@ -1078,17 +1078,17 @@ see [tile request limits](maps.md#basemaps).
 
 ### HTTPS certificates
 
-On desktop and the command line, RustGIS's HTTPS clients use platform certificate verification:
+On desktop and the command line, HuaGIS's HTTPS clients use platform certificate verification:
 OGC services (WMS, WMTS, WFS and WCS), web tiles and downloads, ArcGIS portal sign-in's token
 requests, the AI Assistant's model requests, the plugin registry, the uv download that makes
 Python environments, and the GeoLibre runner installer. A private or enterprise CA (or a TLS
-inspection proxy's) must be trusted by the operating system for the account running RustGIS:
+inspection proxy's) must be trusted by the operating system for the account running HuaGIS:
 
 - **Windows:** install the CA in the appropriate Windows Trusted Root Certification
   Authorities store. Windows evaluates the certificate chain and its trust/distrust policies.
 - **macOS:** install and trust the CA for SSL in Keychain Access.
 - **Linux and the BSDs:** install the CA in the system CA bundle, or set `SSL_CERT_FILE` to a PEM
-  CA bundle and/or `SSL_CERT_DIR` to CA certificate directories before starting RustGIS. These
+  CA bundle and/or `SSL_CERT_DIR` to CA certificate directories before starting HuaGIS. These
   variables select the trust sources instead of the default system locations (an empty
   `SSL_CERT_DIR` counts as unset).
   If no default system roots are found and neither variable is set, this client falls back to
@@ -1097,7 +1097,7 @@ inspection proxy's) must be trusted by the operating system for the account runn
   add Mozilla roots to an existing CA store (even one it can't read) or an explicitly configured one.
 
 `SSL_CERT_FILE` and `SSL_CERT_DIR` do **not** override Windows or macOS trust for this client.
-Restart RustGIS after changing certificate trust. The service must still send a valid chain,
+Restart HuaGIS after changing certificate trust. The service must still send a valid chain,
 use a certificate matching its hostname, and have unexpired certificates; there is no option
 to skip verification. Database connections (PostgreSQL/PostGIS, MySQL, SQL Server) have their
 own TLS settings; PostGIS with verification on and no root certificate given still trusts only
@@ -1107,10 +1107,10 @@ Two steps use other trust:
 
 - **ArcGIS sign-in** opens the portal's page in your browser, which checks the portal's
   certificate with its own trust (some browsers keep their own certificate store). If it doesn't
-  trust the CA, sign-in stops before RustGIS gets a token.
+  trust the CA, sign-in stops before HuaGIS gets a token.
 - **uv**, making a plugin's Python environment, downloads Python and packages with its bundled
   Mozilla roots. To have it use the operating system's trust, set `UV_SYSTEM_CERTS=true` in the
-  environment (or `system-certs = true` in a `uv.toml`) before starting RustGIS. A non-empty
+  environment (or `system-certs = true` in a `uv.toml`) before starting HuaGIS. A non-empty
   `SSL_CERT_FILE` or `SSL_CERT_DIR` replaces uv's roots on every platform.
 
 The web app continues to use the browser's certificate verification and fetch behavior; its
@@ -1130,7 +1130,7 @@ For a new web-service connection, enter its Basic password or header/query API k
 saving. The test uses only the entered login, not a saved service login or an S3 session login
 at the same address.
 For an `http://` address, tick the confirmation before sending the login unencrypted. After a test
-starts, RustGIS clears the password or key and the confirmation from the form; enter them again
+starts, HuaGIS clears the password or key and the confirmation from the form; enter them again
 if you want to save a session login. The test does not save the connection or retain its login.
 Test status masks echoed login credentials, and the command log keeps response sizes rather than
 response bodies.
@@ -1165,7 +1165,7 @@ Loaded names that conflict get a numeric suffix; ids and endpoints stay unchange
 a name with `connection.edit` chooses a unique default from the address.
 
 ```sh
-rustgis-cli run \
+huagis-cli run \
   --cmd 'connection.new={"kind":"wms","address":"https://ows.terrestris.de/osm/service","name":"OSM WMS","group":"Public"}' \
   --cmd 'connection.test={"id":"OSM WMS"}' \
   --cmd 'connection.list={"group":"public"}'
@@ -1298,7 +1298,7 @@ selection and scripted calls; external assistants using MCP cannot run them. Eve
 needs approval: connection operations cannot be approved for the whole conversation.
 
 Desktop and web apps save connections with their preferences (`connections` in desktop
-`prefs.json`, `rustgis.connections` in web localStorage). The first load imports saved services,
+`prefs.json`, `huagis.connections` in web localStorage). The first load imports saved services,
 databases other than DuckDB files, STAC APIs and remembered S3 connections once, without
 changing the old lists. Legacy saved endpoint lists are no longer shown in the pane or the
 S3 dialog; use the imported named connections instead. Testing S3 can register or replace the
@@ -1331,10 +1331,10 @@ versions are refused without rewriting the saved value. A failed store read is n
 by opening the source again: choose **Log In** or run `connection.login` explicitly to retry.
 Deleting or replacing a saved login, by **Remember**, **Forget Saved Login**, or an edit or
 removal, first checks whose it is. Connection IDs are numbered per computer, so another
-connection, or a newer RustGIS, can have saved a login under the same ID. A login saved for this
+connection, or a newer HuaGIS, can have saved a login under the same ID. A login saved for this
 connection's origin, method, user and header or parameter name is replaced or deleted, and so is
 a damaged value that no version can read. A login saved for another connection or by a newer
-RustGIS is left unchanged: **Remember** then keeps the entered login for the session only, with a
+HuaGIS is left unchanged: **Remember** then keeps the entered login for the session only, with a
 warning, and **Forget Saved Login** says the entry was left.
 Editing the origin, method, user or header or
 parameter name ends the login and deletes the saved one (a connection's kind doesn't change:
@@ -1362,13 +1362,13 @@ out of the saved connection. When the connection does not already use a query lo
 of `connection.new` or `connection.edit` offers up to four plain parameter names as
 `strippedParameters`, never their values; the notice explains how to use them for a query login.
 A parameter that a query login names is also
-left out of any other address that carries it, saved or recorded, for as long as RustGIS runs.
+left out of any other address that carries it, saved or recorded, for as long as HuaGIS runs.
 A run holds up to 256 different parameter names; a connection or login with yet another one is
-refused (restart RustGIS, or reuse a name) rather than sent without that protection.
+refused (restart HuaGIS, or reuse a name) rather than sent without that protection.
 
 Creating a login requires secure random numbers: the operating system's generator on desktop,
 or the browser's `crypto.getRandomValues` in the web app. If that source is missing or fails,
-RustGIS refuses the login rather than using a predictable fallback. A failed replacement leaves
+HuaGIS refuses the login rather than using a predictable fallback. A failed replacement leaves
 the previous active login usable.
 
 **ArcGIS token** (`"auth": "arcgis"`, on any web-service kind: an ArcGIS-hosted WMS or WMTS needs it
@@ -1418,7 +1418,7 @@ origin keeps the login, and a redirect to another origin is followed without it,
 another connection's login either. In the web app a request carrying a login isn't redirected at
 all, since the browser can't take the login off on the way: a service that redirects (to
 `https://` or to another path) fails there, so save the connection with the address it ends at.
-Service documents cannot supply a login binding. While resolving their links, RustGIS inherits
+Service documents cannot supply a login binding. While resolving their links, HuaGIS inherits
 only the login used to read the document, and only at that same origin. A runtime wrapper in a
 document link contributes its ordinary URL, never its login.
 Relative links, including parent paths, resolve against the document's address without rewriting
@@ -1444,7 +1444,7 @@ embedded in text, when saving, recovering or exporting them. The live session ke
 A project's layers use the connection they record; layers recording none use an explicit session
 choice or the only saved connection for their origin. Different connections and sessions can use
 different logins at the same origin without sharing credentials or authenticated cached responses.
-When several saved connections match the address, RustGIS asks which one to use (**Choose
+When several saved connections match the address, HuaGIS asks which one to use (**Choose
 Connection…**, `connection.login {id}` for the one chosen) and never picks one itself.
 When an origin has exactly one saved connection and it has a login method, an address at that
 origin is read through that connection, so it needs that login: log in, or save a public
@@ -1515,9 +1515,9 @@ The record directory and R-tree stay on disk, with an 8 MiB SQLite page-cache ta
 index and memory mapping disabled. Query results retain file order and the same sampling
 rules. Attributes and the `.prj` are still read from the source files.
 
-The indexes are kept in the `shp-index` folder of the RustGIS cache directory:
-`~/Library/Caches/RustGIS/shp-index` on macOS, `~/.cache/rustgis/shp-index` on Linux
-(`$XDG_CACHE_HOME`), `%LOCALAPPDATA%\RustGIS\cache\shp-index` on Windows, or under
+The indexes are kept in the `shp-index` folder of the HuaGIS cache directory:
+`~/Library/Caches/HuaGIS/shp-index` on macOS, `~/.cache/huagis/shp-index` on Linux
+(`$XDG_CACHE_HOME`), `%LOCALAPPDATA%\HuaGIS\cache\shp-index` on Windows, or under
 `RUSTGIS_CACHE_DIR` when it is set. Set
 `RUSTGIS_SHP_CACHE` to choose another directory, `RUSTGIS_SHP_CACHE_MIB` to choose the
 retained index budget (2048 MiB by default, clamped to 64–65536 MiB), and
@@ -1526,8 +1526,8 @@ clamped to 1–3650). The cache is disposable: each index is rebuilt the next ti
 is opened. **Empty Index Cache** (`cache.emptyIndexes`, from command search, a script or the
 CLI) removes every index not in use, in the cache folder and its fallback, and reports how many
 indexes and bytes it freed. A notice names what it kept: the indexes of open layers, here or in
-another RustGIS window, and files it couldn't remove, without a readable lease or refused by the
-system; and a folder it couldn't empty, without stopping at it. With RustGIS closed, the folder
+another HuaGIS window, and files it couldn't remove, without a readable lease or refused by the
+system; and a folder it couldn't empty, without stopping at it. With HuaGIS closed, the folder
 can also be deleted by hand.
 
 Idle indexes are evicted in least-recently-used order. Open readers and builders hold
@@ -1701,7 +1701,7 @@ Tools** (each class's mean summed from the rows of the file under the training p
 from the whole raster) work a block of tiles at a time at the file's full resolution, as does
 **Process**'s resample. A result of up to 120 million pixels is held, as any other (a
 resample's, 120 million values of all its bands); a larger one is written to a tiled GeoTIFF in
-the project's results folder beside it (`Survey.rgis.data` for `Survey.rgis`), or in RustGIS's
+the project's results folder beside it (`Survey.rgis.data` for `Survey.rgis`), or in HuaGIS's
 own folder for a project not saved yet, and the new layer reads it in place; a notice says where
 it is. A resample's file holds its means as 32-bit floats, every band. A chain that remaps or
 thresholds after a step over neighbours, or has a slope in percent before its last step, a
@@ -1960,7 +1960,7 @@ outside it, is refused, naming the array. A store by web address must allow the 
 (CORS) for the web app; Google Cloud's CMIP6 bucket does, ARCO-ERA5's doesn't (the desktop reads both).
 
 ```sh
-rustgis-cli run --cmd 'layer.addZarr={"url":"https://storage.googleapis.com/gcp-public-data-arco-era5/ar/1959-2022-full_37-1h-0p25deg-chunk-1.zarr-v2","variable":"2m_temperature","index":{"time":539100}}'
+huagis-cli run --cmd 'layer.addZarr={"url":"https://storage.googleapis.com/gcp-public-data-arco-era5/ar/1959-2022-full_37-1h-0p25deg-chunk-1.zarr-v2","variable":"2m_temperature","index":{"time":539100}}'
 ```
 
 **A window** of the map (`layer.addZarr` with `"cells": [first column, first row, end column, end
@@ -1997,7 +1997,7 @@ keeps such a layer by its store (a folder or a web address) and selection, not a
 reads the slider's step again when it opens.
 
 ```sh
-rustgis-cli run --cmd 'layer.addZarr={"path":"air.zarr","variable":"t","time":true}' --cmd 'time.export={"path":"t.gif"}'
+huagis-cli run --cmd 'layer.addZarr={"path":"air.zarr","variable":"t","time":true}' --cmd 'time.export={"path":"t.gif"}'
 ```
 
 **View › Time Series** (desktop; `zarr.series`) reads a Zarr variable's values through time at a
@@ -2012,7 +2012,7 @@ The chart draws up to six points as lines and marks the time slider's step, and 
 takes the slider to that date. **Export CSV…** writes the date and value of each point.
 
 ```sh
-rustgis-cli run --cmd 'zarr.series={"path":"air.zarr","variable":"t","lon":-55.7,"lat":-12.5}'
+huagis-cli run --cmd 'zarr.series={"path":"air.zarr","variable":"t","lon":-55.7,"lat":-12.5}'
 ```
 
 **Summarise over time** (in the Time Series pane; `zarr.reduce`) makes a raster of one statistic of
@@ -2028,7 +2028,7 @@ than `"minValid"` (a share, 0 by default) of the steps read; with the default, *
 project as a GeoTIFF.
 
 ```sh
-rustgis-cli run --cmd 'zarr.reduce={"path":"air.zarr","variable":"t","stat":"mean","months":[12,1,2]}'
+huagis-cli run --cmd 'zarr.reduce={"path":"air.zarr","variable":"t","stat":"mean","months":[12,1,2]}'
 ```
 
 A single step (a layer that doesn't follow the slider) from a store in a folder is saved in the
@@ -2039,7 +2039,7 @@ opens the dialog on a store.
 
 ## Project items
 
-RustGIS saves pieces of a project as files you can share and reuse:
+HuaGIS saves pieces of a project as files you can share and reuse:
 
 | Item | Extension | Made with | Opened with |
 | --- | --- | --- | --- |
@@ -2083,11 +2083,11 @@ notices describe what a shared workflow or video will need again; an unchecked-c
 means opaque content was kept and needs your review. Unrecognized credentials can remain in
 addresses without a notice, so review addresses and preserved content before sharing.
 
-RustGIS remembers up to 32 distinct saved snapshots for explicit project reopening, with at most
+HuaGIS remembers up to 32 distinct saved snapshots for explicit project reopening, with at most
 1 MiB of restoration data per snapshot and 8 MiB in total. A snapshot must match, and only its
 recorded, unchanged fields can regain credentials. Larger restoration records are not remembered;
 a notice says so. Imports, packages and peer exchanges do not use this memory. After eviction or
-closing RustGIS, sign in again or add the protected sources with their credentials. Feature data
+closing HuaGIS, sign in again or add the protected sources with their credentials. Feature data
 and user text remain data, so review them before sharing.
 
 A layer added from a saved web-service connection records the connection's id (`"connection"`

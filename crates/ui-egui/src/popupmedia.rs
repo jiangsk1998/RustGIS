@@ -9,7 +9,7 @@
 //! plain `http://` address doesn't hide an `https://` picture.
 //!
 //! Fetching a picture named by the data tells its server who opened the file and when, so only
-//! RustGIS's own asset server ([`AUTO_HOST`], exactly, over `https://`: [`loads_by_itself`]) is
+//! HuaGIS's own asset server ([`AUTO_HOST`], exactly, over `https://`: [`loads_by_itself`]) is
 //! fetched as the pop-up opens. A redirect it answers with is handled as for any download:
 //! followed natively, refused in the browser, which can't show where it leads. A
 //! picture anywhere else shows a **Show Picture** button and nothing is fetched until it is
@@ -122,7 +122,7 @@ pub(crate) fn picture_link<'a>(attrs: impl Iterator<Item = (&'a str, &'a str)> +
     first(true, true).or_else(|| first(false, true)).or_else(|| first(true, false)).or_else(|| first(false, false)).map(|(_, v)| v)
 }
 
-/// The one host whose pictures the pop-up fetches without being asked: RustGIS's own asset
+/// The one host whose pictures the pop-up fetches without being asked: HuaGIS's own asset
 /// server, which the project runs and which serves the sample data's pictures.
 pub(crate) const AUTO_HOST: &str = "assets.rustgis.app";
 
@@ -692,7 +692,7 @@ mod tests {
             "https://assets.rustgis.app?x=1",
             "https://assets.rustgis.app#a",
             "HTTPS://ASSETS.RUSTGIS.APP/A.PNG",
-            "https://Assets.RustGIS.app/a.png",
+            "https://Assets.HuaGIS.app/a.png",
         ] {
             assert!(loads_by_itself(yes), "{yes}");
         }
@@ -708,8 +708,8 @@ mod tests {
             "https://xassets.rustgis.app/a.png",
             "https://evil-assets.rustgis.app/a.png",
             "https://cdn.assets.rustgis.app/a.png",
-            "https://rustgis.app/a.png",
-            "https://assets-rustgis.app/a.png",
+            "https://huagis.app/a.png",
+            "https://assets-huagis.app/a.png",
             "https://assets.rustgis.app./a.png",
             // A port, even the default one.
             "https://assets.rustgis.app:443/a.png",
@@ -723,11 +723,11 @@ mod tests {
             "https://evil.example/?u=https://assets.rustgis.app/a.png",
             "https://evil.example#assets.rustgis.app",
             // Percent-encoded, backslashed, non-ASCII look-alikes and stray characters.
-            "https://assets%2Erustgis.app/a.png",
+            "https://assets%2Ehuagis.app/a.png",
             "https://assets.rustgis%2eapp/a.png",
-            "https://%61ssets.rustgis.app/a.png",
+            "https://%61ssets.huagis.app/a.png",
             "https://assets.rustgis.app\\@evil.example/a.png",
-            "https://\u{430}ssets.rustgis.app/a.png",
+            "https://\u{430}ssets.huagis.app/a.png",
             "https://assets.rustgis.app\u{3002}evil.example/a.png",
             "https://assets.rustgis.app;evil.example/a.png",
             " https://assets.rustgis.app/a.png",

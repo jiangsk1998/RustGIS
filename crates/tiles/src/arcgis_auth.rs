@@ -2,7 +2,7 @@
 //! its secured services (which otherwise answer error 499, "Token Required") can be read.
 //!
 //! The sign-in is OAuth 2.0 authorization code with PKCE (S256) in the system browser: the user
-//! signs in on the portal's own page (its SSO and MFA included), so RustGIS never sees a password.
+//! signs in on the portal's own page (its SSO and MFA included), so HuaGIS never sees a password.
 //! The portal sends the browser back to a short-lived server on this computer at
 //! [`redirect_uri`] (`http://127.0.0.1:7290/arcgis/callback` by default). ArcGIS accepts only
 //! the redirect addresses an app registration lists, exactly, so the portal's administrator
@@ -35,10 +35,10 @@ pub const CALLBACK: &str = "/arcgis/callback";
 const REFRESH_MARGIN: i64 = 60;
 /// After the portal couldn't be reached for a renewal, how long until it is tried again (seconds).
 const RETRY_RENEWAL: i64 = 30;
-/// RustGIS's own OAuth app on ArcGIS Online, used when no client id is given for an ArcGIS Online
+/// HuaGIS's own OAuth app on ArcGIS Online, used when no client id is given for an ArcGIS Online
 /// portal (an Enterprise portal registers its own). Its redirect URLs are the desktop's
 /// [`redirect_uri`] for [`PORT`] and the web app's callback page (`oauth-callback.html`) at
-/// https://web.rustgis.app and `trunk serve`'s http://127.0.0.1:8772. A client id isn't a secret.
+/// https://web.huagis.app and `trunk serve`'s http://127.0.0.1:8772. A client id isn't a secret.
 pub const DEFAULT_CLIENT_ID: &str = "nD2lKYqFqsaddfuD";
 /// The web app's callback page, next to its index.
 pub const WEB_CALLBACK: &str = "oauth-callback.html";
@@ -646,7 +646,7 @@ pub fn renewal_done(r: &Renewal, answer: Result<&[u8], String>) {
     }
 }
 
-/// The client id a sign-in to `portal` uses: the one given, else RustGIS's own for ArcGIS Online.
+/// The client id a sign-in to `portal` uses: the one given, else HuaGIS's own for ArcGIS Online.
 pub fn client_id_for(portal: &str, given: &str) -> Option<String> {
     let given = given.trim();
     if !given.is_empty() {
@@ -871,7 +871,7 @@ mod native {
                 .tls_config(rustgis_data::http::tls_config())
                 .http_status_as_error(!forms)
                 .timeout_global(Some(REQUEST_TIMEOUT))
-                .user_agent(concat!("RustGIS/", env!("CARGO_PKG_VERSION"), " (+https://rustgis.app)"))
+                .user_agent(concat!("HuaGIS/", env!("CARGO_PKG_VERSION"), " (+https://huagis.app)"))
                 .proxy(None)
                 .max_redirects(0)
                 .max_idle_connections(0)
@@ -1071,7 +1071,7 @@ mod native {
                     respond(
                         &mut stream,
                         200,
-                        &page("Signed in", &format!("RustGIS is signed in to {}{who}. You can close this tab.", info.portal)),
+                        &page("Signed in", &format!("HuaGIS is signed in to {}{who}. You can close this tab.", info.portal)),
                     );
                 }
                 Err(e) => respond(&mut stream, 200, &page("Sign-in failed", e)),
@@ -1094,7 +1094,7 @@ mod native {
                 },
             };
             // No thread to send it on: sent here, on the sign-in's own thread, so the grant
-            // RustGIS doesn't keep isn't left live without a word.
+            // HuaGIS doesn't keep isn't left live without a word.
             if let Err(unsent) = revoke_all(vec![revocation]) {
                 // Every one is sent, whichever fail.
                 let failed = unsent.iter().filter(|r| !post_form(&r.endpoint, &r.body).is_ok_and(|b| revoked(&b))).count();
@@ -1263,7 +1263,7 @@ mod native {
 
     fn page(title: &str, text: &str) -> String {
         format!(
-            "<!doctype html><html><head><meta charset=\"utf-8\"><title>RustGIS: {t}</title></head><body style=\"font-family:sans-serif;max-width:32em;margin:4em auto\"><h1>{t}</h1><p>{m}</p></body></html>",
+            "<!doctype html><html><head><meta charset=\"utf-8\"><title>HuaGIS: {t}</title></head><body style=\"font-family:sans-serif;max-width:32em;margin:4em auto\"><h1>{t}</h1><p>{m}</p></body></html>",
             t = escape(title),
             m = escape(text)
         )

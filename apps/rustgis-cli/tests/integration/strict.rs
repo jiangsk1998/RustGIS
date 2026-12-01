@@ -24,7 +24,7 @@ fn feed(hole: &str) -> String {
 
 #[test]
 fn a_strict_run_stops_at_a_loss_it_does_not_allow() {
-    let dir = TempDir(std::env::temp_dir().join(format!("rustgis-cli-strict-{}", std::process::id())));
+    let dir = TempDir(std::env::temp_dir().join(format!("huagis-cli-strict-{}", std::process::id())));
     std::fs::create_dir_all(&dir.0).unwrap();
     let lossy = dir.0.join("lossy.rss");
     let clean = dir.0.join("clean.rss");
@@ -47,7 +47,7 @@ fn a_strict_run_stops_at_a_loss_it_does_not_allow() {
     let (code, err, printed, wrote) = run(lossy, &["--strict"]);
     assert_eq!((code, printed, wrote), (Some(3), false, false), "{err}");
     assert!(err.contains("stopped after layer.addData") && err.contains("dropped.ring (1 notice): Correct the unreadable"), "{err}");
-    assert!(err.contains("https://rustgis.app/user-guide/loss-codes/#dropped.ring"), "the code's entry in the guide: {err}");
+    assert!(err.contains("https://huagis.app/user-guide/loss-codes/#dropped.ring"), "the code's entry in the guide: {err}");
     // Allowed by its code or its kind, it runs to the end; another kind doesn't allow it.
     for allow in [&["--allow", "dropped.ring"][..], &["--allow", "dropped"], &["--allow=dropped.ring"]] {
         let (code, err, _, wrote) = run(lossy, &[&["--strict"][..], allow].concat());
@@ -125,7 +125,7 @@ fn explain_says_what_a_code_means_and_what_to_do_offline() {
     assert!(out.status.success(), "{text}");
     assert!(text.starts_with("dropped.ring: dropped\n\nA polygon ring was left out."), "{text}");
     assert!(text.contains("What to do: Correct the unreadable polygon ring"), "{text}");
-    assert!(text.contains("More: https://rustgis.app/user-guide/loss-codes/#dropped.ring"), "{text}");
+    assert!(text.contains("More: https://huagis.app/user-guide/loss-codes/#dropped.ring"), "{text}");
     // Every code, one line each, starting with the code.
     let all = String::from_utf8_lossy(&explain(&[]).stdout).into_owned();
     for code in ["dropped.legend", "changed.rounded", "assumed.encoding"] {

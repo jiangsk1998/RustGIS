@@ -193,7 +193,7 @@ GeoPackage's own tables) gets `layer_` in front. Adding and replacing look for t
 command's result gives it as `table`:
 
 ```sh
-rustgis-cli run --data permits.geojson \
+huagis-cli run --data permits.geojson \
   --cmd 'share.exportLayer={"layer":"permits","path":"county.gpkg","mode":"addTable"}'
 ```
 

@@ -106,7 +106,7 @@ impl Default for State {
     }
 }
 
-/// Fetches a search RustGIS names off the frame, landing with the reach it was read at.
+/// Fetches a search HuaGIS names off the frame, landing with the reach it was read at.
 fn fetch(url: &str) -> Answer {
     crate::fetch_within(url, cache::MAX_DOWNLOAD, None, Reach::Local)
 }
@@ -735,7 +735,7 @@ mod tests {
             h.get_by_label("Add").click();
             h.run_steps(2);
             let asked = asked.lock().unwrap().clone();
-            assert_eq!(asked.first().map(|(_, c)| *c), Some(Reach::Local), "CMR, which RustGIS names: {asked:?}");
+            assert_eq!(asked.first().map(|(_, c)| *c), Some(Reach::Local), "CMR, which HuaGIS names: {asked:?}");
             assert!(
                 asked.iter().any(|(u, c)| u.starts_with(&tif) && *c == observed),
                 "the GeoTIFF, its answer read {observed:?}: {asked:?}"

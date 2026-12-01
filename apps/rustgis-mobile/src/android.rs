@@ -48,7 +48,7 @@ impl shell::Phone for Phone {
 
 /// Points the app's folders (`rustgis_data::dirs`) at the app's own storage: Android has no
 /// `HOME`, so without this there are no settings, no tile cache and no recovery folder.
-/// Returns the private root once RustGIS has adopted it.
+/// Returns the private root once HuaGIS has adopted it.
 ///
 /// Run first in [`android_main`], before anything asks for a folder.
 fn set_folders(app: &AndroidApp) -> Option<std::path::PathBuf> {

@@ -140,7 +140,7 @@ fn form(app: &mut RustGisApp, ui: &mut egui::Ui, busy: bool) {
     });
     if can_remember(app) {
         ui.checkbox(&mut app.ui.copernicus.remember, tl!("Remember on this computer")).on_hover_text(tl!(
-            "Keeps the username and password in the system's credential store, so RustGIS signs in by itself when it starts again. Not for an account with two-factor authentication. Unticked, a sign-in remembered before is deleted when you sign in."
+            "Keeps the username and password in the system's credential store, so HuaGIS signs in by itself when it starts again. Not for an account with two-factor authentication. Unticked, a sign-in remembered before is deleted when you sign in."
         ));
     }
     let st = &app.ui.copernicus;

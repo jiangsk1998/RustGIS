@@ -1,7 +1,7 @@
 //! PostGIS: the geometry (and geography) tables of a PostgreSQL database, read live in place
 //! (desktop only).
 //!
-//! RustGIS talks to the server itself (the pure-Rust `postgres` client, TLS through rustls), so
+//! HuaGIS talks to the server itself (the pure-Rust `postgres` client, TLS through rustls), so
 //! nothing else needs installing. Extent queries use the column's GiST index (`&&`); the server
 //! converts geometry to longitude/latitude (`ST_Transform`, with the server's own PROJ, so every
 //! coordinate system in its `spatial_ref_sys` works) and curves to lines. A capped read returns an
@@ -617,7 +617,7 @@ fn config(dsn: &str) -> Result<(postgres::Config, Tls)> {
         config.connect_timeout(CONNECT_TIMEOUT);
     }
     if config.get_application_name().is_none() {
-        config.application_name("RustGIS");
+        config.application_name("HuaGIS");
     }
     let mode = sslmode.or_else(|| env("PGSSLMODE").map(|m| m.to_ascii_lowercase()));
     let tls = match mode.as_deref() {
@@ -819,7 +819,7 @@ pub struct Editable {
     pub matched: u64,
     /// Whether this connection's user may insert, update and delete the table's rows.
     pub writable: bool,
-    /// Values in date fields that weren't dates RustGIS holds (`infinity`, a year BC or past
+    /// Values in date fields that weren't dates HuaGIS holds (`infinity`, a year BC or past
     /// 9999), read as empty: their count for each field ([`super::unread_dates_note`]).
     pub unread_dates: Vec<usize>,
 }
@@ -843,14 +843,14 @@ pub struct PostgisSource {
     /// The expression of each column read: the id, the geometry (as WKB, in [`Self::held`]),
     /// then the fields.
     select: Vec<String>,
-    /// Converts a request's extent to the table's coordinates, when RustGIS knows the coordinate
+    /// Converts a request's extent to the table's coordinates, when HuaGIS knows the coordinate
     /// system itself; else the server does.
     reproject: Option<Reproject>,
-    /// The system its geometry is read and written in: the table's own when RustGIS knows it (as
+    /// The system its geometry is read and written in: the table's own when HuaGIS knows it (as
     /// a file's is kept), else longitude/latitude, which the server converts to and from.
     held: Crs,
     /// The geometry's WKB in longitude/latitude, converted by the server as releases before
-    /// RustGIS kept a table's own coordinates read it: what [`Self::save`] compares the rows of
+    /// HuaGIS kept a table's own coordinates read it: what [`Self::save`] compares the rows of
     /// a layer held so with.
     lonlat_wkb: String,
 }
@@ -861,7 +861,7 @@ impl std::fmt::Debug for PostgisSource {
     }
 }
 
-/// How a column of a PostgreSQL type is read: cast to a type RustGIS has, or as text. `bytea`
+/// How a column of a PostgreSQL type is read: cast to a type HuaGIS has, or as text. `bytea`
 /// columns read as image attributes (only their length; the bytes stay on the server). `None`
 /// leaves the column out (other geometry, rasters).
 fn field_cast(ty: &str) -> Option<(FieldType, &'static str)> {
@@ -917,14 +917,14 @@ impl PostgisSource {
         }
         let reproject = match srid {
             0 | 4326 => Some(Reproject::from_crs(Crs::LonLat, &mut crate::loss::Notes::new())),
-            // A coordinate system RustGIS can't convert itself is left to the server.
+            // A coordinate system HuaGIS can't convert itself is left to the server.
             s => u32::try_from(s)
                 .ok()
                 .and_then(Crs::from_epsg)
                 .map(|c| Reproject::from_crs(c, &mut crate::loss::Notes::new()))
                 .filter(|r| !r.is_lonlat()),
         };
-        // Read as the table holds it in a system RustGIS converts itself; otherwise the server
+        // Read as the table holds it in a system HuaGIS converts itself; otherwise the server
         // gives it in longitude/latitude.
         // A geography column is written as longitude/latitude, so it stays on the server's path.
         let held = if table.geography { Crs::LonLat } else { reproject.as_ref().map_or(Crs::LonLat, Reproject::crs) };
@@ -1044,7 +1044,7 @@ impl PostgisSource {
         match zm {
             Some(true) => src.info.drop_zm(None),
             Some(false) => {}
-            None => src.info.notes.push("couldn't tell whether it has Z or M values, which RustGIS doesn't keep"),
+            None => src.info.notes.push("couldn't tell whether it has Z or M values, which HuaGIS doesn't keep"),
         }
         Ok(src)
     }
@@ -1120,8 +1120,8 @@ impl PostgisSource {
     }
 
     /// A row read as a feature: the id, the geometry (WKB) and the fields, in the order of
-    /// `select`. `None` without an id or a geometry RustGIS reads. A value of a date field that
-    /// isn't a date RustGIS holds is null, counted in `unread` ([`Batch::unread_dates`]).
+    /// `select`. `None` without an id or a geometry HuaGIS reads. A value of a date field that
+    /// isn't a date HuaGIS holds is null, counted in `unread` ([`Batch::unread_dates`]).
     fn feature(&self, r: &postgres::Row, unread: &mut Vec<usize>) -> Option<Feature> {
         let id = r.try_get::<_, Option<i64>>(0).ok().flatten()?;
         let geometry = r.try_get::<_, Option<Vec<u8>>>(1).ok().flatten().and_then(|b| wkb::decode(&b))?;
@@ -1443,7 +1443,7 @@ impl PostgisSource {
         let kind = t.kind.to_ascii_uppercase();
         let has_m = kind.ends_with('M') && !kind.ends_with("ZM") && dims == 3;
         let base = kind.trim_end_matches(['Z', 'M']);
-        // RustGIS holds lines and polygons as multi-part: one part goes in a single-type column as
+        // HuaGIS holds lines and polygons as multi-part: one part goes in a single-type column as
         // that type, more fail there as the server says. A column of any type keeps what it holds.
         if base.starts_with("MULTI") {
             e = format!("ST_Multi({e})");
@@ -1466,7 +1466,7 @@ impl PostgisSource {
     /// unless it changed). `fields` are the layer's, matched to the table's columns by name.
     /// `held` is the system the edits' geometry is in: the one the table is read in
     /// ([`FeatureSource::coord_crs`]), or longitude/latitude, as a layer a project saved before
-    /// RustGIS kept a table's own coordinates holds it, which the server converts; or another (a
+    /// HuaGIS kept a table's own coordinates holds it, which the server converts; or another (a
     /// table whose column was given another SRID since the layer was loaded), converted here
     /// straight to the one the table is read in. A geometry is written only when it differs from
     /// the stored one in `held`, so an attribute edit leaves it as stored. Needs a connection
@@ -1744,7 +1744,7 @@ impl FeatureSource for PostgisSource {
         true
     }
 
-    /// The table's own system when RustGIS converts it itself, else longitude/latitude, which
+    /// The table's own system when HuaGIS converts it itself, else longitude/latitude, which
     /// the server gives.
     fn coord_crs(&self) -> Crs {
         self.held
@@ -1920,7 +1920,7 @@ mod tests {
         assert!(source.read(&Request { extent: None, limit: 0, own: None }).is_ok());
     }
 
-    /// A table in a system RustGIS converts itself is written as the layer holds it, in that
+    /// A table in a system HuaGIS converts itself is written as the layer holds it, in that
     /// system; a layer held in longitude/latitude (saved by an older release) is converted by the
     /// server as before; edits in another system are converted to the table's as they are
     /// written, and refused when one can't be converted or has a coordinate that isn't a number.
@@ -1933,7 +1933,7 @@ mod tests {
         assert_eq!(held.geometry_in(1, 2, true), "ST_SetSRID(ST_GeomFromWKB($1::bytea), 2056)");
         assert_eq!(held.geometry_in(1, 2, false), "ST_Transform(ST_SetSRID(ST_GeomFromWKB($1::bytea), 4326), 2056)");
         assert_eq!(held.coord_crs(), lv95);
-        // A system RustGIS leaves to the server: longitude/latitude both ways, as before.
+        // A system HuaGIS leaves to the server: longitude/latitude both ways, as before.
         let mut server = source("GEOMETRY");
         (server.srid, server.raw_srid) = (2056, 2056);
         server.table.srid = 2056;
@@ -2281,7 +2281,7 @@ mod tests {
                 let e = i.extent;
                 let q = Extent::new(e.min_x, e.min_y, e.min_x + e.width() / 2.0, e.min_y + e.height() / 2.0);
                 let part = src.read(&Request { extent: Some(q), limit: 1000, own: None }).unwrap_or_else(|e| panic!("{}: {e}", t.label()));
-                // Features come in the table's own system when RustGIS converts it: their boxes
+                // Features come in the table's own system when HuaGIS converts it: their boxes
                 // are compared in longitude/latitude, as the request is.
                 let to = src.coord_crs().to(Crs::LonLat).unwrap_or_else(|e| panic!("{e}"));
                 for ft in &part.features {

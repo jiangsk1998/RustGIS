@@ -1,8 +1,8 @@
 # Video Tutorials
 
-Recorded walkthroughs of RustGIS, oldest first: start at the top for a guided tour, or jump to
+Recorded walkthroughs of HuaGIS, oldest first: start at the top for a guided tour, or jump to
 the one that matches your task. Every video is part of the
-[RustGIS playlist](https://www.youtube.com/playlist?list=PLBQuwPke8dNI) on the Open Geospatial
+[HuaGIS playlist](https://www.youtube.com/playlist?list=PLBQuwPke8dNI) on the Open Geospatial
 Solutions channel; subscribe there to catch new ones.
 
 For written, step-by-step versions of the same workflows, see
@@ -10,15 +10,15 @@ For written, step-by-step versions of the same workflows, see
 
 [Watch the full playlist](https://www.youtube.com/playlist?list=PLBQuwPke8dNI){ .md-button .md-button--primary }
 
-## RustGIS: A Fast, Free GIS That Runs on Your Desktop and in Your Browser
+## HuaGIS: A Fast, Free GIS That Runs on Your Desktop and in Your Browser
 
 <div class="video-embed">
-  <iframe src="https://www.youtube-nocookie.com/embed/XFhqlSiKn6U" title="RustGIS: A Fast, Free GIS That Runs on Your Desktop and in Your Browser" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+  <iframe src="https://www.youtube-nocookie.com/embed/XFhqlSiKn6U" title="HuaGIS: A Fast, Free GIS That Runs on Your Desktop and in Your Browser" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
 </div>
 
 **38:57 · November 2026 · [Watch on YouTube](https://youtu.be/XFhqlSiKn6U)**
 
-The full introduction, and the best place to start. Covers what RustGIS is and why it was
+The full introduction, and the best place to start. Covers what HuaGIS is and why it was
 built, then tours its main features: loading data, symbology, the attribute table,
 geoprocessing with 1,000+ GeoLibre/Whitebox tools, rasters, the 3D globe, web basemaps and the
 AI Assistant.
@@ -36,4 +36,4 @@ The channel also covers GeoLibre, GeoAI, DuckDB and geospatial Python more broad
 - [GeoAI playlist](https://www.youtube.com/playlist?list=PLAxJ4-o7ZoPcvENqwaPa_QwbbkZ5sctZE)
 
 Have a workflow you would like covered? Open a
-[discussion](https://github.com/opengeos/RustGIS/discussions) and suggest it.
+[discussion](https://github.com/huagis/HuaGIS/discussions) and suggest it.

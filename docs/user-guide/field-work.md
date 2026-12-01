@@ -1,16 +1,16 @@
 # Field Work
 
-RustGIS runs on Android phones and tablets and on iPhones and iPads, for collecting and editing
+HuaGIS runs on Android phones and tablets and on iPhones and iPads, for collecting and editing
 data away from a desk. A map is prepared on the computer, carried to the phone as a field package
 with its basemap for working offline, edited there with the device's position and camera, and
 brought back into the project it came from.
 
 !!! note "Getting the app"
-    Get RustGIS from [Google Play](https://play.google.com/store/apps/details?id=org.rustgis.mobile) on Android phones and tablets, or
-    from the [App Store](https://apps.apple.com/app/rustgis/id6834987896) on iPhones and iPads. Each
-    [release](https://github.com/opengeos/RustGIS/releases/latest) from v0.7.0 on also carries
-    signed Android APKs (`RustGIS-<version>-android-arm64.apk` for phones and tablets). To build it yourself, see
-    [`apps/rustgis-mobile`](https://github.com/opengeos/RustGIS/tree/main/apps/rustgis-mobile).
+    Get HuaGIS from [Google Play](https://play.google.com/store/apps/details?id=org.huagis.mobile) on Android phones and tablets, or
+    from the [App Store](https://apps.apple.com/app/huagis/id6834987896) on iPhones and iPads. Each
+    [release](https://github.com/huagis/HuaGIS/releases/latest) from v0.7.0 on also carries
+    signed Android APKs (`HuaGIS-<version>-android-arm64.apk` for phones and tablets). To build it yourself, see
+    [`apps/huagis-mobile`](https://github.com/huagis/HuaGIS/tree/main/apps/huagis-mobile).
 
 ## The touch interface
 
@@ -66,13 +66,13 @@ connections (PostGIS, MySQL, SQL Server) work on a phone too, as they need no pr
 
 ## Memory
 
-A phone gives an app much less memory than a computer, and ends one that takes too much. RustGIS
+A phone gives an app much less memory than a computer, and ends one that takes too much. HuaGIS
 plans each job from what the system allows and has free at the time (see
 [the limits](analysis.md#analysis-workflows)), so a raster that opens whole on a computer can open
-at a lower resolution on a phone, and a tool's output can be refused there. RustGIS says so either
+at a lower resolution on a phone, and a tool's output can be refused there. HuaGIS says so either
 way; a refused tool says what to change, such as giving a larger cell size or a smaller extent.
 
-When the system warns that memory is short, RustGIS drops the map tiles and drawings it keeps to
+When the system warns that memory is short, HuaGIS drops the map tiles and drawings it keeps to
 draw faster, and says so once. Layers, results and Undo history are kept. Tiles from the web are
 downloaded again when the map needs them, so offline they stay blank until there is a network.
 
@@ -110,7 +110,7 @@ opens the phone's own text box above the keyboard (Android's, or iOS's on an iPh
 paste, suggestions, glide typing and dictation work there. The form shows the value as you type.
 **Done**, the keyboard's Done key (Return on an iPhone, where the box has one line), Android's Back
 or a tap outside the box closes it, as turning an iPhone does: what you typed is kept, and a tap
-opens the box again. Text copied in RustGIS goes on Android's clipboard too, where other apps can
+opens the box again. Text copied in HuaGIS goes on Android's clipboard too, where other apps can
 paste it.
 
 ### Photos
@@ -165,7 +165,7 @@ of positions and its length in minutes. Positions less exact than 50 m are left 
 notice says how many.
 
 Recording goes on while the app is out of sight or the screen is off. Android shows a notice,
-"RustGIS is recording a track"; iOS shows its indicator that an app is using the location. The
+"HuaGIS is recording a track"; iOS shows its indicator that an app is using the location. The
 track is kept in memory until it is stopped: if the app is closed or the system ends it, the track
 is lost.
 
@@ -296,7 +296,7 @@ to its home project: save that project so the return can be matched to it. Undo 
 newly created area and identities too.
 
 Saving a project with these identities declares the `field-origin` capability, even when the
-offline area has never been sent as a field package. Earlier RustGIS releases that do not
+offline area has never been sent as a field package. Earlier HuaGIS releases that do not
 support this capability refuse the saved project rather than discard its return association.
 A project whose area has been packaged also declares `field-generation`, for the return check
 of a whole-map return, so a release without it can't save the project and then accept any copy.
@@ -310,7 +310,7 @@ guess its home from names. After verifying which original home offline area it b
 user can explicitly recover it from the native command line:
 
 ```sh
-rustgis-cli run --project home.rgis \
+huagis-cli run --project home.rgis \
   --cmd 'offline.bringBack={"path":"legacy-return.rgisfield","legacyArea":"Site"}' \
   --save recovered-home.rgis
 ```
@@ -325,7 +325,7 @@ If the older field copy was saved as a plain `.rgis` project, send its existing 
 first with the explicit legacy-return option:
 
 ```sh
-rustgis-cli run --project edited-field.rgis \
+huagis-cli run --project edited-field.rgis \
   --cmd 'offline.package={"path":"legacy-return.rgisfield","legacyReturn":true}'
 ```
 

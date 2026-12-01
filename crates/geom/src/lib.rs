@@ -508,7 +508,7 @@ pub fn ring_area_is_ambiguous(ring: &[Coord]) -> bool {
 /// How many times a lon/lat ring that never reaches a pole winds around one: each step of
 /// longitude taken the short way round (within ±180°; an edge of a whole turn, within [`NEAR_DEG`]
 /// (about 11 m), as [`ring_lon_steps`] reads it), summed, in whole turns. A ring cut at ±180° and closed along the pole, the form
-/// RustGIS takes for a polygon around a pole, reaches the pole and gives 0; so does any ring whose
+/// HuaGIS takes for a polygon around a pole, reaches the pole and gives 0; so does any ring whose
 /// steps cancel. A loop such as a parallel written all the way round (`[0, 80]`, `[30, 80]`, …,
 /// `[330, 80]`) gives ±1, and the analysis plane, which reads longitude and latitude as x and y,
 /// sees it as a line with no area. 0 for a ring with fewer than three vertices, a coordinate that
@@ -1975,7 +1975,7 @@ mod tests {
         assert_eq!(ring_pole_turns(&parallel(80.0, 0.0, 30.0, 24)), 2, "twice round");
         // Longitudes written past ±180° (0 to 330 and on) loop the same way.
         assert_eq!(ring_pole_turns(&parallel(60.0, 170.0, 40.0, 9)), 1);
-        // The cut form RustGIS takes: along the cap's edge from -180° to 180°, then along the pole.
+        // The cut form HuaGIS takes: along the cap's edge from -180° to 180°, then along the pole.
         let cut = [(-180.0, 80.0), (0.0, 80.0), (180.0, 80.0), (180.0, 90.0), (-180.0, 90.0), (-180.0, 80.0)];
         assert_eq!(ring_pole_turns(&cut.map(|(x, y)| Coord::new(x, y))), 0);
         // The cut form without the pole vertices: a seam at ±180°, no loop.

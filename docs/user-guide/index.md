@@ -1,12 +1,12 @@
 # User Guide
 
-This guide walks through RustGIS by task. Each page covers one part of the app:
+This guide walks through HuaGIS by task. Each page covers one part of the app:
 
 | Page | What it covers |
 | --- | --- |
 | [Data](data.md) | Adding files, databases, saved connections, Data Sources, large files, rasters, Zarr and project items |
 | [Web Data](web-data.md) | Public web services and catalogs: STAC, Overture Maps, OpenStreetMap, NASA, open-data portals, satellite embeddings |
-| [Supported Data Formats](data-formats.md) | Every format RustGIS reads and writes, how to add it, and its limits |
+| [Supported Data Formats](data-formats.md) | Every format HuaGIS reads and writes, how to add it, and its limits |
 | [Maps and Basemaps](maps.md) | Basemaps and web tile layers, projections, the 3D globe, view effects and navigation |
 | [Cartography](cartography.md) | Symbology, labeling, layer effects and graphics |
 | [Editing](editing.md) | Creating and modifying features, data design, the clipboard and pop-ups |
@@ -20,8 +20,8 @@ This guide walks through RustGIS by task. Each page covers one part of the app:
 | [AI Assistant](assistant.md) | A chat pane that answers questions and acts on the map through commands |
 
 <figure markdown="span">
-  [![RustGIS with the Home tab of the ribbon open over a world map in the Equal Earth projection, countries shaded by population](https://assets.rustgis.app/images/hero.webp)](https://assets.rustgis.app/images/hero.webp){ target="_blank" rel="noopener" title="Open the full-size image" }
-  <figcaption>RustGIS with the World Atlas sample in the Equal Earth projection.</figcaption>
+  [![HuaGIS with the Home tab of the ribbon open over a world map in the Equal Earth projection, countries shaded by population](https://assets.rustgis.app/images/hero.webp)](https://assets.rustgis.app/images/hero.webp){ target="_blank" rel="noopener" title="Open the full-size image" }
+  <figcaption>HuaGIS with the World Atlas sample in the Equal Earth projection.</figcaption>
 </figure>
 
 ## The window
@@ -132,7 +132,7 @@ latest message; a message no command said shows its own time and source (such as
 
 A message that reports lost data is laid out like a compiler's: its severity and
 [loss code](loss-codes.md) (`Warning [changed.truncated] data changed`), the message, then
-**What happened** and **What to do** for that code. Both are built into RustGIS, so
+**What happened** and **What to do** for that code. Both are built into HuaGIS, so
 they read offline; **More in the guide** opens the code's entry. **Undo to before this** takes
 the project back to before that command, and the changes after it, while Undo still reaches it. Expand **Technical
 details** for failed requests: their address, method, observed HTTP status and duration when
@@ -164,9 +164,9 @@ Review copied diagnostics for private layer names or file paths before sharing t
 ### Report a Problem
 
 **Help › Report a Problem** (also in the Messages pane, and the Help menu on macOS) shows, in
-one window, what a bug report needs from this session: the RustGIS version, the system, the
+one window, what a bug report needs from this session: the HuaGIS version, the system, the
 graphics the map is drawn with, whether the last run closed normally, each bug met this session
-with its incident reference and where in RustGIS it happened, the last 50 commands from the
+with its incident reference and where in HuaGIS it happened, the last 50 commands from the
 [session log](workspace.md#session-log) as Script pane lines that run them again, and the whole Messages history. A command that
 failed says its error; one whose parameters were cut or had a secret taken out, or that a script
 can't run, says so in a comment. Logins and secrets are removed as in Messages, with the same
@@ -198,17 +198,17 @@ The tabs stay the same whatever is selected: Style, Labeling and Data act on the
 
 ### Extensions
 
-Extensions are optional parts of RustGIS that you turn on or off. Unlike a
-[plugin](../plugins.md), an extension ships with RustGIS: there is nothing to download or install.
+Extensions are optional parts of HuaGIS that you turn on or off. Unlike a
+[plugin](../plugins.md), an extension ships with HuaGIS: there is nothing to download or install.
 **Plugins › Extensions** opens the Extensions window, which lists each extension with a switch,
 what it adds and where it shows. An extension with a tab of its own adds that tab after Help
-(before plugins' own tabs) while it is on; one without a tab adds its buttons to RustGIS's own
+(before plugins' own tabs) while it is on; one without a tab adds its buttons to HuaGIS's own
 tabs, or a group to the Plugins tab.
 
 | Extension | Default | Adds |
 | --- | --- | --- |
 | **Imagery** (`imagery`) | Off | The Imagery tab: Ortho Mapping, Reality Mapping, Alignment (Georeference), Image Analysis, Image Classification (with Deep Learning Tools), Imagery Sharing, Mensuration and Imagery Tools (Indices, Pixel Editor), and their commands (`imagery.*`, `dl.*`, and the `raster.*` commands those groups run). Process (clip and resample a raster), Mosaic Rasters, Project Raster and Polygons to Raster aren't part of it and always run |
-| **AI Assistant** (`assistant`) | On | The [AI Assistant](assistant.md) pane, with its buttons in Analyze › AI and View › Windows (`ui.pane.assistant`). The [MCP server](../mcp.md) (`rustgis-cli mcp`, and the desktop app's MCP Relay) and `rustgis-cli ask` aren't part of it and run either way |
+| **AI Assistant** (`assistant`) | On | The [AI Assistant](assistant.md) pane, with its buttons in Analyze › AI and View › Windows (`ui.pane.assistant`). The [MCP server](../mcp.md) (`huagis-cli mcp`, and the desktop app's MCP Relay) and `huagis-cli ask` aren't part of it and run either way |
 
 While an extension is off, its tab, its pane, its buttons, its Workflows pane sections and its
 commands in Command Search, the Keyboard Shortcuts editor, the Quick Access Toolbar and the AI
@@ -219,7 +219,7 @@ Hiding the extension's tab in Settings › Customize › Ribbon only hides the t
 run.
 
 The desktop and web apps start each extension at its default and remember your choices (the
-`extensions` setting). A setting saved by a newer RustGIS that names extensions this version
+`extensions` setting). A setting saved by a newer HuaGIS that names extensions this version
 doesn't have keeps them unchanged, and so do entries that can't be read (each kind is reported
 in Messages). A setting that can't be read at all is reported, leaves every extension at its
 default and is never written over. The command line and Python start with every extension
@@ -227,7 +227,7 @@ on, so scripts that use its commands keep working; models and scripts run in the
 apps' choices. Turn one off or on in a run with:
 
 ```bash
-rustgis-cli run --sample --cmd extension.list \
+huagis-cli run --sample --cmd extension.list \
   --cmd 'extension.disable={"id":"imagery"}' \
   --cmd 'extension.enable={"id":"imagery","enabled":true}'
 ```
@@ -259,7 +259,7 @@ data location instead.
 On the backstage's **Start** or **New** page, choose a blank **Map**, the **World Atlas** sample or
 **Open…**. **Save** and **Save As** write the project, named after its file; a project opened
 from a file is named after that file too. See [Project items](data.md#project-items) for the
-other files RustGIS reads and writes.
+other files HuaGIS reads and writes.
 
 Changes to the project are commands, and each can be undone (++ctrl+z++) and redone
 (++ctrl+y++). Undo keeps the last 40 changes; starting or opening another project clears it.
@@ -316,7 +316,7 @@ Geodatabases and Zarr folders can be reloaded manually. Folder sources are not m
 (**Folder source — changes are not monitored. Use Reload Data.** in the Layers row's tooltip): use
 Reload Data even when the folder's timestamp has not changed.
 
-**Changed on disk (desktop).** While the app is open, RustGIS looks at the files its linked
+**Changed on disk (desktop).** While the app is open, HuaGIS looks at the files its linked
 layers and local tile archives read every 5 seconds and when its window regains focus, in every
 map of the project. It reads only metadata (size, modification time and the file's identity: on
 Linux and macOS its status-change time too, on Windows its creation time), never the data: a Shapefile's `.dbf`, `.shx`, `.prj` and `.cpg` count with its
@@ -327,31 +327,31 @@ a stability check, not proof the writer has finished (one that pauses for longer
 mid-write, and again when it's done). The Layers pane marks the row **(changed on disk)**, **(missing on
 disk)** or **(can't be checked)**, and a notification lists each affected file with **Reload Data**
 for each layer or archive reading it (**Repair Data Source…** when a linked file is missing) and
-**Not Now**. RustGIS doesn't reload anything until you choose, though a layer read in place
+**Not Now**. HuaGIS doesn't reload anything until you choose, though a layer read in place
 (streamed) reads its file as you pan and zoom, so it may already show some of the new data; Reload
 Data reloads only that layer, opening its map
 first, and asks before discarding GeoPackage edits (see below). **Not Now** hides the notification
 for that version of the file; the row stays marked, and a later change notifies again. A reload
 clears the mark for what it read; a change that came while it read stays marked. Saving edits, or
-exporting into a watched file, from RustGIS's menus, ribbon and Command Search isn't reported as an
+exporting into a watched file, from HuaGIS's menus, ribbon and Command Search isn't reported as an
 outside change, except for other layers reading the table that was written, or the file an export
 replaced (a GeoJSON, a Shapefile): they still show the old rows and stay marked. (A layer read in
-place from a GeoPackage table RustGIS wrote reads it again, so it isn't marked.) Watching for
+place from a GeoPackage table HuaGIS wrote reads it again, so it isn't marked.) Watching for
 changes, the marks and Not Now don't change the project or add undo steps.
 
 Limits: a write that keeps the size, modification time and identity of every watched file isn't
-seen; nor is one made while the layer is being opened, before its first look, which RustGIS takes
+seen; nor is one made while the layer is being opened, before its first look, which HuaGIS takes
 as what the layer read. Reload Data stays available whether or not a change was reported. A
 reload, a GeoPackage save or an export run from a script, a model, the AI Assistant pane, the file
-bridge or the command line doesn't clear the mark or count as RustGIS's own write (an archive
+bridge or the command line doesn't clear the mark or count as HuaGIS's own write (an archive
 reload from an attached MCP client does clear it). Another program writing the same GeoPackage
-while RustGIS saves or exports into it isn't told apart from RustGIS's own write. A file that
+while HuaGIS saves or exports into it isn't told apart from HuaGIS's own write. A file that
 doesn't answer (a network drive gone away) pauses the checks of every file until it does; a
 notice says so. When one map shows the same tile archive twice, removing or reordering those
 two can move a mark from one to the other.
 
 Saved GDAL/DuckDB links reread their original selected table when restoring a disposable
-converted copy, including compatible empty tables. If the original cannot be read, RustGIS
+converted copy, including compatible empty tables. If the original cannot be read, HuaGIS
 does not borrow another session's temporary conversion. A durable saved conversion outside the
 current cache can still open as a fallback, with one notice naming the original and its read
 error (or the layer count and first failure when several layers fall back). Losses found while
@@ -359,8 +359,8 @@ converting a link again as a project opens (dropped Z or M values, clamped attri
 reported once per kind, with a layer count. Counts are summed only when every layer's count is
 known and comparable; otherwise the notice identifies the first layer's count as its own, or
 reports an unknown total. Temporary reload folders left by a crash are cleaned up later, only
-when their lock file carries RustGIS's ownership marker and is unlocked after a 60-second grace
-period; folders RustGIS did not create are never removed, even in a shared cache folder.
+when their lock file carries HuaGIS's ownership marker and is unlocked after a 60-second grace
+period; folders HuaGIS did not create are never removed, even in a shared cache folder.
 Reloading an existing DuckDB branch that has lost all its rows installs an empty layer of the
 same geometry family, even when rows of another family remain; the omitted rows are reported.
 
@@ -426,7 +426,7 @@ project saves as empty, shows the layer as `edited` once its project is opened a
 in the background, with progress and Cancel in the status bar.
 
 The record is made just before the file is read, so a file written to while it was being read
-shows as changed, unless the write was undone before RustGIS looked again. A layer read in
+shows as changed, unless the write was undone before HuaGIS looked again. A layer read in
 place and a `.json` file have no record. The record is saved with the project; the web app
 can't check it.
 
@@ -450,17 +450,17 @@ Command Search (`source.syncState`) to compare the layer and its file before pub
 #### Shapefile
 
 A Shapefile can't change one row in place, so
-the whole file is written again, and RustGIS first makes sure that only the edits change. It
+the whole file is written again, and HuaGIS first makes sure that only the edits change. It
 refuses, with nothing written, when:
 
 - the file changed since the layer was read (`source.syncState` would say `sourceChanged` or
   `both`): writing would overwrite that change;
-- the layer was read otherwise than the file reads now (by an older RustGIS), so rows that
+- the layer was read otherwise than the file reads now (by an older HuaGIS), so rows that
   weren't edited could change;
 - the file, read and written again, wouldn't be the same file: shapes with Z or M values, records
   without a shape, multipatches, records marked deleted, text with spaces before it, numbers with
-  more digits than RustGIS holds exactly, columns of a type RustGIS doesn't write (memo, binary),
-  text in a code page RustGIS can't write. The message names what would change and where;
+  more digits than HuaGIS holds exactly, columns of a type HuaGIS doesn't write (memo, binary),
+  text in a code page HuaGIS can't write. The message names what would change and where;
 - the file can't hold the layer as it is: a feature without a shape, a field name longer than 10
   bytes, text in characters the file's code page lacks.
 
@@ -472,7 +472,7 @@ coordinate system than its `.prj` names, including one assigned with Define Proj
 `.prj` for that system, said too. A shape that wasn't edited is
 written with the coordinates the file holds, so a projected file's untouched shapes stay as they
 were to the bit. An edited shape in a projected system is converted from longitude/latitude, as
-RustGIS holds it, and read back: publishing refuses one that would move by more than one part in
+HuaGIS holds it, and read back: publishing refuses one that would move by more than one part in
 10¹¹ of its coordinates (a tenth of a millimetre at ten thousand kilometres). A notice
 names the file, counts shapes with projection round-off and identifies the first feature and
 the largest coordinate difference in degrees; exact round trips give no such notice.
@@ -481,23 +481,23 @@ Publishing refuses symbolic links in any source part: add the actual source file
 This keeps each link and its target unchanged.
 
 The new parts are written beside the old ones, with the old parts' file permissions, checked,
-and then renamed into place, the `.shp` last. An OS lock prevents two RustGIS processes from
+and then renamed into place, the `.shp` last. An OS lock prevents two HuaGIS processes from
 publishing the same source at once; a competing publish refuses immediately. The empty
-`.filename.shp.rustgis-lock` sidecar stays beside the source for reuse; the OS releases its lock
+`.filename.shp.huagis-lock` sidecar stays beside the source for reuse; the OS releases its lock
 when the publisher finishes or exits. On Unix, this empty file permits read/write access across
 accounts so users sharing the source directory can reopen it for locking, including on NFS.
-Other programs do not follow this locking protocol: changes they make after RustGIS's final
+Other programs do not follow this locking protocol: changes they make after HuaGIS's final
 source check can be overwritten by the publish. Stop other writers before publishing.
 If one part fails to land, the old parts are put back;
 should putting one back fail too, the message names the temporary file that holds it, beside the
-Shapefile, so it can be renamed back by hand. Sidecars RustGIS doesn't write, such as `.shp.xml`
+Shapefile, so it can be renamed back by hand. Sidecars HuaGIS doesn't write, such as `.shp.xml`
 metadata, are left alone. The spatial indexes that would no longer match (`.qix`, `.sbn`, `.sbx`)
 are removed where they can be; one that can't be (held open by another program) is left, and
 should be deleted before that program uses the file. Once the new parts have landed, the hidden
 copies of the old ones are removed too; a copy that can't be removed is left beside the
 Shapefile, and the publish names it so it can be deleted.
 
-This rollback needs RustGIS to keep running. Replacing several Shapefile parts is not atomic:
+This rollback needs HuaGIS to keep running. Replacing several Shapefile parts is not atomic:
 a process crash or power loss between renames can leave a mixed or incomplete set. Keep an
 independent backup before publishing. After such an interruption, preserve the whole directory,
 including hidden `.<part-name>.<process-id>.<number>.tmp` files (for example,
@@ -543,8 +543,8 @@ gain attributes, and an empty collection can't retain a field schema.
 The new file is written beside the source with its existing permissions, synced and read back.
 The source is checked again immediately before the atomic replacement; cancellation or failure
 before replacement leaves it unchanged. The same OS lock as for Shapefile prevents concurrent
-RustGIS publishers; its empty `.filename.geojson.rustgis-lock` sidecar stays for reuse. Other
-programs do not follow this lock: changes they make after RustGIS's final source check can be
+HuaGIS publishers; its empty `.filename.geojson.huagis-lock` sidecar stays for reuse. Other
+programs do not follow this lock: changes they make after HuaGIS's final source check can be
 overwritten by the publish. Stop other writers before publishing. A field removed or renamed in
 the layer produces a notice naming the properties left out. Afterward the
 layer takes the file's read-back values and its new sync point, without changing the project

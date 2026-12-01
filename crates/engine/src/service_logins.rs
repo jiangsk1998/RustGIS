@@ -43,9 +43,9 @@ pub const NOT_REMEMBERED: &str = "The login is available for this session but wa
 /// A saved login couldn't be deleted, so what needed it gone didn't happen.
 pub const NOT_FORGOTTEN: &str = "The saved login could not be forgotten. The connection was not changed.";
 /// Forget found a login under this connection's id saved for another connection (or by a newer
-/// RustGIS), and left it.
+/// HuaGIS), and left it.
 pub const OTHERS_LEFT: &str =
-    "The login saved under this connection's id belongs to another connection or a newer RustGIS, so it was left unchanged.";
+    "The login saved under this connection's id belongs to another connection or a newer HuaGIS, so it was left unchanged.";
 /// Automatic reads respect a deliberate logout until an explicit login.
 pub const LOGGED_OUT: &str = "This connection is logged out. Log in explicitly to use it again.";
 /// An ArcGIS token past its expiry: a new one is generated or pasted.
@@ -183,7 +183,7 @@ enum Owner {
     /// Not a JSON object, or a version-1 web envelope missing an identity field: no one can use
     /// it, so it never blocks this connection.
     Damaged,
-    /// Another identity under the same id, a newer RustGIS's envelope, or another kind's
+    /// Another identity under the same id, a newer HuaGIS's envelope, or another kind's
     /// credential (database passwords and S3 keys share the `connection/<id>` account and carry no
     /// `version`): left as it is.
     Other,
@@ -241,7 +241,7 @@ pub fn save(store: Store<'_>, c: &Connection, secret: &str) -> bool {
 pub enum Forgetting {
     /// Its own (or a damaged) value was deleted, or there was none.
     Done,
-    /// The value under its id is another connection's or a newer RustGIS's: left unchanged.
+    /// The value under its id is another connection's or a newer HuaGIS's: left unchanged.
     Others,
     /// The store couldn't be read or refused the deletion.
     Refused,

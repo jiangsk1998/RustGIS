@@ -124,7 +124,7 @@ pub fn commands() -> Vec<C> {
         C::new("style.add", "Add Style", "Style › Styles", |s, p| {
             let text = read_text(p)?;
             crate::project::check_format(&text, "style file")?;
-            let items: Vec<StyleItem> = serde_json::from_str(&text).map_err(|e| format!("not a RustGIS style file: {e}"))?;
+            let items: Vec<StyleItem> = serde_json::from_str(&text).map_err(|e| format!("not a HuaGIS style file: {e}"))?;
             for notice in crate::project::picture_notices([], items.iter().map(|i| (i.name.as_str(), &i.renderer))) {
                 s.notify_text(notice, false);
             }
@@ -187,7 +187,7 @@ pub fn commands() -> Vec<C> {
         // Custom colour ramps.
         C::new("ramp.add", "Add Color Ramps", "Style › Styles", |s, p| {
             let text = read_text(p)?;
-            // RustGIS's own files, QGIS styles, GDAL colour-relief text and GMT palettes.
+            // HuaGIS's own files, QGIS styles, GDAL colour-relief text and GMT palettes.
             let format = match ps(p, "format") {
                 Some(f) => Some(RampFormat::from_name(f).ok_or_else(|| format!("unknown colour ramp format '{f}'"))?),
                 None => None,
@@ -246,7 +246,7 @@ pub fn commands() -> Vec<C> {
                 Ok(proj) => proj,
                 Err(error) => {
                     super::connections::restore_active(s);
-                    return Err(error.replace("RustGIS project", "RustGIS template").replace("this project ", "this template "));
+                    return Err(error.replace("HuaGIS project", "HuaGIS template").replace("this project ", "this template "));
                 }
             };
             proj.name = name;
@@ -423,9 +423,9 @@ pub fn commands() -> Vec<C> {
             let text = read_text(p)?;
             // A newer format, or a capability this release doesn't know, is refused by name rather
             // than read without what it adds (#2818); before the steps are read, so a newer file is
-            // told to update RustGIS. A file without a header is a legacy task.
+            // told to update HuaGIS. A file without a header is a legacy task.
             crate::project::check_format(&text, "task")?;
-            let t: Task = serde_json::from_str(&text).map_err(|e| format!("not a RustGIS task: {e}"))?;
+            let t: Task = serde_json::from_str(&text).map_err(|e| format!("not a HuaGIS task: {e}"))?;
             // A task from a file is someone else's: it may not read or write files, or run scripts.
             if let Some((i, st)) = t.steps.iter().enumerate().find(|(_, st)| touches_files(s, &st.command, &st.params)) {
                 return Err(format!("step {} ({}) reads or writes files, uses the network or runs other software or reserved actions, which imported tasks can't do", i + 1, st.command));
@@ -443,7 +443,7 @@ pub fn commands() -> Vec<C> {
 }
 
 /// A task's file: the task, with `requires` listing what its steps need when they need anything
-/// (as a model's file does). A RustGIS that checks `requires` (#2867 on) refuses what it would run
+/// (as a model's file does). A HuaGIS that checks `requires` (#2867 on) refuses what it would run
 /// without; one that doesn't ignores the key, as it does for any task file today (#2818).
 fn task_json(t: &Task, out: Output<'_>) -> Result<Vec<u8>, String> {
     // A struct, not a `serde_json::Value`, which would sort the task's keys.
@@ -478,7 +478,7 @@ pub(crate) fn read_text(p: &Value) -> Result<String, String> {
             if bytes.starts_with(b"PK") {
                 return package_text(&bytes);
             }
-            String::from_utf8(bytes).map_err(|_| format!("{path} isn't a RustGIS file"))
+            String::from_utf8(bytes).map_err(|_| format!("{path} isn't a HuaGIS file"))
         }
         (None, None) => Err("path or text is required".into()),
     }
@@ -680,11 +680,11 @@ fn import_maps(s: &mut Session, p: &Value) -> CmdResult {
 }
 
 /// A project read's refusal for an import that also takes `kinds`: text that is none of them is
-/// said to be none of them, not only a failed project. Other refusals (such as "Update RustGIS")
+/// said to be none of them, not only a failed project. Other refusals (such as "Update HuaGIS")
 /// are kept as they are.
 fn not_a(error: String, kinds: &str) -> String {
-    match error.strip_prefix("not a RustGIS project: ") {
-        Some(why) => format!("not a RustGIS {kinds}: {why}"),
+    match error.strip_prefix("not a HuaGIS project: ") {
+        Some(why) => format!("not a HuaGIS {kinds}: {why}"),
         None => error,
     }
 }
@@ -899,7 +899,7 @@ fn package_project(s: &mut Session, notes: &mut rustgis_data::loss::Notes, out: 
     // Offline areas are maps too, and their copies keep a streamed layer's source and the tiles.
     let linked = left_linked("Package Project", p.maps.iter().chain(p.offline_areas.iter().map(|a| &a.data)));
     let name = p.name.clone();
-    let readme = format!("{} — a RustGIS project package.\nOpen it with RustGIS (Project › Open), or unzip it for {}.rgis.\n", name, name);
+    let readme = format!("{} — a HuaGIS project package.\nOpen it with HuaGIS (Project › Open), or unzip it for {}.rgis.\n", name, name);
     // The package as unzipped, the README with it, within what a zip and a project may hold.
     let limit = crate::project::max_bytes().min(rustgis_data::zip::MAX_TOTAL as u64);
     let room = limit.saturating_sub(readme.len() as u64);
@@ -993,7 +993,7 @@ fn package_map(
     let (bytes, report) = crate::durable::output_owned(m, |m| crate::project::map_file_within(m, out))?;
     crate::durable::notify(s, &report);
     let kind = if mobile { "mobile map package" } else { "map package" };
-    let readme = format!("{} — a RustGIS {kind}.\nAdd it to a project with Data › Import.\n", name);
+    let readme = format!("{} — a HuaGIS {kind}.\nAdd it to a project with Data › Import.\n", name);
     let mut parts = out.parts();
     parts.push(format!("{}.rgismap", safe(&name)), bytes)?;
     parts.push("README.txt".into(), readme.into_bytes())?;
@@ -1698,7 +1698,7 @@ fn obj_text(s: &mut Session, p: &Value, out: Output<'_>) -> Result<(Vec<u8>, Vec
 
 /// `mesh` as the OBJ object `name`, written to `w` a line at a time.
 fn write_obj(w: &mut dyn std::io::Write, name: &str, mesh: &Mesh) -> std::io::Result<()> {
-    write!(w, "# {name} exported by RustGIS\no {name}\n")?;
+    write!(w, "# {name} exported by HuaGIS\no {name}\n")?;
     let ids = |v: &[usize]| v.iter().map(|i| (i + 1).to_string()).collect::<Vec<_>>().join(" ");
     for item in &mesh.items {
         match item {
@@ -1818,7 +1818,7 @@ fn mesh_stl(mesh: &Mesh, max_triangles: usize, out: Output<'_>) -> Result<(Vec<u
     }
     let at = |n: usize| verts.get(n).copied();
     // Each triangle is written as it comes (50 bytes), and the count filled in at the end.
-    let mut file = b"RustGIS binary STL, metres, Z up".to_vec();
+    let mut file = b"HuaGIS binary STL, metres, Z up".to_vec();
     file.resize(84, 0);
     let mut count = 0usize;
     let mut degenerate = 0;
@@ -1902,26 +1902,26 @@ fn normal(a: [f64; 3], b: [f64; 3], c: [f64; 3]) -> [f64; 3] {
 
 /// The kinds of item [`item_bytes`] writes: (kind, extension, label).
 pub const ITEMS: &[(&str, &str, &str)] = &[
-    ("map", "rgismap", "RustGIS map file"),
-    ("layer", "rgislyr", "RustGIS layer file"),
-    ("styles", "rgisstyle", "RustGIS styles"),
-    ("ramps", "rgisramp", "RustGIS colour ramps"),
-    ("template", "rgistemplate", "RustGIS project template"),
-    ("projectPackage", "rgispkg", "RustGIS project package"),
-    ("fieldPackage", "rgisfield", "RustGIS field package"),
-    ("mapPackage", "rgismpk", "RustGIS map package"),
-    ("mobilePackage", "rgismpk", "RustGIS mobile map package"),
-    ("gpPackage", "rgisgpk", "RustGIS results package"),
-    ("task", "rgistask", "RustGIS task"),
-    ("bookmarks", "rgisbookmarks", "RustGIS bookmarks"),
+    ("map", "rgismap", "HuaGIS map file"),
+    ("layer", "rgislyr", "HuaGIS layer file"),
+    ("styles", "rgisstyle", "HuaGIS styles"),
+    ("ramps", "rgisramp", "HuaGIS colour ramps"),
+    ("template", "rgistemplate", "HuaGIS project template"),
+    ("projectPackage", "rgispkg", "HuaGIS project package"),
+    ("fieldPackage", "rgisfield", "HuaGIS field package"),
+    ("mapPackage", "rgismpk", "HuaGIS map package"),
+    ("mobilePackage", "rgismpk", "HuaGIS mobile map package"),
+    ("gpPackage", "rgisgpk", "HuaGIS results package"),
+    ("task", "rgistask", "HuaGIS task"),
+    ("bookmarks", "rgisbookmarks", "HuaGIS bookmarks"),
     ("obj", "obj", "Wavefront OBJ"),
     ("stl", "stl", "STL 3D model"),
-    ("report", "rgisreport", "RustGIS report"),
-    ("reportTemplate", "rgisrpttemplate", "RustGIS report template"),
-    ("presentation", "rgispres", "RustGIS presentation"),
-    ("notebook", "rgisnb", "RustGIS notebook"),
+    ("report", "rgisreport", "HuaGIS report"),
+    ("reportTemplate", "rgisrpttemplate", "HuaGIS report template"),
+    ("presentation", "rgispres", "HuaGIS presentation"),
+    ("notebook", "rgisnb", "HuaGIS notebook"),
     ("jupyter", "ipynb", "Jupyter notebook"),
-    ("dlPackage", "rgisdlpk", "RustGIS deep learning package"),
+    ("dlPackage", "rgisdlpk", "HuaGIS deep learning package"),
     ("hostedImagery", "zip", "Web map tiles"),
     ("webMap", "html", "Web map"),
     ("webLayer", "zip", "Web layer"),
@@ -2140,7 +2140,7 @@ pub(crate) fn inline_text(p: &Value) -> Result<Option<Cow<'_, str>>, String> {
         if bytes.starts_with(b"PK") {
             return package_text(&bytes).map(|t| Some(t.into()));
         }
-        return String::from_utf8(bytes).map(|t| Some(t.into())).map_err(|_| "not a RustGIS file".to_string());
+        return String::from_utf8(bytes).map(|t| Some(t.into())).map_err(|_| "not a HuaGIS file".to_string());
     }
     match ps(p, "text") {
         Some(t) if t.len() as u64 <= max_file() => Ok(Some(t.into())),

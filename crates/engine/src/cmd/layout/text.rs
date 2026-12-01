@@ -366,7 +366,7 @@ pub(in crate::cmd::layout) fn installed_family(name: &str) -> Option<&'static ru
 }
 
 /// Whether the face of `family` a text in `style` (bold, italic) draws in can be read (a file past
-/// the size RustGIS reads, or a damaged one, can't): that face only, read once and kept, as
+/// the size HuaGIS reads, or a damaged one, can't): that face only, read once and kept, as
 /// drawing it would.
 pub(in crate::cmd::layout) fn readable(family: &rustgis_render::families::Family, (bold, italic): (bool, bool)) -> bool {
     use rustgis_render::families;
@@ -412,9 +412,9 @@ pub(in crate::cmd::layout) fn font_warning(
             "the installed fonts are still being read, so {n}'s fallback ({drawn}) comes from its name, not the font: give \"fallback\" to choose it"
         )),
         // Installed, but its face can't be loaded (a file too large or damaged, or past the font
-        // bytes RustGIS keeps in a session): drawn in its fallback too.
+        // bytes HuaGIS keeps in a session): drawn in its fallback too.
         Some(n) if indexed && installed_family(n).is_some_and(|f| !readable(f, style)) => Some(format!(
-            "{n} is installed but its font can't be loaded (a file too large or damaged, or past the fonts RustGIS keeps in memory), so the text is drawn in the {drawn}"
+            "{n} is installed but its font can't be loaded (a file too large or damaged, or past the fonts HuaGIS keeps in memory), so the text is drawn in the {drawn}"
         )),
         Some(n) if indexed && rustgis_render::families::find_ready(n).is_none() => {
             Some(format!("{n} is not installed on this computer, so the text is drawn in the {drawn}"))

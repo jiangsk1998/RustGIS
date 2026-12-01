@@ -2519,7 +2519,7 @@ pub fn decode(bytes: &[u8], want: Want) -> Result<Payload, String> {
     }
 }
 
-/// Starts a picture drawn by RustGIS itself (a COG's map tile) or decoded by the browser (see
+/// Starts a picture drawn by HuaGIS itself (a COG's map tile) or decoded by the browser (see
 /// [`set_image_decoder`]): its width and height (u32, little end first), then straight RGBA
 /// pixels. No encoding, so no PNG encoder in the browser build.
 pub const RAW: &[u8] = b"RUSTGIS-RGBA";
@@ -2654,7 +2654,7 @@ mod native {
     /// Fetches under way at once from one server.
     const PER_HOST: usize = 16;
     /// From the OpenStreetMap Foundation's tile servers, which ask for restraint: what every
-    /// version of RustGIS before this one used in all.
+    /// version of HuaGIS before this one used in all.
     const PER_HOST_OSM: usize = 8;
     /// Requests waiting beyond this many are dropped, oldest first: the view moved on.
     const QUEUE: usize = 512;
@@ -3516,7 +3516,7 @@ mod native {
     }
 
     /// The User-Agent every request goes with.
-    const USER_AGENT: &str = concat!("RustGIS/", env!("CARGO_PKG_VERSION"), " (+https://rustgis.app)");
+    const USER_AGENT: &str = concat!("HuaGIS/", env!("CARGO_PKG_VERSION"), " (+https://huagis.app)");
 
     /// How long a range whose connection dropped before its bytes were in waits before each next
     /// try (#2886): some servers drop a share of the connections they are offered, and one drop
@@ -6498,7 +6498,7 @@ Connection: close
         let f = native::get_detailed(&agent, &format!("{base}/MapServer?f=json")).unwrap_err();
         assert_eq!((f.status(), f.firewall(), f.excerpt()), (Some(403), Some("Cloudflare"), Some("Attention Required! | Cloudflare")));
         assert_eq!((f.url.as_str(), f.request_id()), (format!("{base}/MapServer?f=json").as_str(), Some("cf-ray a4c9-BOG".to_string())));
-        assert!(f.user_agent().is_some_and(|u| u.starts_with("RustGIS/")));
+        assert!(f.user_agent().is_some_and(|u| u.starts_with("HuaGIS/")));
         assert_eq!(native::get(&agent, &format!("{base}/x"), &[]).unwrap_err(), "http status: 403");
         // No server there: unreachable, not an answer.
         let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();

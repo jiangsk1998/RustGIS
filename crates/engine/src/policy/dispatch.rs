@@ -453,7 +453,7 @@ impl Session {
             }
             if let Some(id) = generated(&plan.root) {
                 return Err(format!(
-                    "{}; RustGIS can't show its operations before reading it; import it yourself",
+                    "{}; HuaGIS can't show its operations before reading it; import it yourself",
                     match id {
                         "project.importQgis" => "it adds the files and web addresses a QGIS project names",
                         "map.import" => "it adds the files and web addresses a map file names",

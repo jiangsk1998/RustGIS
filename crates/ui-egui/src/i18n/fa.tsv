@@ -46,7 +46,7 @@ A .qgs or .qgz project as a map	یک پروژه .qgs یا .qgz به‌عنوان
 A 3D globe seen from space.	یک کره سه‌بعدی که از فضای دیده می‌شود.
 A blank map with a basemap	یک نقشه خالی با نقشه پایه
 A box behind the element, which moves with it.	کادری پشت عنصر که همراه آن جابه‌جا می‌شود.
-A call for the rustgis Python package	یک فراخوانی برای بسته Python به نام rustgis
+A call for the Python package	یک فراخوانی برای بسته Python به نام rustgis
 A catalogue's (CSW 2.0.2) address: search its records by words and, if you like, the map's area, then add the services and files they link to.	آدرس یک کاتالوگ (CSW 2.0.2): رکوردهایش را با کلمات و، در صورت تمایل، با محدودهٔ نقشه جستجو کنید؛ سپس سرویس‌ها و فایل‌های پیوندیافته به آن‌ها را اضافه کنید.
 A ChatGPT plan or app usage limit was reached. Review Weekly usage before trying again.	سقف مصرف طرح ChatGPT یا برنامه پر شده است. پیش از تلاش دوباره، «مصرف هفتگی» را ببینید.
 A ChatGPT sign-in can only be used with the OpenAI API.	ورود به ChatGPT فقط می‌تواند با API OpenAI استفاده شود.
@@ -111,7 +111,7 @@ A rectangle behind the text.	یک مستطیل پشت متن.
 A report listing the selected layer's records, page after page.	گزارشی که رکوردهای لایه‌ی انتخاب‌شده را صفحه به صفحه فهرست می‌کند
 A result that only feeds other tools is removed once the model has run; add an output to keep it.	نتیجه‌ای که فقط سایر ابزارها را تغذیه می‌کند، پس از اجرای مدل حذف می‌شود؛ یک خروجی اضافه کنید تا آن را حفظ کنید
 A result the model keeps, under a name	نتیجه‌ای که مدل آن را حفظ می‌کند، تحت یک نام
-A rustgis-cli command, for a POSIX shell (macOS, Linux, WSL, Git Bash)	یک دستور rustgis-cli برای پوسته POSIX (macOS، Linux، WSL، Git Bash)
+A huagis-cli command, for a POSIX shell (macOS, Linux, WSL, Git Bash)	یک دستور huagis-cli برای پوسته POSIX (macOS، Linux، WSL، Git Bash)
 A saved key could not be read. A key entered now will be kept for this session only.	یک کلید ذخیره‌شده خوانده نشد. کلیدی که اکنون وارد شود فقط برای همین نشست نگه داشته می‌شود.
 A search area holds at most {n} shapes: Clear it to start again	پهنه جستجو حداکثر {n} شکل را نگه می‌دارد: برای شروع دوباره آن را پاک کنید
 A service import or refresh is already running.	واردسازی یا تازه‌سازی سرویس در حال اجراست
@@ -5261,7 +5261,7 @@ Zoom: the map's zoom level, as web maps count it. Bearing: the direction the top
 {names}: needs Node.js (npx) for its ACP adapter.	افزونهٔ {names} برای آداپتور ACP خود به Node.js (npx) نیاز دارد.
 {name} has no package for {platform}. It is available for: {platforms}.	{name} بسته‌ای برای {platform} ندارد. برای این‌ها در دسترس است: {platforms}.
 {name} is larger than {mb} MB	حجم {name} از {mb} MB بزرگ‌تر است
-{name} runs as a program on your computer: it needs the desktop app or rustgis-cli.	افزونهٔ {name} مثل یک برنامهٔ مستقل روی رایانهٔ شما اجرا می‌شود: به برنامهٔ دسکتاپ یا rustgis-cli نیاز دارد.
+{name} runs as a program on your computer: it needs the desktop app or huagis-cli.	افزونهٔ {name} مثل یک برنامهٔ مستقل روی رایانهٔ شما اجرا می‌شود: به برنامهٔ دسکتاپ یا huagis-cli نیاز دارد.
 {name} was withdrawn from the plugin registry: {reason}	افزونهٔ {name} از فهرست افزونه‌ها پس گرفته شد: {reason}
 {name}: the download doesn't match the registry; it wasn't installed.	نصب {name} انجام نشد؛ دانلود با فهرست مطابقت ندارد.
 {name}: the download is a different plugin; it wasn't installed.	نصب {name} انجام نشد؛ دانلود افزونهٔ دیگری است.

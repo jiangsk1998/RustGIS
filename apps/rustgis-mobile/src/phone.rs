@@ -15,7 +15,7 @@ use std::cell::RefCell;
 use std::sync::Arc;
 use winit::platform::android::activity::AndroidApp;
 
-/// A reference of RustGIS's own to the activity `android` runs, or why its Java side can't be
+/// A reference of HuaGIS's own to the activity `android` runs, or why its Java side can't be
 /// reached.
 pub fn activity(android: &AndroidApp) -> Result<Global<JObject<'static>>, String> {
     let raw = android.activity_as_ptr().cast();

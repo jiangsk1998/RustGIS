@@ -1,4 +1,4 @@
-//! Installed plugins on disk (desktop and command line): packages in RustGIS's data folder,
+//! Installed plugins on disk (desktop and command line): packages in HuaGIS's data folder,
 //! loaded at startup, plus plugin folders added for development.
 //!
 //! ```text
@@ -52,7 +52,7 @@ struct State {
     disabled: Vec<String>,
     #[serde(default)]
     folders: Vec<String>,
-    /// Keys a newer RustGIS added, written back as they were.
+    /// Keys a newer HuaGIS added, written back as they were.
     #[serde(flatten)]
     other: serde_json::Map<String, serde_json::Value>,
     /// Why `state.json` couldn't be read, when it couldn't: it is then never written over.
@@ -65,7 +65,7 @@ fn state_path() -> Option<PathBuf> {
 }
 
 /// `state.json`: none, or an empty one, is no plugin disabled or added from a folder. One that can't
-/// be read (or that a newer RustGIS wrote in a shape this one doesn't know) is said by
+/// be read (or that a newer HuaGIS wrote in a shape this one doesn't know) is said by
 /// [`load_installed`], which then loads no plugin, and kept as it is: [`write_state`] refuses to
 /// write over it.
 fn read_state() -> State {

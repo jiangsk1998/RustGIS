@@ -1,4 +1,4 @@
-//! A bug in RustGIS met while a command or a tool ran, caught before it could take the app down:
+//! A bug in HuaGIS met while a command or a tool ran, caught before it could take the app down:
 //! a short reference that ties the message the user sees to the details kept for a bug report
 //! (the panic's message and where in the code it happened) and to the app's crash log.
 //!
@@ -18,7 +18,7 @@ pub struct Incident {
     /// Six hexadecimal digits, as the user sees them and the crash log names them.
     pub id: String,
     pub message: String,
-    /// `file:line` in RustGIS's source, when the panic gave it.
+    /// `file:line` in HuaGIS's source, when the panic gave it.
     pub location: Option<String>,
 }
 
@@ -26,7 +26,7 @@ impl Incident {
     /// The details a bug report needs, as Messages shows them under the failure.
     pub fn details(&self) -> String {
         let at = self.location.as_deref().map(|at| format!("\nat {at}")).unwrap_or_default();
-        format!("Incident {} in RustGIS {}\n{}{at}", self.id, env!("CARGO_PKG_VERSION"), self.message)
+        format!("Incident {} in HuaGIS {}\n{}{at}", self.id, env!("CARGO_PKG_VERSION"), self.message)
     }
 }
 
@@ -135,13 +135,13 @@ pub fn find(id: &str) -> Option<Incident> {
     lock(&RECENT).iter().rev().find(|i| i.id == id).cloned()
 }
 
-/// What a caught bug says: what failed, that it is a bug in RustGIS, its reference, and, when the
+/// What a caught bug says: what failed, that it is a bug in HuaGIS, its reference, and, when the
 /// project was put back as it was (`restored`), that nothing it did was kept. It keeps the words
 /// "failed unexpectedly", which tests and scripts look for to tell a bug from a refusal.
 pub fn message(what: &str, restored: bool, id: &str) -> String {
     let kept = if restored { "; the project is as it was before" } else { "" };
     format!(
-        "{what} failed unexpectedly, a bug in RustGIS (incident {id}){kept}. The details are in Messages; please include them in a bug report"
+        "{what} failed unexpectedly, a bug in HuaGIS (incident {id}){kept}. The details are in Messages; please include them in a bug report"
     )
 }
 
@@ -183,7 +183,7 @@ mod tests {
         assert_eq!(find(&incident.id).as_ref(), Some(&incident));
         let said = message("Buffer", true, &incident.id);
         assert!(said.contains("failed unexpectedly"), "the words tests look for: {said}");
-        assert!(said.starts_with("Buffer failed unexpectedly, a bug in RustGIS (incident "), "{said}");
+        assert!(said.starts_with("Buffer failed unexpectedly, a bug in HuaGIS (incident "), "{said}");
         assert!(said.contains("the project is as it was before"), "{said}");
         assert_eq!(named_in(&said), Some(incident.id.as_str()));
         assert!(incident.details().contains("the bug") && incident.details().contains(&incident.id));

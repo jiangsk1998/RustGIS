@@ -827,7 +827,7 @@ pub(crate) fn signed_in(app: &mut RustGisApp, c: &chatgpt::Credentials, ctx: &eg
     app.assistant.account = Some(c.account());
     app.assistant.login_error = None;
     let saved = saved_accounts(app);
-    // "Use another account" with an account already saved registers RustGIS for it again.
+    // "Use another account" with an account already saved registers HuaGIS for it again.
     app.assistant.duplicate = saved.iter().any(|a| a.subject == c.subject && a.client_id != c.client_id);
     app.assistant.accounts = Some(saved);
     // The first sign-in says that the plan is now used (once).
@@ -954,13 +954,13 @@ pub(crate) fn turned_off(app: &mut RustGisApp) {
         said.push(tl!("The ChatGPT sign-in under way was cancelled.").to_string());
     }
     if chat {
-        said.push(tl!("The AI Assistant's conversation is kept until RustGIS closes: turn the extension on again to see it.").to_string());
+        said.push(tl!("The AI Assistant's conversation is kept until HuaGIS closes: turn the extension on again to see it.").to_string());
     }
     // Still running: for agents the user runs, which the extension doesn't cover.
     #[cfg(not(target_arch = "wasm32"))]
     if app.relay.is_some() || app.file_bridge.is_some() {
         said.push(
-            tl!("Agents on this computer can still control RustGIS: that isn't part of the extension. Click its status in the status bar to stop it.")
+            tl!("Agents on this computer can still control HuaGIS: that isn't part of the extension. Click its status in the status bar to stop it.")
                 .to_string(),
         );
     }
@@ -1131,7 +1131,7 @@ pub(crate) fn poll(app: &mut RustGisApp, ctx: &egui::Context) {
         app.assistant.signout = None;
         if r.is_err() {
             app.assistant.login_error = Some(
-                tl!("Signed out on this computer, but OpenAI didn't confirm it. You can disconnect RustGIS in ChatGPT's settings.").into(),
+                tl!("Signed out on this computer, but OpenAI didn't confirm it. You can disconnect HuaGIS in ChatGPT's settings.").into(),
             );
         }
     }
@@ -1454,7 +1454,7 @@ pub(crate) fn sign_out(app: &mut RustGisApp, cfg: &mut Config, ctx: &egui::Conte
             forget_sign_in(app, cfg);
             if out.unrevoked.is_some() {
                 app.assistant.login_error = Some(
-                    tl!("Signed out on this computer, but the system keychain couldn't be read, so OpenAI wasn't asked to end the session. You can disconnect RustGIS in ChatGPT's settings.")
+                    tl!("Signed out on this computer, but the system keychain couldn't be read, so OpenAI wasn't asked to end the session. You can disconnect HuaGIS in ChatGPT's settings.")
                         .into(),
                 );
             }

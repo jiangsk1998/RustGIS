@@ -9,7 +9,7 @@ struct TempDir(PathBuf);
 
 impl TempDir {
     fn new(name: &str) -> TempDir {
-        let dir = std::env::temp_dir().join(format!("rustgis-cli-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("huagis-cli-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         TempDir(dir)
@@ -136,6 +136,6 @@ fn a_side_past_its_limit_is_said() {
         cli(&dir, &["render", "pt.geojson", "out.png", "--worldview", "default", "--width", "100000", "--height", "8", "--dpi", "48"]);
     let err = said(&out);
     assert!(out.status.success(), "{err}");
-    assert!(err.contains("rustgis-cli: --width 100000: using 8000 points, the most a side takes (16 to 8000)"), "{err}");
-    assert!(err.contains("rustgis-cli: --height 8: using 16 points, the least a side takes (16 to 8000)"), "{err}");
+    assert!(err.contains("huagis-cli: --width 100000: using 8000 points, the most a side takes (16 to 8000)"), "{err}");
+    assert!(err.contains("huagis-cli: --height 8: using 16 points, the least a side takes (16 to 8000)"), "{err}");
 }

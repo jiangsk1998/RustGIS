@@ -1,4 +1,4 @@
-//! "Let your Agents Control RustGIS" (desktop), in the AI Assistant settings. Ticking it turns
+//! "Let your Agents Control HuaGIS" (desktop), in the AI Assistant settings. Ticking it turns
 //! on the MCP relay ([`rustgis_assistant::relay`]): AI agents on this computer that connect
 //! (Claude Code, Codex, Cursor…) work on the map open here, with file and network access, no
 //! `--yes` needed. While it's on, the section shows what an agent needs to connect, and nothing
@@ -28,7 +28,7 @@ pub struct ConnectState {
     full: bool,
 }
 
-/// Whether the user lets agents control RustGIS.
+/// Whether the user lets agents control HuaGIS.
 pub fn enabled(app: &RustGisApp) -> bool {
     app.connect.on.unwrap_or_else(|| app.services.load_pref.as_ref().and_then(|l| l(PREF)).as_deref() == Some("on"))
 }
@@ -134,7 +134,7 @@ fn start_bridge(app: &mut RustGisApp) -> Result<(), String> {
     if app.file_bridge.is_some() {
         return Ok(());
     }
-    // Tests never touch the real folder (a running RustGIS holds its lock): one of their own, or none.
+    // Tests never touch the real folder (a running HuaGIS holds its lock): one of their own, or none.
     #[cfg(test)]
     let started = match app.connect.bridge_dir.clone() {
         Some(dir) => rustgis_assistant::filebridge::FileBridge::start_in(dir),
@@ -175,14 +175,20 @@ fn shell_arg(text: &str) -> String {
     format!("'{escaped}'")
 }
 
-/// `rustgis-cli` beside the app, or its name (for a PATH lookup) when it isn't there.
+/// `huagis-cli` beside the app, or its name (for a PATH lookup) when it isn't there. The
+/// original crate's `rustgis-cli` name still works for development builds.
 fn cli() -> String {
-    let name = if cfg!(windows) { "rustgis-cli.exe" } else { "rustgis-cli" };
-    std::env::current_exe()
-        .ok()
-        .map(|p| p.with_file_name(name))
-        .filter(|p| p.is_file())
-        .map_or(name.to_string(), |p| p.display().to_string())
+    let names: [&str; 2] = if cfg!(windows) { ["huagis-cli.exe", "rustgis-cli.exe"] } else { ["huagis-cli", "rustgis-cli"] };
+    let exe = std::env::current_exe().ok();
+    if let Some(exe) = &exe {
+        for name in names {
+            let beside = exe.with_file_name(name);
+            if beside.is_file() {
+                return beside.display().to_string();
+            }
+        }
+    }
+    names[0].to_string()
 }
 
 /// A line to copy: shown in monospace, with a Copy button.
@@ -273,13 +279,13 @@ fn details(app: &mut RustGisApp, ui: &mut egui::Ui) {
         copyable(ui, &result);
     }
     let Some(port) = app.relay.as_ref().map(|r| r.port()) else { return };
-    // What an agent needs: RustGIS's MCP server, attached to this app.
+    // What an agent needs: HuaGIS's MCP server, attached to this app.
     let cli = cli();
     let mut args = vec!["mcp".to_string(), "--attach".to_string()];
     if port != rustgis_assistant::relay::DEFAULT_PORT {
         args.push(port.to_string());
     }
-    let config = serde_json::to_string_pretty(&json!({"mcpServers": {"rustgis-app": {"command": cli, "args": args}}})).unwrap_or_default();
+    let config = serde_json::to_string_pretty(&json!({"mcpServers": {"huagis-app": {"command": cli, "args": args}}})).unwrap_or_default();
     ui.label(RichText::new(tl!("Add this MCP server to your agent:")).small());
     copyable(ui, &config);
     let hint = if cfg!(windows) {
@@ -290,7 +296,7 @@ fn details(app: &mut RustGisApp, ui: &mut egui::Ui) {
     ui.label(RichText::new(hint).small());
     let quoted = shell_arg(&cli);
     for agent in ["claude", "codex"] {
-        copyable(ui, &format!("{agent} mcp add rustgis-app -- {quoted} {}", args.join(" ")));
+        copyable(ui, &format!("{agent} mcp add huagis-app -- {quoted} {}", args.join(" ")));
     }
     // Clients that speak MCP over HTTP: registered with the stable token, kept off the screen.
     if let Some(http) = app.relay.as_ref().and_then(|r| r.http_port()) {

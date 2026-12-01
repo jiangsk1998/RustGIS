@@ -48,7 +48,7 @@ fn parse_preferences(bytes: &[u8]) -> Result<Map<String, Value>, String> {
 /// [`set_aside`]) and a new one started: returns where it was put. An unreadable one is never
 /// overwritten. The new file is written under a name of its own beside the old one, synced to
 /// disk, then renamed over it, so a crash or power cut leaves the old file or the new one, never
-/// a partly written one, and two copies of RustGIS saving at once never share a temporary file.
+/// a partly written one, and two copies of HuaGIS saving at once never share a temporary file.
 pub fn write(key: &str, value: &str) -> Result<Option<PathBuf>, String> {
     let dir = rustgis_data::dirs::config_dir().ok_or("the settings folder isn't available")?;
     let _guard = WRITE_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());

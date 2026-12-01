@@ -1,6 +1,6 @@
 //! Shared classification for data-loss notices, independent of their wording.
 //!
-//! A code's identifier is public: scripts match on it (`rustgis-cli run --strict --allow`), so it
+//! A code's identifier is public: scripts match on it (`huagis-cli run --strict --allow`), so it
 //! is never translated, renamed or reused. The guide has an entry for each code ([`GUIDE`]), checked by
 //! `the_guide_lists_every_code`.
 
@@ -62,7 +62,7 @@ loss_codes! {
     DroppedLegend => (
         "dropped.legend",
         Dropped,
-        "A map service offered legend pictures that RustGIS does not show, so they were left out. These are pictures with addresses that fail RustGIS's checks, are in another format, or past the limit on legends per layer.",
+        "A map service offered legend pictures that HuaGIS does not show, so they were left out. These are pictures with addresses that fail HuaGIS's checks, are in another format, or past the limit on legends per layer.",
         "Use a service with short HTTP or HTTPS addresses for its legend pictures.",
     ),
     DroppedRing => (
@@ -98,8 +98,8 @@ loss_codes! {
     DroppedZm => (
         "dropped.zm",
         Dropped,
-        "Z (height) or M (measure) values were not kept. RustGIS keeps x and y only.",
-        "Keep the source file where heights or measures matter: RustGIS keeps x and y only."
+        "Z (height) or M (measure) values were not kept. HuaGIS keeps x and y only.",
+        "Keep the source file where heights or measures matter: HuaGIS keeps x and y only."
     ),
     DroppedImageFields => (
         "dropped.image-fields",
@@ -128,7 +128,7 @@ loss_codes! {
     DroppedOverLimit => (
         "dropped.over-limit",
         Dropped,
-        "RustGIS read only part of the data because it is past a size limit.",
+        "HuaGIS read only part of the data because it is past a size limit.",
         "Read less at once, such as by filtering or clipping the source first."
     ),
     ChangedTruncated => (
@@ -176,14 +176,14 @@ loss_codes! {
     ApproximatedDatum => (
         "approximated.datum",
         Approximated,
-        "A datum RustGIS does not shift was treated as WGS 84, so places may be a little off.",
+        "A datum HuaGIS does not shift was treated as WGS 84, so places may be a little off.",
         "Export in the layer's own coordinate system, or give that system with a known transformation to WGS 84."
     ),
     ApproximatedCurve => (
         "approximated.curve",
         Approximated,
         "Curves, circles or rotated boxes were drawn or written as straight segments.",
-        "Keep the source file where exact curves matter: RustGIS draws curves as straight segments."
+        "Keep the source file where exact curves matter: HuaGIS draws curves as straight segments."
     ),
     AssumedNullMarker => (
         "assumed.null-marker",
@@ -194,19 +194,19 @@ loss_codes! {
     AssumedCrs => (
         "assumed.crs",
         Assumed,
-        "The file does not say which coordinate system its coordinates are in, or says one RustGIS cannot use, so RustGIS read them as longitude and latitude (WGS 84).",
+        "The file does not say which coordinate system its coordinates are in, or says one HuaGIS cannot use, so HuaGIS read them as longitude and latitude (WGS 84).",
         "Give the coordinate system the coordinates are in (\"crs\" when adding the data, or Define Projection)."
     ),
     AssumedEncoding => (
         "assumed.encoding",
         Assumed,
-        "The file does not name its text encoding, or names one RustGIS does not read, so RustGIS assumed one (UTF-8, or Latin-1 for a DXF).",
-        "Give the file's encoding in a form RustGIS reads: a .cpg beside a Shapefile or dBASE file naming UTF-8 or its Windows code page, or a DXF saved as UTF-8."
+        "The file does not name its text encoding, or names one HuaGIS does not read, so HuaGIS assumed one (UTF-8, or Latin-1 for a DXF).",
+        "Give the file's encoding in a form HuaGIS reads: a .cpg beside a Shapefile or dBASE file naming UTF-8 or its Windows code page, or a DXF saved as UTF-8."
     ),
 }
 
 /// The guide's page of loss codes, which has an entry for each, anchored by its identifier.
-pub const GUIDE: &str = "https://rustgis.app/user-guide/loss-codes/";
+pub const GUIDE: &str = "https://huagis.app/user-guide/loss-codes/";
 
 impl LossCode {
     /// The address of this code's entry in the guide: what it means, where it is said and what to
@@ -348,11 +348,11 @@ impl PartialEq<String> for Note {
 /// Who found what a [`Tally`] counts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Finder {
-    /// GDAL's conversion of a file RustGIS doesn't read itself.
+    /// GDAL's conversion of a file HuaGIS doesn't read itself.
     Gdal,
     /// DuckDB's conversion of a table.
     Duckdb,
-    /// RustGIS's own check.
+    /// HuaGIS's own check.
     Rustgis,
 }
 

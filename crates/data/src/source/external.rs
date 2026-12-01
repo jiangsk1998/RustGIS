@@ -43,7 +43,7 @@ pub(crate) fn test_runs(require: &str, what: &str, here: bool) -> std::result::R
 }
 
 const RELOAD_PREFIX: &str = "reload-";
-const RELOAD_OWNER_MARKER: &[u8] = b"RustGIS reload workspace v1\n";
+const RELOAD_OWNER_MARKER: &[u8] = b"HuaGIS reload workspace v1\n";
 
 /// A private conversion directory and its live-owner lock. Close the lock before deleting the
 /// directory (including on Windows); concrete readers retain this owner until their last read.
@@ -448,7 +448,7 @@ mod tests {
         age_directory(live.path(), 3601);
         age_directory(&missing, 3601);
         let _next = reload_workspace(cache.path()).unwrap();
-        assert_eq!(std::fs::read(&contents).unwrap(), b"unrelated data", "age does not establish RustGIS ownership");
+        assert_eq!(std::fs::read(&contents).unwrap(), b"unrelated data", "age does not establish HuaGIS ownership");
         assert!(!missing.join("owner.lock").exists(), "old lockless directories must remain untouched");
         assert!(live.path().exists(), "even an old workspace belongs to its locked owner");
     }

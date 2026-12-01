@@ -558,7 +558,7 @@ fn planetary_geographic(keys: &[u16], doubles: &[f64], ascii: &str) -> Result<Op
 
 /// A user-defined projection from a file's GeoKeys, as terrio-crs reads them (GDAL's
 /// `GTIFGetOGISDefnAsOSR`, ESRI PE citations included), kept by its WKT. One the keys say is an
-/// EPSG system RustGIS knows (a UTM zone by its citation) is that system.
+/// EPSG system HuaGIS knows (a UTM zone by its citation) is that system.
 fn custom_crs(keys: &[u16], doubles: &[f64], ascii: &str) -> Result<Crs> {
     let (in_metres, metres) = axes_in_metres(keys, doubles, ascii)?;
     let read = terrio_crs::geokeys::read(&in_metres, &metres, ascii.as_bytes());
@@ -579,7 +579,7 @@ fn custom_crs(keys: &[u16], doubles: &[f64], ascii: &str) -> Result<Crs> {
     };
     let label = text(3073).or_else(|| text(1026)).or_else(|| sr.name()).unwrap_or_else(|| "Custom projection".into());
     let wkt = sr.to_wkt().ok_or_else(|| err("the file's own projection has no definition"))?;
-    // Where PROJ writes no string, the one RustGIS wrote before, as for WKT, so a project saved
+    // Where PROJ writes no string, the one HuaGIS wrote before, as for WKT, so a project saved
     // with the system still opens in an older release.
     let proj4 = sr.to_proj4().map(|d| d.replace(" +type=crs", "")).or_else(|| super::wkt::legacy_proj4(&wkt)).unwrap_or_default();
     Crs::custom(CustomCrs { proj4, label, geokeys: keys.to_vec(), doubles: doubles.to_vec(), ascii: ascii.to_string(), wkt: Some(wkt) })
@@ -3489,7 +3489,7 @@ mod tests {
     /// User-defined keys GDAL reads otherwise than the plain key set: the centre's easting and
     /// northing (ProjCenterEastingGeoKey, ProjCenterNorthingGeoKey) in place of the false ones,
     /// and a Hotine without its rectified grid angle, which GDAL takes as 90°. Where GDAL 3.12.2
-    /// places them (its WKT2, then pyproj 3.8.0 from EPSG:4326; 3.10.3 agrees). RustGIS read the
+    /// places them (its WKT2, then pyproj 3.8.0 from EPSG:4326; 3.10.3 agrees). HuaGIS read the
     /// first and last as GDAL does and refused the second.
     #[test]
     fn projection_keys_are_read_as_gdal_reads_them() {
@@ -3526,7 +3526,7 @@ mod tests {
                 (5_038_140.229, -17_104.251),
             ),
             // Polar stereographic about the pole with a standard parallel beside it: GDAL 3.12.2
-            // (and 3.10.3) take the pole as the standard parallel, scale 1, as RustGIS read it.
+            // (and 3.10.3) take the pole as the standard parallel, scale 1, as HuaGIS read it.
             (keys(15, &[(3095, 0.0), (3081, 90.0), (3078, 71.0), (3082, 0.0), (3083, 0.0)]), (10.0, 80.0), (194_428.508, -1_102_658.862)),
         ];
         for ((k, d), (lon, lat), (x, y)) in cases {
@@ -5033,7 +5033,7 @@ mod tests {
         assert!((c.x - b.x).abs() < 1e-9 && (c.y - b.y).abs() < 1e-9, "{c:?} {b:?}");
         // A shift of zero on another datum than WGS 84 (Lambert 93 on RGF93, as Esri writes it)
         // is written as user-defined keys with that shift, as GDAL 3.10.3 writes them too (no
-        // 2154), and as RustGIS wrote it before: read back, it places points as the `.prj` does.
+        // 2154), and as HuaGIS wrote it before: read back, it places points as the `.prj` does.
         let l93 = r#"PROJCS["RGF93_Lambert_93",GEOGCS["GCS_RGF_1993",DATUM["D_RGF_1993",SPHEROID["GRS_1980",6378137.0,298.257222101],TOWGS84[0,0,0,0,0,0,0]],PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]],PROJECTION["Lambert_Conformal_Conic"],PARAMETER["False_Easting",700000.0],PARAMETER["False_Northing",6600000.0],PARAMETER["Central_Meridian",3.0],PARAMETER["Standard_Parallel_1",44.0],PARAMETER["Standard_Parallel_2",49.0],PARAMETER["Latitude_Of_Origin",46.5],UNIT["Meter",1.0]]"#;
         let l93 = crate::raster::wkt::crs_from_wkt(l93).unwrap();
         let (k, d, a) = terrio_keys(&l93.custom_def().unwrap_or_else(|| panic!("{l93:?}"))).unwrap();

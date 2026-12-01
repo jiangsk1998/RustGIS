@@ -1,4 +1,4 @@
-//! RustGIS desktop app.
+//! HuaGIS desktop app.
 //!
 //! `rustgis [project.rgis | data.geojson|csv|shp …] [--sample] [--backend dx12|vulkan|gl|metal]`
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
@@ -41,7 +41,7 @@ struct Menus {}
 
 /// Preferences in `prefs.json` beside the platform's other app settings. Settings that can't be
 /// read or saved are said in the window, not only logged: a setting that looks saved but isn't
-/// would be lost silently when RustGIS closes.
+/// would be lost silently when HuaGIS closes.
 mod prefs {
     use std::path::PathBuf;
     use std::sync::Mutex;
@@ -128,10 +128,10 @@ mod prefs {
         use rustgis_ui_egui::i18n::fmt;
         match notice {
             Notice::Unreadable(error) => {
-                fmt("Your settings couldn't be read ({error}), so RustGIS is using its defaults.", &[("error", error)])
+                fmt("Your settings couldn't be read ({error}), so HuaGIS is using its defaults.", &[("error", error)])
             }
             Notice::SetAside(path) => fmt(
-                "Your settings couldn't be read, so RustGIS started new ones. The old settings file was kept as {path}.",
+                "Your settings couldn't be read, so HuaGIS started new ones. The old settings file was kept as {path}.",
                 &[("path", &path.display().to_string())],
             ),
             Notice::NotSaved(error) => fmt("Settings could not be saved reliably ({error}).", &[("error", error)]),
@@ -158,7 +158,7 @@ mod prefs {
 /// caught one writes too) and, when it didn't close (`unclean`), the command it was running then,
 /// said apart, as the error may have been an earlier command's. Without a crash log, a run that
 /// didn't close was stopped from outside (most often by running out of memory) or by a crash
-/// RustGIS can't catch, such as a stack overflow.
+/// HuaGIS can't catch, such as a stack overflow.
 fn last_run_notice(app: &RustGisApp, crash_log: Option<&std::path::Path>, unclean: bool, last: Option<&running::Breadcrumb>) -> String {
     use rustgis_ui_egui::i18n::{fmt, t};
     let what = last.map(|b| {
@@ -171,17 +171,17 @@ fn last_run_notice(app: &RustGisApp, crash_log: Option<&std::path::Path>, unclea
     });
     let report = |log: &std::path::Path| {
         fmt(
-            "RustGIS ran into an internal error last time. The details are in {path}; please attach them to a bug report.",
+            "HuaGIS ran into an internal error last time. The details are in {path}; please attach them to a bug report.",
             &[("path", &log.display().to_string())],
         )
     };
     let closed = match (unclean, &what, crash_log) {
         (false, _, _) => None,
-        (true, Some(what), _) => Some(fmt("RustGIS didn't close normally last time, while running {what}.", &[("what", what)])),
-        (true, None, _) => Some(t("RustGIS didn't close normally last time, between commands.").to_string()),
+        (true, Some(what), _) => Some(fmt("HuaGIS didn't close normally last time, while running {what}.", &[("what", what)])),
+        (true, None, _) => Some(t("HuaGIS didn't close normally last time, between commands.").to_string()),
     };
     let cause = (unclean && crash_log.is_none()).then(|| {
-        let mut cause = t("With no crash report, it was most likely stopped from outside (the computer running out of memory, a forced quit or a power cut) or by a crash RustGIS can't catch, such as a stack overflow.").to_string();
+        let mut cause = t("With no crash report, it was most likely stopped from outside (the computer running out of memory, a forced quit or a power cut) or by a crash HuaGIS can't catch, such as a stack overflow.").to_string();
         if what.is_some() {
             cause.push(' ');
             cause.push_str(t("If it happens again with the same data, try a smaller part of it, such as by filtering or clipping it first."));
@@ -217,7 +217,7 @@ mod crash {
         let used = std::fs::metadata(&path).map_or(0, |m| m.len());
         let thread = std::thread::current();
         let entry = format!(
-            "--- RustGIS {} on {} {}, {} UTC, thread {}{}\n{info}\n{}\n\n",
+            "--- HuaGIS {} on {} {}, {} UTC, thread {}{}\n{info}\n{}\n\n",
             env!("CARGO_PKG_VERSION"),
             std::env::consts::OS,
             std::env::consts::ARCH,
@@ -335,7 +335,7 @@ mod running {
     /// command it was running then, when its marker says.
     pub fn start(dir: Option<&Path>) -> (Result<Marker, NoMarker>, bool, Option<Breadcrumb>) {
         let none = |why: String| Err(NoMarker { why, other_copy: false });
-        let Some(dir) = dir else { return (none("this computer has no settings folder for RustGIS".into()), false, None) };
+        let Some(dir) = dir else { return (none("this computer has no settings folder for HuaGIS".into()), false, None) };
         // Readable by this user only: it names the command running and what it worked on.
         let file = std::fs::create_dir_all(dir).and_then(|_| {
             let mut options = OpenOptions::new();
@@ -361,8 +361,8 @@ mod running {
         let locked = match file.try_lock() {
             Ok(()) => true,
             Err(std::fs::TryLockError::WouldBlock) => {
-                log::info!("the run marker is held: another copy of RustGIS is running");
-                let why = "another copy of RustGIS is running, and only the first keeps a recovery copy".into();
+                log::info!("the run marker is held: another copy of HuaGIS is running");
+                let why = "another copy of HuaGIS is running, and only the first keeps a recovery copy".into();
                 return (Err(NoMarker { why, other_copy: true }), false, None);
             }
             // The folder can't lock files (some network or FUSE folders): keep the marker unlocked,
@@ -608,7 +608,7 @@ impl eframe::App for App {
         self.0.end_autosave();
         // Session plugins' programs end with the app, with what they started.
         rustgis_engine::plugins::session::stop_all();
-        // The installer starts before the marker goes, so a RustGIS started meanwhile finds this
+        // The installer starts before the marker goes, so a HuaGIS started meanwhile finds this
         // one still running.
         #[cfg(windows)]
         run_installer(&self.0);
@@ -670,7 +670,7 @@ impl App {
 /// This run's recovery folder, `recovery` in the app-data folder `data` (see
 /// `docs/installation.md`), or why there is none: the app then starts without autosave and says so.
 fn recovery_store(data: Option<std::path::PathBuf>) -> Result<Box<dyn rustgis_ui_egui::RecoveryStore>, String> {
-    let dir = data.ok_or("this computer has no folder for RustGIS's app data")?.join("recovery");
+    let dir = data.ok_or("this computer has no folder for HuaGIS's app data")?.join("recovery");
     let store = rustgis_ui_egui::FolderStore::open(&dir)?;
     Ok(Box::new(store))
 }
@@ -715,10 +715,10 @@ fn backends(flag: Option<&str>, env: Option<&str>, windows: bool) -> wgpu::Backe
 }
 
 /// Help › Check for Updates › Install and Restart: the downloaded, checked installer runs as
-/// RustGIS closes, silently, and opens RustGIS again when done (#1290). It waits for this
+/// HuaGIS closes, silently, and opens HuaGIS again when done (#1290). It waits for this
 /// process to end before replacing its files (`packaging/windows/rustgis.nsi`).
 ///
-/// Nothing can be shown here, as RustGIS closes: the next start says whether the update arrived
+/// Nothing can be shown here, as HuaGIS closes: the next start says whether the update arrived
 /// (`UpdateState::last_install_notice`), a failure to run the installer included.
 #[cfg(windows)]
 fn run_installer(app: &RustGisApp) {
@@ -726,8 +726,8 @@ fn run_installer(app: &RustGisApp) {
     let Some(i) = app.update.installer_at_exit() else { return };
     // NSIS reads `/D=` last and unquoted, spaces and all: raw, not quoted as an argument.
     match std::process::Command::new(&i.installer).args(&i.args).raw_arg(&i.folder).spawn() {
-        Ok(_) => log::info!("running {} to update RustGIS", i.installer.display()),
-        Err(e) => log::warn!("could not run the installer {} ({e}): RustGIS stays as it is", i.installer.display()),
+        Ok(_) => log::info!("running {} to update HuaGIS", i.installer.display()),
+        Err(e) => log::warn!("could not run the installer {} ({e}): HuaGIS stays as it is", i.installer.display()),
     }
 }
 
@@ -738,7 +738,7 @@ fn main() -> eframe::Result {
         println!("rustgis {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
     }
-    // Datum grids: RustGIS's own folder, then those PROJ uses on this computer (#2032 A4).
+    // Datum grids: HuaGIS's own folder, then those PROJ uses on this computer (#2032 A4).
     rustgis_engine::data::raster::crs::use_grid_folders();
     // What an earlier session left, before this one can write a new log.
     let crashed = crash::take_previous(prefs::dir());
@@ -786,7 +786,7 @@ fn main() -> eframe::Result {
             }
             Err(e) => Some(e),
         },
-        Ok(_) => Some("the settings folder can't lock files, so a second copy of RustGIS couldn't be told apart".into()),
+        Ok(_) => Some("the settings folder can't lock files, so a second copy of HuaGIS couldn't be told apart".into()),
         Err(no) => Some(no.why.clone()),
     };
     // The macOS menu's keys, before stored shortcuts load: consumed keys stay out of the keymap;
@@ -858,7 +858,7 @@ fn main() -> eframe::Result {
     app.session.mark_saved();
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("HuaGIS")
-        .with_app_id("org.rustgis.RustGIS")
+        .with_app_id("org.huagis.HuaGIS")
         .with_inner_size([1480.0, 920.0])
         .with_min_inner_size([900.0, 560.0])
         .with_drag_and_drop(true);
@@ -896,7 +896,7 @@ fn main() -> eframe::Result {
     let held = marker.clone();
     let menus = Menus::default();
     let result = eframe::run_native(
-        "RustGIS",
+        "HuaGIS",
         options,
         Box::new(move |cc| {
             app.enable_native_font_downloads(&cc.egui_ctx);

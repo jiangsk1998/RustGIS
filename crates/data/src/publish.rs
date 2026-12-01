@@ -23,7 +23,7 @@
 //! Only then are the new parts written beside the old ones, checked again against the bytes
 //! meant, and renamed into place, the `.shp` last; any failure puts the old parts back
 //! ([`crate::io::place_shapefile`]). The file keeps its code page, column widths, decimals,
-//! `.prj` and `.cpg` where the edits allow; sidecars RustGIS doesn't write (`.shp.xml`) are left.
+//! `.prj` and `.cpg` where the edits allow; sidecars HuaGIS doesn't write (`.shp.xml`) are left.
 
 use crate::dbf::{Column, RawTable};
 use crate::io::{DbfStyle, ShapefileParts};
@@ -93,7 +93,7 @@ impl Drop for SourceLock {
 /// Holds an exclusive OS lock on a persistent sidecar through publication. The sidecar is
 /// never unlinked: deleting it could let a third process lock a different inode while another
 /// still holds the old one. Dropping the guard explicitly unlocks before closing its handle;
-/// contention refuses immediately. This coordinates RustGIS publishers, not other programs.
+/// contention refuses immediately. This coordinates HuaGIS publishers, not other programs.
 fn source_lock(path: &Path) -> Result<SourceLock> {
     refuse_link(path, path)?;
     let target = path.canonicalize()?;
@@ -134,7 +134,7 @@ fn source_lock(path: &Path) -> Result<SourceLock> {
         return Err(refused(path, "its lock isn't a regular file"));
     }
     file.try_lock().map_err(|e| match e {
-        std::fs::TryLockError::WouldBlock => refused(path, "another RustGIS publisher holds this source; try again after it finishes"),
+        std::fs::TryLockError::WouldBlock => refused(path, "another HuaGIS publisher holds this source; try again after it finishes"),
         std::fs::TryLockError::Error(e) => refused(path, format!("couldn't lock {}: {e}", lock_path.display())),
     })?;
     Ok(SourceLock(file))
@@ -250,7 +250,7 @@ pub fn shapefile(ds: &Dataset, path: &Path, synced: &Synced) -> Result<Published
         ldid,
         columns: table.columns.clone(),
     };
-    // A code page RustGIS can't write (one it reads as UTF-8 for want of a decoder): edited text
+    // A code page HuaGIS can't write (one it reads as UTF-8 for want of a decoder): edited text
     // would be written in UTF-8 under the file's language driver.
     if let Some(note) = encoding_notes.first() {
         return Err(refused(path, format!("{}, so its text can't be written in its own code page", note.as_str())));
@@ -267,7 +267,7 @@ pub fn shapefile(ds: &Dataset, path: &Path, synced: &Synced) -> Result<Published
         if synced.digest_of(&baseline)? != synced.digest() {
             return Err(refused(
                 path,
-                "it reads otherwise now than at the saved sync point, even in the file's own coordinate system; the import CRS may differ or RustGIS may read it more fully now: restore the original import CRS or add the file again with the intended CRS",
+                "it reads otherwise now than at the saved sync point, even in the file's own coordinate system; the import CRS may differ or HuaGIS may read it more fully now: restore the original import CRS or add the file again with the intended CRS",
             ));
         }
     }
@@ -652,7 +652,7 @@ fn same_shapes(a: &[u8], b: &[u8], tolerance: f64) -> Option<String> {
         let held: Vec<usize> = a.iter().enumerate().filter(|(_, (k, _))| *k == kind).map(|(i, _)| i + 1).collect();
         if let Some(first) = held.first() {
             let what = if kind == "no shape" { "have no shape" } else { "are multipatches" };
-            out.push(format!("{} records {what}, which RustGIS leaves out (the first, record {first})", held.len()));
+            out.push(format!("{} records {what}, which HuaGIS leaves out (the first, record {first})", held.len()));
         }
     }
     if !out.is_empty() {
@@ -664,7 +664,7 @@ fn same_shapes(a: &[u8], b: &[u8], tolerance: f64) -> Option<String> {
     let kinds: Vec<usize> = a.iter().zip(&b).enumerate().filter(|(_, (s, t))| s.0 != t.0).map(|(i, _)| i).collect();
     if let Some(&first) = kinds.first() {
         let (was, now) = (a.get(first).map_or("", |s| s.0), b.get(first).map_or("", |s| s.0));
-        let zm = if was.ends_with('Z') || was.ends_with('M') { ", as RustGIS doesn't keep Z or M values" } else { "" };
+        let zm = if was.ends_with('Z') || was.ends_with('M') { ", as HuaGIS doesn't keep Z or M values" } else { "" };
         return Some(format!("{} shapes would change kind{zm} (the first, record {}: {was} to {now})", kinds.len(), first + 1));
     }
     let moved: Vec<usize> =
@@ -1025,7 +1025,7 @@ mod tests {
     }
 
     /// A table named in upper case (`parcels.DBF`) is written back under that name, and an edit
-    /// made to it afterwards outside RustGIS is seen.
+    /// made to it afterwards outside HuaGIS is seen.
     #[test]
     fn an_upper_case_table_is_published_under_its_own_name() {
         let dir = tempfile::tempdir().unwrap();
@@ -1093,7 +1093,7 @@ mod tests {
         ds.features = rows.into();
         let held = source_lock(&path).unwrap();
         let e = shapefile(&ds, &path, &sync).err().unwrap().to_string();
-        assert!(e.contains("another RustGIS publisher") && e.contains("nothing was written"), "{e}");
+        assert!(e.contains("another HuaGIS publisher") && e.contains("nothing was written"), "{e}");
         assert!(sync.files.changed(&path).unwrap().is_empty());
         drop(held);
         shapefile(&ds, &path, &sync).unwrap();
@@ -1129,7 +1129,7 @@ mod tests {
         drop(held);
         let next = source_lock(&path).expect("a finished publisher must release its lock despite a duplicated descriptor");
         drop(duplicate);
-        assert!(source_lock(&path).err().unwrap().to_string().contains("another RustGIS publisher"));
+        assert!(source_lock(&path).err().unwrap().to_string().contains("another HuaGIS publisher"));
         drop(next);
     }
 
@@ -1151,7 +1151,7 @@ mod tests {
         let mut held = source_lock(&path).unwrap();
         // A zero-byte write checks the descriptor's access mode without storing source data.
         assert_eq!(held.0.write(&[]).unwrap(), 0);
-        assert!(source_lock(&path).err().unwrap().to_string().contains("another RustGIS publisher"));
+        assert!(source_lock(&path).err().unwrap().to_string().contains("another HuaGIS publisher"));
         drop(held);
         source_lock(&path).unwrap();
     }
@@ -1219,7 +1219,7 @@ mod tests {
         assert!(sync.files.changed(&path).unwrap().is_empty());
     }
 
-    /// A layer read otherwise than the file reads now (by an older RustGIS, or saved in a
+    /// A layer read otherwise than the file reads now (by an older HuaGIS, or saved in a
     /// project that couldn't hold a value) is refused: its unedited rows aren't the file's.
     #[test]
     fn a_layer_read_otherwise_than_the_file_reads_now_is_refused() {
@@ -1313,7 +1313,7 @@ mod tests {
         assert!(cell(b'N', b"9007199254740993") != cell(b'N', b"9007199254740992"));
     }
 
-    /// A code page RustGIS reads as UTF-8 for want of a decoder (DOS French Canadian, by its
+    /// A code page HuaGIS reads as UTF-8 for want of a decoder (DOS French Canadian, by its
     /// language driver) is refused: edited text would be written in another code page.
     #[test]
     fn a_code_page_rustgis_cant_write_is_refused() {

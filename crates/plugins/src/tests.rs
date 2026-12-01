@@ -138,7 +138,7 @@ fn bad_packages_are_refused() {
         (json!({"id": "x", "name": "X", "version": "one"}), "version"),
         (json!({"id": "x", "name": "X", "version": "1.0.0", "entry": "../evil.wasm"}), "entry"),
         (json!({"id": "x", "name": "X", "version": "1.0.0", "abi": 99}), "ABI"),
-        (json!({"id": "x", "name": "X", "version": "1.0.0", "minRustgisVersion": "999.0.0"}), "needs RustGIS"),
+        (json!({"id": "x", "name": "X", "version": "1.0.0", "minRustgisVersion": "999.0.0"}), "needs HuaGIS"),
         (json!({"id": "x", "name": "X", "version": "1.0.0", "permissions": ["root"]}), "plugin.json"),
         (
             json!({"id": "x", "name": "X", "version": "1.0.0", "tools": [{"id": "t", "name": "T", "params": [{"name": "a", "label": "A", "kind": "laser"}]}]}),
@@ -361,7 +361,7 @@ fn command_timeouts_are_bounded() {
     assert!(e.contains("timeout of 86401 seconds"), "{e}");
 }
 
-/// A command names the sign-in its data needs (#2378): one RustGIS keeps, or none.
+/// A command names the sign-in its data needs (#2378): one HuaGIS keeps, or none.
 #[test]
 fn command_login_is_one_rustgis_keeps() {
     use crate::Login;
@@ -537,7 +537,7 @@ fn pinned_tool_schema_refuses_changed_defaults_display_and_stale_load() {
 #[test]
 fn registry_limits_and_unnamed_skips_are_counted_without_a_dangling_list() {
     let entry = json!({"id":"kept", "name":"Kept", "version":"1.0.0", "package":"kept.rgplugin", "sha256":"a".repeat(64)});
-    let url = "https://plugins.rustgis.app/registry.json";
+    let url = "https://plugins.huagis.app/registry.json";
     let (kept, notice) = registry::parse_with_notice(&json!([entry.clone()]).to_string(), url).unwrap();
     assert_eq!(kept.len(), 1);
     assert_eq!(notice, None);
@@ -572,16 +572,16 @@ fn registries_and_blocklists_are_read_defensively() {
         7
     ]})
     .to_string();
-    let v = registry::parse(&text, "https://plugins.rustgis.app/registry.json").unwrap();
+    let v = registry::parse(&text, "https://plugins.huagis.app/registry.json").unwrap();
     assert_eq!(v.iter().map(|e| e.id.as_str()).collect::<Vec<_>>(), ["a-plugin", "b-plugin"]);
     // The plugins skipped are said, by id where it is readable.
-    let (_, notice) = registry::parse_with_notice(&text, "https://plugins.rustgis.app/registry.json").unwrap();
+    let (_, notice) = registry::parse_with_notice(&text, "https://plugins.huagis.app/registry.json").unwrap();
     let notice = notice.unwrap_or_default();
     assert!(
         notice.starts_with("6 plugin(s) in the plugin registry were skipped") && notice.ends_with(": bad, nohash, bad-min, a-plugin, …"),
         "{notice}"
     );
-    assert_eq!(v[1].package, "https://plugins.rustgis.app/packages/b/b-1.2.0.rgplugin");
+    assert_eq!(v[1].package, "https://plugins.huagis.app/packages/b/b-1.2.0.rgplugin");
     assert!(v[0].homepage.is_empty(), "only http(s) homepages");
     // Only the name and description keep translations.
     assert_eq!(v[1].translate("de", "B"), "Be");
@@ -594,14 +594,14 @@ fn registries_and_blocklists_are_read_defensively() {
     }
     i18n.insert("de".into(), json!({"C": "Ce"}));
     let one = json!([{"id": "c-plugin", "name": "C", "version": "1.0.0", "package": "c.rgplugin", "sha256": sha, "i18n": i18n}]);
-    let v = registry::parse(&one.to_string(), "https://plugins.rustgis.app/registry.json").unwrap();
+    let v = registry::parse(&one.to_string(), "https://plugins.huagis.app/registry.json").unwrap();
     assert_eq!(v[0].translate("de", "C"), "Ce");
     assert_eq!(v[0].i18n.len(), 1);
     assert!(registry::parse("[]", "x").unwrap().is_empty());
     assert!(registry::parse("{", "x").is_err());
     assert_eq!(registry::resolve("http://localhost:8000/r/registry.json", "/p.rgplugin"), "http://localhost:8000/p.rgplugin");
     for (url, ok) in [
-        ("https://plugins.rustgis.app/x", true),
+        ("https://plugins.huagis.app/x", true),
         ("http://localhost:8000/registry.json", true),
         ("http://127.0.0.1/registry.json", true),
         ("http://localhost", true),
@@ -615,7 +615,7 @@ fn registries_and_blocklists_are_read_defensively() {
     ] {
         assert_eq!(registry::allowed_url(url), ok, "{url}");
     }
-    assert_eq!(registry::blocklist_url("https://plugins.rustgis.app/registry.json"), "https://plugins.rustgis.app/blocklist.json");
+    assert_eq!(registry::blocklist_url("https://plugins.huagis.app/registry.json"), "https://plugins.huagis.app/blocklist.json");
     let list =
         registry::parse_blocklist(&json!({"blocked": [{"id": "x", "reason": "bad"}, {"id": "y", "sha256": sha}]}).to_string()).unwrap();
     assert!(registry::blocked(&list, "x", "anything").is_some());
@@ -755,10 +755,10 @@ fn plugin_tabs_are_checked() {
     assert!(matches!(ok.entry("tool:m"), Some(crate::Entry::Tool(t)) if t.id == "m"));
     assert!(matches!(ok.entry("h"), Some(crate::Entry::Command(c)) if c.id == "h"));
     for (bad, why) in [
-        (json!({"label": "Map", "groups": [{"label": "G", "items": ["h"]}]}), "RustGIS's tabs"),
-        (json!({"label": "help", "groups": [{"label": "G", "items": ["h"]}]}), "RustGIS's tabs"),
-        (json!({"label": "Style", "groups": [{"label": "G", "items": ["h"]}]}), "RustGIS's tabs"),
-        (json!({"label": "publish", "groups": [{"label": "G", "items": ["h"]}]}), "RustGIS's tabs"),
+        (json!({"label": "Map", "groups": [{"label": "G", "items": ["h"]}]}), "HuaGIS's tabs"),
+        (json!({"label": "help", "groups": [{"label": "G", "items": ["h"]}]}), "HuaGIS's tabs"),
+        (json!({"label": "Style", "groups": [{"label": "G", "items": ["h"]}]}), "HuaGIS's tabs"),
+        (json!({"label": "publish", "groups": [{"label": "G", "items": ["h"]}]}), "HuaGIS's tabs"),
         (json!({"label": "", "groups": [{"label": "G", "items": ["h"]}]}), "label"),
         (json!({"label": "T", "groups": []}), "groups"),
         (json!({"label": "T", "groups": vec![json!({"label": "G", "items": ["h"]}); 9]}), "1 to 8 groups"),
@@ -1444,7 +1444,7 @@ fn registry_entries_say_how_a_plugin_runs() {
     let mut future = base("future");
     future["runtime"] = json!("docker");
     let text = json!([base("wasm"), py, exe, skills, wasm_py, bad_py, future]).to_string();
-    let v = registry::parse(&text, "https://plugins.rustgis.app/registry.json").unwrap();
+    let v = registry::parse(&text, "https://plugins.huagis.app/registry.json").unwrap();
     let got: Vec<(&str, Runtime, Option<&str>)> = v.iter().map(|e| (e.id.as_str(), e.runtime, e.python.as_deref())).collect();
     assert_eq!(
         got,
@@ -1479,7 +1479,7 @@ fn large_registries_are_read_quickly() {
     let list: Vec<Value> = (0..20_000).chain(0..20_000).map(one).collect();
     let text = json!({"plugins": list}).to_string();
     let t0 = std::time::Instant::now();
-    let v = registry::parse(&text, "https://plugins.rustgis.app/registry.json").unwrap();
+    let v = registry::parse(&text, "https://plugins.huagis.app/registry.json").unwrap();
     assert_eq!(v.len(), 20_000);
     assert!(t0.elapsed() < std::time::Duration::from_secs(5), "{:?}", t0.elapsed());
 }
@@ -1537,7 +1537,7 @@ fn file_parameters_need_files_and_hand_tools_the_file() {
 fn path_mode_file_parameters_hand_process_tools_the_path_unread() {
     let wasm: Value = serde_json::from_str(&testing::manifest("path-param", &["files"])).unwrap();
     let mut m: Value = serde_json::from_str(&testing::process_manifest("path-param", &["files"], &["prog".into()])).unwrap();
-    // Only a process plugin's file parameter takes `path`, and the mode must be one RustGIS knows.
+    // Only a process plugin's file parameter takes `path`, and the mode must be one HuaGIS knows.
     let mut bad = wasm.clone();
     bad["tools"][2]["params"][1]["mode"] = json!("path");
     assert!(Manifest::parse(&bad.to_string()).unwrap_err().contains("mode 'path'"));
@@ -1966,7 +1966,7 @@ fn cached_blocklist_survives_refused_refreshes() {
     let _ = std::fs::remove_dir_all(&plugins);
 }
 
-/// `state.json` keeps what a newer RustGIS added through a change here, and one that can't be
+/// `state.json` keeps what a newer HuaGIS added through a change here, and one that can't be
 /// read is said at start and never written over.
 #[test]
 fn plugin_state_keeps_what_this_version_cannot_read() {
@@ -2264,7 +2264,7 @@ fn python_environment_preparations_wait_for_the_lock() {
     let _ = std::fs::remove_dir_all(&plugins);
 }
 
-/// Two preparations of one environment at once (the app and rustgis-cli): the second waits for
+/// Two preparations of one environment at once (the app and huagis-cli): the second waits for
 /// the first and finds its environment (network; run by hand with `--ignored`).
 #[test]
 #[ignore = "needs network downloads of uv and Python"]
@@ -2625,7 +2625,7 @@ fn panel_rejected_value_names_are_sampled_without_losing_the_count() {
 #[test]
 fn registry_entries_name_a_package_per_platform() {
     let (win, mac, lin, any) = ("1".repeat(64), "2".repeat(64), "3".repeat(64), "4".repeat(64));
-    let url = "https://plugins.rustgis.app/registry.json";
+    let url = "https://plugins.huagis.app/registry.json";
     let text = json!([
         {"id": "globe", "name": "Globe", "version": "1.0.0", "runtime": "process", "packages": {
             "windows": {"package": "globe-windows.rgplugin", "sha256": win, "size": 16},
@@ -2653,7 +2653,7 @@ fn registry_entries_name_a_package_per_platform() {
         let package = if package.is_empty() || package.contains("://") {
             package.to_string()
         } else {
-            format!("https://plugins.rustgis.app/{package}")
+            format!("https://plugins.huagis.app/{package}")
         };
         (id.to_string(), package, sha.to_string(), size)
     };
@@ -2718,7 +2718,7 @@ fn registry_entries_name_a_package_per_platform() {
 #[test]
 fn a_bad_platform_package_is_dropped_alone() {
     let (win, lin, any) = ("1".repeat(64), "3".repeat(64), "4".repeat(64));
-    let url = "https://plugins.rustgis.app/registry.json";
+    let url = "https://plugins.huagis.app/registry.json";
     let good = json!({"package": "w.rgplugin", "sha256": win, "size": 5});
     let entry = |id: &str, linux: Value, own: bool| {
         let mut e = json!({"id": id, "name": id, "version": "1.0.0", "packages": {"windows": good, "linux": linux}});
@@ -2748,7 +2748,7 @@ fn a_bad_platform_package_is_dropped_alone() {
         registry::parse_for(&text, url, Some(platform)).unwrap().into_iter().map(|e| (e.id, e.package)).collect()
     };
     let row = |id: &str, package: &str| {
-        (id.to_string(), if package.is_empty() { String::new() } else { format!("https://plugins.rustgis.app/{package}") })
+        (id.to_string(), if package.is_empty() { String::new() } else { format!("https://plugins.huagis.app/{package}") })
     };
     assert_eq!(
         got("linux"),
@@ -2819,7 +2819,7 @@ fn a_bad_platform_package_is_dropped_alone() {
     assert_eq!(notice, None);
     assert_eq!(
         entries.iter().map(|e| (e.id.as_str(), e.package.as_str())).collect::<Vec<_>>(),
-        [("null-packages", "https://plugins.rustgis.app/any.rgplugin"), ("ok", "")]
+        [("null-packages", "https://plugins.huagis.app/any.rgplugin"), ("ok", "")]
     );
     // What is listed without a package always names a platform that has one.
     for platform in ["linux", "macos", "windows"] {

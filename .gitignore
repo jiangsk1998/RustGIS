@@ -17,6 +17,9 @@ __pycache__/
 .env.*
 !.env.example
 
+# A live Keygate licensing check that needs a private server and real keys.
+crates/ui-egui/tests/licensing_live.rs
+
 # Editors and operating systems.
 .vscode
 .idea

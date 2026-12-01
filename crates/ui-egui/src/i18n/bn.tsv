@@ -46,7 +46,7 @@ A .qgs or .qgz project as a map	একটি .qgs বা .qgz প্রজেক
 A 3D globe seen from space.	মহাকাশ থেকে দেখা একটি 3D পৃথিবী-গোলক।
 A blank map with a basemap	বেসম্যাপসহ একটি ফাঁকা মানচিত্র
 A box behind the element, which moves with it.	element-এর পেছনে একটি বাক্স, যা এর সঙ্গে সরে।
-A call for the rustgis Python package	rustgis Python প্যাকেজের জন্য একটি কল
+A call for the Python package	rustgis Python প্যাকেজের জন্য একটি কল
 A catalogue's (CSW 2.0.2) address: search its records by words and, if you like, the map's area, then add the services and files they link to.	একটি ক্যাটালগের (CSW 2.0.2) ঠিকানা: শব্দ দিয়ে এর রেকর্ড খুঁজুন, চাইলে মানচিত্রের এলাকার ভিত্তিতেও খুঁজুন, তারপর লিঙ্ক করা সার্ভিস ও ফাইল যোগ করুন।
 A ChatGPT plan or app usage limit was reached. Review Weekly usage before trying again.	ChatGPT প্ল্যান বা অ্যাপ ব্যবহারের সীমা পূর্ণ হয়েছে। আবার চেষ্টা করার আগে Weekly usage দেখুন।
 A ChatGPT sign-in can only be used with the OpenAI API.	ChatGPT সাইন-ইন শুধু OpenAI API-এর সঙ্গে ব্যবহার করা যায়।
@@ -111,7 +111,7 @@ A rectangle behind the text.	টেক্সটের পেছনে একট�
 A report listing the selected layer's records, page after page.	নির্বাচিত layer-এর রেকর্ড পৃষ্ঠা ধরে তালিকাভুক্ত করা একটি প্রতিবেদন।
 A result that only feeds other tools is removed once the model has run; add an output to keep it.	শুধু অন্য টুলে ইনপুট হিসেবে ব্যবহৃত ফলাফল মডেল চালানোর পর সরিয়ে ফেলা হয়; রাখতে চাইলে একটি output যোগ করুন।
 A result the model keeps, under a name	একটি নামের অধীনে মডেল যে ফলাফল সংরক্ষণ করে
-A rustgis-cli command, for a POSIX shell (macOS, Linux, WSL, Git Bash)	POSIX shell-এর জন্য rustgis-cli কমান্ড (macOS, Linux, WSL, Git Bash)
+A huagis-cli command, for a POSIX shell (macOS, Linux, WSL, Git Bash)	POSIX shell-এর জন্য huagis-cli কমান্ড (macOS, Linux, WSL, Git Bash)
 A saved key could not be read. A key entered now will be kept for this session only.	সংরক্ষিত একটি key পড়া যায়নি। এখন দেওয়া key শুধু এই সেশনের জন্য রাখা হবে।
 A search area holds at most {n} shapes: Clear it to start again	একটি অনুসন্ধান এলাকায় সর্বোচ্চ {n}টি আকৃতি থাকে: আবার শুরু করতে মুছে ফেলুন
 A service import or refresh is already running.	একটি service import বা refresh ইতিমধ্যেই চলছে।
@@ -5261,7 +5261,7 @@ Zoom: the map's zoom level, as web maps count it. Bearing: the direction the top
 {names}: needs Node.js (npx) for its ACP adapter.	{names}: এর ACP adapter-এর জন্য Node.js (npx) দরকার।
 {name} has no package for {platform}. It is available for: {platforms}.	{name}-এর {platform}-এর জন্য কোনো package নেই। এটি এগুলোর জন্য উপলব্ধ: {platforms}।
 {name} is larger than {mb} MB	{name} {mb} MB-এর চেয়ে বড়
-{name} runs as a program on your computer: it needs the desktop app or rustgis-cli.	{name} আপনার কম্পিউটারে program হিসেবে চলে: এর জন্য desktop app বা rustgis-cli দরকার।
+{name} runs as a program on your computer: it needs the desktop app or huagis-cli.	{name} আপনার কম্পিউটারে program হিসেবে চলে: এর জন্য desktop app বা huagis-cli দরকার।
 {name} was withdrawn from the plugin registry: {reason}	{name} plugin registry থেকে প্রত্যাহার করা হয়েছে: {reason}
 {name}: the download doesn't match the registry; it wasn't installed.	{name}: download registry-র সঙ্গে মেলে না; ইনস্টল করা হয়নি।
 {name}: the download is a different plugin; it wasn't installed.	{name}: download-টি অন্য plugin; ইনস্টল করা হয়নি।

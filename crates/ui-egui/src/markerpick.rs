@@ -3,7 +3,7 @@
 //! marker. The file is read into the command that sets the marker (`layer.marker`,
 //! `layer.lineStrokes`, `layer.fillLayers`), which keeps the image as it does one given by
 //! script. A file that isn't a PNG, JPEG or SVG, one too large, or one that doesn't decode or that
-//! RustGIS doesn't draw is said in a notice and leaves the marker as it was.
+//! HuaGIS doesn't draw is said in a notice and leaves the marker as it was.
 
 use std::io::Read;
 
@@ -68,7 +68,7 @@ impl MarkerImage {
     }
 
     /// Runs the command with `bytes` as the image, as base64. A file that is too large, or that
-    /// doesn't decode as a PNG, JPEG or SVG (another format, a broken one, or an SVG RustGIS doesn't
+    /// doesn't decode as a PNG, JPEG or SVG (another format, a broken one, or an SVG HuaGIS doesn't
     /// draw), is said in a notice in a file's terms (the command's speak of base64) and runs nothing.
     pub(crate) fn apply(mut self, app: &mut RustGisApp, bytes: &[u8]) -> Result<Value, String> {
         use base64::Engine;
@@ -95,7 +95,7 @@ impl MarkerImage {
                         &[("mib", &(rustgis_engine::map::symbology::MAX_PICTURE_BYTES >> 20).to_string())],
                     ),
                     MarkerRefusal::SvgTooMuchToRead => tl!(
-                        "This image can't be a marker: it is an SVG whose style sheets, element attributes, namespaces or entities take more to read than RustGIS allows"
+                        "This image can't be a marker: it is an SVG whose style sheets, element attributes, namespaces or entities take more to read than HuaGIS allows"
                     )
                     .to_string(),
                     MarkerRefusal::SvgTooNested => tl!(
@@ -103,15 +103,15 @@ impl MarkerImage {
                     )
                     .to_string(),
                     MarkerRefusal::SvgUnknownRadius => {
-                        tl!("This image can't be a marker: it is an SVG with a radius whose size RustGIS can't know (in em or ex, or in % of a size in em or ex, or of a nested size in % over 100%)").to_string()
+                        tl!("This image can't be a marker: it is an SVG with a radius whose size HuaGIS can't know (in em or ex, or in % of a size in em or ex, or of a nested size in % over 100%)").to_string()
                     }
                     MarkerRefusal::SvgTooSmall => tl!("This image can't be a marker: it is an SVG too small to draw").to_string(),
                     MarkerRefusal::SvgNotUtf8 => tl!("This image can't be a marker: it is an SVG that isn't UTF-8 text").to_string(),
                     MarkerRefusal::SvgUndrawn => {
-                        tl!("This image can't be a marker: it is an SVG with filters, text, images, animation or links to other files, which RustGIS doesn't draw in marker images").to_string()
+                        tl!("This image can't be a marker: it is an SVG with filters, text, images, animation or links to other files, which HuaGIS doesn't draw in marker images").to_string()
                     }
                     MarkerRefusal::PastRunPixels => tl!(
-                        "This image can't be a marker: RustGIS has decoded as many marker images as it does until it restarts; restart it to use another"
+                        "This image can't be a marker: HuaGIS has decoded as many marker images as it does until it restarts; restart it to use another"
                     )
                     .to_string(),
                 })
@@ -295,7 +295,7 @@ mod tests {
     }
 
     /// «Image…» lists SVG files beside PNG and JPEG ones, on the computer and in the browser, and
-    /// a picked SVG becomes the marker; one RustGIS doesn't draw (a filter) is said with why, and
+    /// a picked SVG becomes the marker; one HuaGIS doesn't draw (a filter) is said with why, and
     /// text that isn't an image is said as not a PNG, JPEG or SVG; neither changes anything
     /// (#2266 part E1b).
     #[test]
@@ -318,7 +318,7 @@ mod tests {
         let cities = id(&app, "Cities");
         let before = layer(&app, "Cities").renderer.base_symbol();
         let steps = app.session.undo_depth();
-        let undrawn = "This image can't be a marker: it is an SVG with filters, text, images, animation or links to other files, which RustGIS doesn't draw in marker images";
+        let undrawn = "This image can't be a marker: it is an SVG with filters, text, images, animation or links to other files, which HuaGIS doesn't draw in marker images";
         for (file, said) in [(&blurred, undrawn), (&text, UNREADABLE)] {
             pick_file(&mut app, file, MarkerImage::symbol(cities));
             assert_eq!(layer(&app, "Cities").renderer.base_symbol(), before);

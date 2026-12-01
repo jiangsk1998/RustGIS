@@ -168,7 +168,7 @@ impl Budget {
     /// it plans to use ([`rustgis_data::memory::usable`]), or the copy passes what the computer has
     /// free now less [`rustgis_data::memory::margin`] (other programs use the rest), history is set
     /// aside until they fit. What is set aside counts as free for the copy, before the margin is
-    /// taken off: its memory goes back to RustGIS's allocator, which the copy then reuses, not to
+    /// taken off: its memory goes back to HuaGIS's allocator, which the copy then reuses, not to
     /// the system. Copies of other edits still running count against what is free only once they
     /// have allocated it. Redo is set aside first, farthest first, as the edit clears it anyway,
     /// then Undo, oldest first. What is set aside is freed just before the edit copies, or given
@@ -199,7 +199,7 @@ impl Budget {
         }
         let open = self.held(live, &[], &[]);
         if !fits(open) {
-            // Said by what refuses it: the memory RustGIS plans to use, or what is free now.
+            // Said by what refuses it: the memory HuaGIS plans to use, or what is free now.
             let free = if planned(open) { free } else { None };
             return Err(NoRoom { held: open.saturating_add(running), usable, free });
         }
@@ -290,7 +290,7 @@ pub(crate) fn free_on_copy(slot: &AsideSlot) -> Box<dyn FnOnce()> {
     Box::new(move || drop(slot.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take()))
 }
 
-/// Why an edit's copy can't fit even with no history ([`Budget::make_room`]): what RustGIS holds
+/// Why an edit's copy can't fit even with no history ([`Budget::make_room`]): what HuaGIS holds
 /// (the copies still being made included) and the memory it plans to use, and what the computer
 /// has free when that is what refuses it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -1,6 +1,6 @@
 //! MCP over HTTP ("Streamable HTTP", stateless, JSON replies) for the relay: clients that speak
 //! HTTP (Claude Code's `--transport http`, others) reach the open project without
-//! `rustgis-cli mcp --attach`. Each POST carries one JSON-RPC message or batch; it goes through
+//! `huagis-cli mcp --attach`. Each POST carries one JSON-RPC message or batch; it goes through
 //! the same queue as an attached client's, runs on the app's frame and gets the server's reply.
 //!
 //! Safety: the listener binds 127.0.0.1 only. Every request needs `Authorization: Bearer

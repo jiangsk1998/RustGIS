@@ -71,8 +71,8 @@ struct Source {
     last: Option<(Seen, u64)>,
     /// What two consecutive scans agreed on: a write still under way isn't offered.
     settled: Option<Seen>,
-    /// RustGIS wrote the file itself: what was there just before, the number of the first scan
-    /// that started after the write, what was there just after it (RustGIS's result), and the
+    /// HuaGIS wrote the file itself: what was there just before, the number of the first scan
+    /// that started after the write, what was there just after it (HuaGIS's result), and the
     /// targets whose data the write left behind (another layer on the table it wrote).
     wrote: Option<(Seen, u64, Seen, HashSet<Target>)>,
     /// The target that write left in step whatever its baseline: a publish compares the file's
@@ -257,7 +257,7 @@ impl Monitor {
         }
     }
 
-    /// RustGIS wrote `key` (a GeoPackage save, an export into it); `before` is what was there
+    /// HuaGIS wrote `key` (a GeoPackage save, an export into it); `before` is what was there
     /// just before the write and `next_scan` the number the next scan will have. Only targets
     /// whose data matched `before` take `result` (what was there just after the write) as
     /// theirs, once two scans after the write agree; a change another program makes before or
@@ -313,7 +313,7 @@ struct Found {
     name: String,
     /// Repair Data Source can relink it (an editable GeoPackage layer without a linked file can't).
     repairable: bool,
-    /// Read in place: a RustGIS write into its GeoPackage table reads it again
+    /// Read in place: a HuaGIS write into its GeoPackage table reads it again
     /// (`gpkg::reset_sources`), so that write leaves nothing stale on it.
     streamed: bool,
     /// For a layer read whole from a Shapefile or GeoJSON file it can publish to: the record of
@@ -530,7 +530,7 @@ pub(crate) fn tick(app: &mut RustGisApp, ctx: &egui::Context) {
                     w.monitor.observed(&key, seen, scan);
                 }
             }
-            // As for the observations: a file being written by RustGIS (a publish) is its write's,
+            // As for the observations: a file being written by HuaGIS (a publish) is its write's,
             // not a change, until it lands.
             let found = &w.found;
             w.resized = resized
@@ -760,7 +760,7 @@ pub(crate) fn before_write(app: &RustGisApp, command: &str, params: &Value) -> O
     Some(write)
 }
 
-/// A write RustGIS is about to make into a watched file ([`plan_write`]).
+/// A write HuaGIS is about to make into a watched file ([`plan_write`]).
 pub(crate) struct Write {
     key: String,
     path: String,
@@ -795,7 +795,7 @@ impl Write {
 }
 
 /// A command the app ran succeeded: a reload acknowledges what it read, a save into a watched
-/// file (`before`, from [`before_write`]) is RustGIS's own write.
+/// file (`before`, from [`before_write`]) is HuaGIS's own write.
 pub(crate) fn ran(app: &mut RustGisApp, command: &str, params: &Value, answer: &Value, before: Option<Write>) {
     match command {
         "layer.reloadData" | "gpkg.discardEdits" | "map.reloadTiles" => {
@@ -814,7 +814,7 @@ pub(crate) fn ran(app: &mut RustGisApp, command: &str, params: &Value, answer: &
     }
 }
 
-/// RustGIS wrote a watched file; `answer` is the command's. The table the engine actually wrote
+/// HuaGIS wrote a watched file; `answer` is the command's. The table the engine actually wrote
 /// (`answer.table`: it renames reserved and control-character names) decides which layers it
 /// left stale. A write here (not on a thread) is looked at once more, here: it ran here.
 pub(crate) fn wrote(app: &mut RustGisApp, mut write: Write, answer: &Value) {
@@ -1203,7 +1203,7 @@ mod tests {
         m.observed("b", v1.clone(), scan);
         m.observed("b", v1.clone(), scan + 1);
         assert_eq!(m.status(&layer(3)), Status::Changed, "the outside write is still offered");
-        // RustGIS saves (v1), then another program writes (v2) before any scan, or between scans.
+        // HuaGIS saves (v1), then another program writes (v2) before any scan, or between scans.
         for scans in [[v2.clone(), v2.clone(), v2.clone()], [v1.clone(), v2.clone(), v2.clone()]] {
             let (mut m, scan) = monitor(&v0);
             m.wrote("b", v0.clone(), v1.clone(), HashSet::new(), None, scan);
@@ -1241,7 +1241,7 @@ mod tests {
         m.observed("a", v2.clone(), scan + 1);
         assert_eq!((m.status(&layer(1)), m.status(&layer(2))), (Status::Changed, Status::Unchanged), "layer 1 hasn't read layer 2's rows");
         // A scan in flight across the write (numbered before it) sees the result; the next agrees:
-        // that is RustGIS's own write, not a change, at no point in between.
+        // that is HuaGIS's own write, not a change, at no point in between.
         let (mut m, scan) = monitor(&v0);
         m.wrote("b", v0.clone(), v1.clone(), HashSet::new(), None, scan + 1);
         m.observed("b", v1.clone(), scan);
@@ -1380,12 +1380,12 @@ mod tests {
         app.run("ui.reloadData", json!({"layer": id})).unwrap();
         scan(&mut app, &ctx, 2);
         assert_eq!(app.diskwatch.status(&target), Status::Unchanged, "the reload read it");
-        // RustGIS's own save into the file.
+        // HuaGIS's own save into the file.
         app.run("edit.enable", json!({"on": true})).unwrap();
         app.run("edit.setValue", json!({"layer": id, "row": 0, "field": "name", "value": "saved here"})).unwrap();
         app.run("gpkg.saveEdits", json!({"layer": id})).unwrap();
         scan(&mut app, &ctx, 3);
-        assert_eq!(app.diskwatch.status(&target), Status::Unchanged, "RustGIS's own write is not an outside change");
+        assert_eq!(app.diskwatch.status(&target), Status::Unchanged, "HuaGIS's own write is not an outside change");
     }
 
     #[test]
@@ -1510,7 +1510,7 @@ mod tests {
         }
         scan(&mut app, &ctx, 3);
         assert_eq!(app.diskwatch.status(&rows), Status::Changed, "the editable layer on the replaced table holds its old rows");
-        assert_eq!(app.diskwatch.status(&other), Status::Unchanged, "RustGIS's own export isn't an outside change for another table");
+        assert_eq!(app.diskwatch.status(&other), Status::Unchanged, "HuaGIS's own export isn't an outside change for another table");
     }
 
     /// What the Layers pane says of layer `id`'s edits, once its hash has landed.
@@ -1666,13 +1666,13 @@ mod tests {
         }
         assert!(std::fs::read_to_string(&path).unwrap().contains("Jones"));
         scan(&mut app, &ctx, 3);
-        assert_eq!(status_of(&app, id), Status::Unchanged, "RustGIS's own publish is not an outside change");
+        assert_eq!(status_of(&app, id), Status::Unchanged, "HuaGIS's own publish is not an outside change");
         assert!(!edited(&mut app, &ctx, id), "published");
         // Published where it is asked (a script), not on the export thread: the same.
         app.run("edit.setValue", json!({"layer": id, "row": 0, "field": "owner", "value": "Lee"})).unwrap();
         app.run("source.publish", json!({"layer": id})).unwrap();
         scan(&mut app, &ctx, 3);
-        assert_eq!(status_of(&app, id), Status::Unchanged, "a publish run in place is RustGIS's own write too");
+        assert_eq!(status_of(&app, id), Status::Unchanged, "a publish run in place is HuaGIS's own write too");
         assert!(!edited(&mut app, &ctx, id));
         // Another program writes the file; the notification leaves it to the Layers pane.
         std::fs::write(&path, r#"{"type":"FeatureCollection","features":[]}"#).unwrap();

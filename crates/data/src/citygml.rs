@@ -14,7 +14,7 @@
 //! latitude first, as GML 3 says. Names that disagree are refused, unless a system is given in
 //! their place, which reads them all and says how many named another. Heights are kept as the
 //! file has them: a compound URN's vertical part that isn't a height in metres (feet, a depth, or
-//! one RustGIS doesn't know) is said, each one the file names once, the system given or not; a
+//! one HuaGIS doesn't know) is said, each one the file names once, the system given or not; a
 //! vertical part named says the heights' unit in place of the horizontal system's.
 //!
 //! 3.0 is read by the same names where they stay (its geometry properties, `cityObjectMember`), and
@@ -207,12 +207,12 @@ pub fn read(file_name: &str, bytes: &[u8], given: Option<Crs>) -> Result<Vec<(Da
 }
 
 /// As [`read`], for a member of an archive, where the system given is meant for what can't say its
-/// own: a model that names one RustGIS knows keeps it.
+/// own: a model that names one HuaGIS knows keeps it.
 pub(crate) fn read_member(file_name: &str, bytes: &[u8], given: Option<Crs>) -> Result<Vec<(Dataset, ReadReport)>> {
     read_with(file_name, bytes, given, true)
 }
 
-/// Reads a CityGML document; with `keep_named`, the system it names, when RustGIS knows it, goes
+/// Reads a CityGML document; with `keep_named`, the system it names, when HuaGIS knows it, goes
 /// before `given`.
 fn read_with(file_name: &str, bytes: &[u8], given: Option<Crs>, keep_named: bool) -> Result<Vec<(Dataset, ReadReport)>> {
     let max = crate::io::max_bytes();
@@ -911,7 +911,7 @@ impl Index {
                 self.other.get_or_insert_with(|| cut(srs));
                 Ok(())
             }
-            // One RustGIS doesn't know may be the same system as the other: said as unknown.
+            // One HuaGIS doesn't know may be the same system as the other: said as unknown.
             (a, b) if a.is_none() || b.is_none() => {
                 let (unknown, other) = if a.is_none() { (first.as_str(), srs) } else { (srs, first.as_str()) };
                 let both = if a.is_none() && b.is_none() { "two coordinate systems" } else { "a coordinate system" };
@@ -921,7 +921,7 @@ impl Index {
                     "which aren't read together; give the coordinate system (crs) to read it in one"
                 };
                 Err(DataError::Unsupported(format!(
-                    "{file_name}: it names {both} RustGIS doesn't know ({} beside {}), {then}",
+                    "{file_name}: it names {both} HuaGIS doesn't know ({} beside {}), {then}",
                     cut(unknown),
                     cut(other)
                 )))

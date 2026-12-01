@@ -14,7 +14,7 @@ impl Drop for TempDir {
 
 #[test]
 fn saved_connections_are_loaded_only_with_the_opt_in() {
-    let dir = TempDir(std::env::temp_dir().join(format!("rustgis-cli-opt-in-{}", std::process::id())));
+    let dir = TempDir(std::env::temp_dir().join(format!("huagis-cli-opt-in-{}", std::process::id())));
     let dir = &dir.0;
     std::fs::create_dir_all(dir).unwrap();
     let connections = json!({"connections": [{

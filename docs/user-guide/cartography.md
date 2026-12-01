@@ -123,16 +123,16 @@ size. A radius in % is counted as that share of the largest size the SVG gives i
 isn't taken either when the SVG's own width or height is in em or ex and it has no `viewBox`, or
 when the width or height of a `<symbol>` or `<use>` inside it, or of an `<svg>` inside it with no
 `viewBox`, is in em or ex or past 100%. An `<svg>` with a `viewBox` takes the % from it whatever its
-own size. Each image is decoded once until RustGIS restarts, and kept decoded, at most 700 pixels a
+own size. Each image is decoded once until HuaGIS restarts, and kept decoded, at most 700 pixels a
 side: in all at most 256 megapixels of different marker images and 128 MiB once decoded (as many
 images as it keeps, at 177 × 177 each), so that a crafted file can't hold it for minutes; past it a
-new image is refused, or drawn as a circle, with a notice saying so, until RustGIS is restarted. A
+new image is refused, or drawn as a circle, with a notice saying so, until HuaGIS is restarted. A
 vector export keeps a compressed copy of each image it draws, at most about as much again (some 256
 MiB in all), which counts too and leaves less for new images.
 
 An image marker's size is its width, and it is as tall as its proportions make it, as QGIS draws a
 raster image or SVG marker; the symbol's fill and outline don't show. It turns with **Rotation**, is ringed
-when selected, and is kept in the project file. A project that has one opens only in a RustGIS that
+when selected, and is kept in the project file. A project that has one opens only in a HuaGIS that
 draws them. An image that doesn't decode draws a circle, so the point still shows; opening a
 project, map file or layer file, or adding styles, says which layers and styles have such an image,
 or one too large to keep. A PDF or SVG export keeps the image once, however many points and lines
@@ -223,7 +223,7 @@ in place of what it kept for those classes. A new symbology, colour scheme or fi
 turn No Fill off and draw the fills themselves, so Restore Fill is then no longer offered, and a
 notice counts the hidden fills that were dropped. On a mixed or streamed layer, where No Fill lays
 a transparent fill over the symbols, fill layers for the whole layer of any colour turn it off
-too, as they replace that fill. A project saved with No Fill on by an earlier RustGIS doesn't record the fills, so Restore Fill says what it couldn't put back.
+too, as they replace that fill. A project saved with No Fill on by an earlier HuaGIS doesn't record the fills, so Restore Fill says what it couldn't put back.
 On a polygon layer the symbols' fills show at the default opacity; on a mixed or streamed layer the symbols keep their own opacity, and fill layers the layer or its classes had don't come back. By command:
 
 ```text
@@ -416,8 +416,8 @@ strokes: a casing, a core and ticks across it. A marker can also be an image, wi
 at most 2048 × 2048 pixels, an SVG with no more to draw than such an image): as wide as its **Size**
 and as tall as its proportions make it, turned with the line, the stroke's colour and outline left
 out; selected, each is framed. An image a file gave that can't be drawn (too large to keep, one that
-doesn't decode, that has too many pixels or that is an SVG RustGIS can't draw) shows as a circle;
-changing the strokes in the pane makes it the circle, and says so. One past what RustGIS decodes
+doesn't decode, that has too many pixels or that is an SVG HuaGIS can't draw) shows as a circle;
+changing the strokes in the pane makes it the circle, and says so. One past what HuaGIS decodes
 until it restarts shows as a circle and is kept as it is. By command, `"markers"` on a stroke:
 
 ```text
@@ -500,7 +500,7 @@ twice as large; zoomed out to twice it, half as large (within 1/100 and 32 times
 layer.referenceScale={"layer":"Roads","scale":25000}
 ```
 
-Scales in RustGIS take a screen pixel to be 0.28 mm (the OGC standard pixel). Programs that take
+Scales in HuaGIS take a screen pixel to be 0.28 mm (the OGC standard pixel). Programs that take
 96 pixels to the inch (0.2646 mm) call the same view a larger scale; to match their sizes,
 multiply their reference scale by 0.2646 / 0.28 (about 0.945).
 
@@ -540,7 +540,7 @@ ramps with the `ramp.add` command (`{"path": "ramps.rgisramp"}`, or the JSON its
 **Add Color Ramp File** also reads the color ramp files other tools write, so a palette from
 QGIS, GDAL, GMT or a tool like Phosphor can be added without converting it first:
 
-| Format | Extension | What RustGIS reads |
+| Format | Extension | What HuaGIS reads |
 | --- | --- | --- |
 | QGIS style | `.xml` | Every gradient ramp (discrete ones as steps) and preset ramp (as a qualitative ramp) in a Style Manager export, with its name. ColorBrewer, cpt-city and random ramps hold no colors and are skipped. |
 | QGIS layer style | `.qml` | The layer's color ramp, or a raster's color map. |

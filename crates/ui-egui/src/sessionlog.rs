@@ -1,4 +1,4 @@
-//! The History pane's session log (opengeos/RustGIS#797, part 2): the commands run in the
+//! The History pane's session log (huagis/HuaGIS#797, part 2): the commands run in the
 //! session, newest first, each with its project, filtered by command, to those that failed and to
 //! the project open now; copied back as Script pane lines; saved as CSV or JSON Lines; cleared or
 //! turned off. It shows the session's log (`Session::log`) as `project.log`
@@ -78,7 +78,7 @@ enum View {
 }
 
 /// The tabs at the top of the History pane, between its records (named as Mavrick-F proposed on
-/// opengeos/RustGIS#1216): the tool runs, the whole session log, and the session log's entries
+/// huagis/HuaGIS#1216): the tool runs, the whole session log, and the session log's entries
 /// for the project open now; whether a log view (not the tool runs) is shown.
 pub fn tabs(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens) -> bool {
     let s = &mut app.ui.session_log;

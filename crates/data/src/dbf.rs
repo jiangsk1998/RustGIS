@@ -174,7 +174,7 @@ impl DbfEncoding {
     }
 
     /// The `.cpg` label that names this encoding when a `.dbf` is written in it: a code page
-    /// number ("936"), which ArcGIS, GDAL and RustGIS all read, or the encoding's own name for
+    /// number ("936"), which ArcGIS, GDAL and HuaGIS all read, or the encoding's own name for
     /// one no number names ("GB18030").
     pub(crate) fn write_cpg(&self) -> String {
         match (self.code_page(), self) {
@@ -217,7 +217,7 @@ impl DbfEncoding {
     /// adapter decodes encode strictly, failing the whole file on a character they reject, and
     /// `x-user-defined` has no code page mark, which dbase's header sync panics for want of.
     pub(crate) fn for_writing(name: &str) -> Result<Self, String> {
-        let parsed = Self::from_name(name).ok_or("not an encoding RustGIS knows")?;
+        let parsed = Self::from_name(name).ok_or("not an encoding HuaGIS knows")?;
         match parsed {
             Self::Oem(_) => Err("a DOS code page, which a .dbf can't be written in".into()),
             Self::Standard(_) if !parsed.writable() => Err("x-user-defined, which a .dbf can't be written in".into()),
@@ -307,7 +307,7 @@ pub(crate) fn encoding(cpg: Option<&[u8]>, ldid: u8, notes: &mut crate::loss::No
         }
     }
     // A `.cpg` that can't be used: the file's own language driver gives the encoding, and then
-    // nothing is assumed; without one it is UTF-8, assumed. One that names a code page RustGIS
+    // nothing is assumed; without one it is UTF-8, assumed. One that names a code page HuaGIS
     // can't read is said below, as assumed, on its own.
     let page = (ldid != 0).then(|| ldid_code_page(ldid)).flatten();
     let resolved = page.and_then(DbfEncoding::from_number);
@@ -337,7 +337,7 @@ pub(crate) fn encoding(cpg: Option<&[u8]>, ldid: u8, notes: &mut crate::loss::No
     DbfEncoding::Utf8
 }
 
-/// The name of a code page a language driver may name and RustGIS can't decode, for the note.
+/// The name of a code page a language driver may name and HuaGIS can't decode, for the note.
 fn page_name(page: u16) -> Option<&'static str> {
     Some(match page {
         620 => "DOS Polish (Mazovia)",
@@ -353,9 +353,9 @@ fn page_name(page: u16) -> Option<&'static str> {
 
 /// The end of each note of text that isn't UTF-8: why a `.dbf`'s text was read as UTF-8, and what
 /// names another encoding. A `.cpg` comes before the code page, so text is read as UTF-8 only when
-/// no `.cpg` names another encoding RustGIS reads: the file names none, names UTF-8, or names a
-/// code page RustGIS can't decode.
-pub(crate) const NO_OTHER_ENCODING: &str = "no .cpg file names another encoding RustGIS reads (a .cpg file containing 950 names Big5)";
+/// no `.cpg` names another encoding HuaGIS reads: the file names none, names UTF-8, or names a
+/// code page HuaGIS can't decode.
+pub(crate) const NO_OTHER_ENCODING: &str = "no .cpg file names another encoding HuaGIS reads (a .cpg file containing 950 names Big5)";
 
 /// The end of each note of text that isn't valid in `encoding`: for UTF-8, why the text was read as
 /// it ([`NO_OTHER_ENCODING`]); for another, that the file declares it.
@@ -709,7 +709,7 @@ mod tests {
         assert_eq!(short, [3, 0, 0]);
     }
 
-    /// Every language driver dbase's own table names and RustGIS read before keeps its code page:
+    /// Every language driver dbase's own table names and HuaGIS read before keeps its code page:
     /// the table replaced dbase's, and must not lose or change one of its entries.
     #[test]
     fn every_language_driver_dbase_names_keeps_its_code_page() {
@@ -734,7 +734,7 @@ mod tests {
                 CodePageMark::CP1255 => 1255,
                 CodePageMark::CP1256 => 1256,
                 CodePageMark::Utf8 => 65001,
-                // Pages dbase names that RustGIS can't decode: the table names them too.
+                // Pages dbase names that HuaGIS can't decode: the table names them too.
                 CodePageMark::CP620 => 620,
                 CodePageMark::CP737 => 737,
                 CodePageMark::CP857 => 857,
@@ -906,7 +906,7 @@ mod tests {
     }
 
     /// An encoding asked for by name is refused when a `.dbf` can't be written in it: the DOS
-    /// pages, x-user-defined, and a name RustGIS doesn't know.
+    /// pages, x-user-defined, and a name HuaGIS doesn't know.
     #[test]
     fn an_encoding_for_writing_is_refused_when_a_dbf_cant_be_written_in_it() {
         assert!(DbfEncoding::for_writing("GBK").is_ok());
@@ -914,7 +914,7 @@ mod tests {
         assert!(DbfEncoding::for_writing("UTF-8").is_ok());
         assert_eq!(DbfEncoding::for_writing("437").unwrap_err(), "a DOS code page, which a .dbf can't be written in");
         assert_eq!(DbfEncoding::for_writing("x-user-defined").unwrap_err(), "x-user-defined, which a .dbf can't be written in");
-        assert_eq!(DbfEncoding::for_writing("nonsense").unwrap_err(), "not an encoding RustGIS knows");
+        assert_eq!(DbfEncoding::for_writing("nonsense").unwrap_err(), "not an encoding HuaGIS knows");
         assert!(!DbfEncoding::from_name("x-user-defined").unwrap().writable());
         assert!(DbfEncoding::from_name("GBK").unwrap().writable());
     }

@@ -80,7 +80,7 @@ fn measure(case: &str) {
         }
         let crs = if case == "shp" { Crs::from_epsg(32632).unwrap() } else { Crs::LonLat };
         let limit = Limit::new(ROOM);
-        said = rustgis_data::io::write_bytes_noted_within(&ds, format, crs, "t", &limit).err().map(|e| e.to_string());
+        said = rustgis_data::io::write_bytes_noted_within(&ds, format, crs, "t", &limit, None).err().map(|e| e.to_string());
         passed = limit.passed();
     });
     eprintln!("{case}: the peak grew {:.3} of the layer ({} KiB of {} KiB)", grew as f64 / held as f64, grew >> 10, held >> 10);

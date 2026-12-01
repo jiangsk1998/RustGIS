@@ -74,7 +74,7 @@ fn read_limited(name: &str, bytes: PdfData, page: Option<&str>, place: bool, max
     let pdf = Pdf::new(bytes).map_err(|e| {
         DataError::Format(match e {
             hayro::hayro_syntax::LoadPdfError::Decryption(_) => "the PDF is encrypted, and isn't read".to_string(),
-            hayro::hayro_syntax::LoadPdfError::Invalid => "not a PDF RustGIS can read".to_string(),
+            hayro::hayro_syntax::LoadPdfError::Invalid => "not a PDF HuaGIS can read".to_string(),
         })
     })?;
     let pages = pdf.pages();
@@ -243,8 +243,8 @@ fn viewport(vp: &Dict<'_>, measure: &Dict<'_>) -> std::result::Result<Viewport, 
     let epsg = gcs.get::<i64>(b"EPSG".as_slice()).and_then(|c| u32::try_from(c).ok());
     let text = gcs.get::<PdfString>(b"WKT".as_slice()).map(|w| String::from_utf8_lossy(w.as_bytes()).into_owned());
     // As a `.prj` and a code are read together elsewhere (a GeoPackage's): the code, unless the
-    // text gives another shift or body; the text alone when the code isn't one RustGIS knows.
-    let unknown = |code: u32| format!("its coordinate system, EPSG:{code}, isn't one RustGIS knows");
+    // text gives another shift or body; the text alone when the code isn't one HuaGIS knows.
+    let unknown = |code: u32| format!("its coordinate system, EPSG:{code}, isn't one HuaGIS knows");
     let unreadable = |e: String| format!("its coordinate system can't be read ({e})");
     let (crs, note) = match (text.as_deref(), epsg) {
         (Some(t), Some(code)) => match (wkt::read_wkt_over_code(t, code), Crs::from_epsg(code)) {
@@ -478,7 +478,7 @@ mod tests {
         for (got, want) in [(e.min_x, 10.0), (e.max_x, 12.0), (e.min_y, 40.0), (e.max_y, 41.0)] {
             assert!((got - want).abs() < 1e-9, "{e:?}");
         }
-        // A code RustGIS doesn't know: its WKT is read instead.
+        // A code HuaGIS doesn't know: its WKT is read instead.
         let r = read_bytes("geo", tiny_pdf("0 0 72 36", &geo(&wgs84.replace("4326", "999999"))), None, true).unwrap();
         assert!(r.georeferenced, "{:?}", r.lost);
         // A second, smaller frame (an inset) is counted, and the larger places the page; read as

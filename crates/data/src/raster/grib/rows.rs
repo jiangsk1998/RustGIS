@@ -1,5 +1,5 @@
 //! The rows of a box of one GRIB record, read from its headers and one run of its data section
-//! (opengeos/RustGIS#3055): with simple packing and no bitmap, value `k` starts at bit
+//! (huagis/HuaGIS#3055): with simple packing and no bitmap, value `k` starts at bit
 //! `k × bits` of the data section, so each row of the grid is one run of octets.
 //!
 //! Read by rows: a single field on a regular latitude/longitude grid, GRIB1 grid point data with

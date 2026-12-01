@@ -1,7 +1,7 @@
 //! L3: the GeoLibre tool suite (Whitebox's tools plus GeoLibre's own: 1,000+ raster, vector,
 //! LiDAR, hydrology and terrain tools) as geoprocessing tools.
 //!
-//! RustGIS doesn't link the suite; a runner runs it. Natively that is the `geolibre` program, an
+//! HuaGIS doesn't link the suite; a runner runs it. Natively that is the `geolibre` program, an
 //! optional download run as a subprocess (see `runner`). In the browser it is geolibre-rust's
 //! WASI runner, which the web app loads on demand and runs asynchronously
 //! ([`set_manifests`], then `external_start` → `Services::geolibre_run` → `external_complete`
@@ -155,7 +155,7 @@ const CALCULATOR: &str = "raster_calculator";
 /// How the Raster Calculator's inputs meet its expression, added to the `inputs` field's help.
 const CALCULATOR_INPUTS_HELP: &str = "Each name quoted in the expression is the name of one of these layers (or a file's path, file name or name without extension), and is read from that input whatever the order here. With only files listed and no quoted name matching any of them, the k-th quoted name is the k-th file.";
 
-/// `p` is the [`OUTPUT`] field RustGIS adds, not one of the manifest's parameters.
+/// `p` is the [`OUTPUT`] field HuaGIS adds, not one of the manifest's parameters.
 pub fn is_output_name(p: &ParamSpec) -> bool {
     p.name == OUTPUT && p.label == OUTPUT_LABEL && p.kind == ParamKind::Text
 }
@@ -520,7 +520,7 @@ fn stage(inputs: &dyn Inputs, value: &str, data: Data, tf: &Transformer, job: &m
         if let Some(p) = r.path.filter(|p| on_disk(p)) {
             return Ok(FileRef::Path(p.to_string()));
         }
-        // The parts of a large GeoTIFF the web app read are RustGIS's own: written out below instead.
+        // The parts of a large GeoTIFF the web app read are HuaGIS's own: written out below instead.
         if let Some((file_name, bytes)) = r.embedded.filter(|(_, b)| !rustgis_data::raster::cog::Sparse::is_container(b)) {
             // The tools tell formats apart by extension.
             let ext = Path::new(file_name).extension().and_then(|e| e.to_str()).map(safe).unwrap_or_else(|| "tif".into());
@@ -569,7 +569,7 @@ fn quoted_names(expression: &str) -> Vec<&str> {
 
 /// The Raster Calculator's `list` of inputs in the order its `expression` first quotes them,
 /// and a notice when they keep their order instead. The runner binds the k-th quoted name to the
-/// k-th input whatever that input is called, and RustGIS stages a layer under a file name of its
+/// k-th input whatever that input is called, and HuaGIS stages a layer under a file name of its
 /// own, so without this a layer's name in the expression reads another layer's cells, silently.
 /// A quoted name matches an input by layer name, or, for a file, by its path, file name or name
 /// without extension; ASCII case aside, as layers are found by name, with an exact match first.
@@ -895,7 +895,7 @@ fn json_not_tiff(bytes: &[u8]) -> Option<&[u8]> {
 
 /// A JSON object (after white space; [`json_not_tiff`] has left out a byte-order mark) whose own
 /// `type` ([`own_type`]) is one of GeoJSON's (a feature collection, a feature or a geometry),
-/// TopoJSON's or CityJSON's, which RustGIS reads as layers. Whether the document parses doesn't
+/// TopoJSON's or CityJSON's, which HuaGIS reads as layers. Whether the document parses doesn't
 /// matter: GeoJSON cut short while it was written is read, so the reader's error is shown rather
 /// than its text. Anything else is a report: a list, plain text, or an object with no `type`, with
 /// a `type` that isn't text, or with another one.
@@ -1143,7 +1143,7 @@ fn load(
             None
         }
         _ => {
-            messages.push(format!("{layer_name}: wrote a .{ext} file, which RustGIS can't open as a layer"));
+            messages.push(format!("{layer_name}: wrote a .{ext} file, which HuaGIS can't open as a layer"));
             None
         }
     }

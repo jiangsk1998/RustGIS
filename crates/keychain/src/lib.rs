@@ -1,5 +1,5 @@
 //! The one crate that talks to the OS secret store (macOS Keychain, Windows Credential Manager,
-//! Secret Service), used by the desktop, `rustgis-cli --use-saved-secrets` and Python's
+//! Secret Service), used by the desktop, `huagis-cli --use-saved-secrets` and Python's
 //! `use_saved_secrets`.
 
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]

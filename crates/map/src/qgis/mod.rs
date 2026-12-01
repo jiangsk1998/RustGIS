@@ -1,7 +1,7 @@
-//! QGIS projects (`.qgs`) and layer styles (`.qml`) read into RustGIS: a project's layers (their
+//! QGIS projects (`.qgs`) and layer styles (`.qml`) read into HuaGIS: a project's layers (their
 //! data sources, order, visibility, scale ranges and opacity), its coordinate system and view,
 //! and each layer's style (renderer, symbols, labels, reference scale and symbol levels), as the
-//! map's own types. What RustGIS can't draw as QGIS does is carried over as near as it can, and
+//! map's own types. What HuaGIS can't draw as QGIS does is carried over as near as it can, and
 //! the [`Report`] says so, layer by layer: nothing is left out without a note.
 //!
 //! The XML is hostile input: it is read with a node limit and no DTD, every list is bounded, and
@@ -46,7 +46,7 @@ pub const MAX_LAYERS: usize = 1000;
 /// The most notes a report keeps.
 const MAX_NOTES: usize = 5000;
 
-/// RustGIS's scale takes a screen pixel to be 0.28 mm (OGC); QGIS works out its scale at the
+/// HuaGIS's scale takes a screen pixel to be 0.28 mm (OGC); QGIS works out its scale at the
 /// screen's 96 dots to the inch. The same view is a larger scale in QGIS by this much, so QGIS's
 /// scales (reference scales, visibility ranges) are multiplied by it.
 pub const QGIS_SCALE: f64 = (25.4 / 96.0) / 0.28;
@@ -209,7 +209,7 @@ impl Report {
     }
 }
 
-/// A layer's look as a QGIS style has it, in RustGIS's terms. Each part is `None` (or empty) when
+/// A layer's look as a QGIS style has it, in HuaGIS's terms. Each part is `None` (or empty) when
 /// the style doesn't set it, so applying it leaves the layer's own.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Style {
@@ -240,7 +240,7 @@ pub struct Style {
     pub blend: Option<Blend>,
     /// A raster's colouring, stretch, resampling, brightness, contrast and mask.
     pub raster: Option<crate::raster::RasterStyle>,
-    /// Drawn between these scales (RustGIS's, see [`QGIS_SCALE`]): zoomed in beyond 1:`min_scale`
+    /// Drawn between these scales (HuaGIS's, see [`QGIS_SCALE`]): zoomed in beyond 1:`min_scale`
     /// and out beyond 1:`max_scale`. `Some(None)` clears a limit.
     pub min_scale: Option<Option<f64>>,
     pub max_scale: Option<Option<f64>>,
@@ -291,7 +291,7 @@ pub fn rename_class(r: &mut Renderer, from: &str, to: &str) -> bool {
     true
 }
 
-/// A boolean category's value as RustGIS prints a boolean (`True`, `False`) when `printed`, else
+/// A boolean category's value as HuaGIS prints a boolean (`True`, `False`) when `printed`, else
 /// as QGIS writes it (`true`, `false`); `None` for any other value.
 pub fn bool_key(v: &str, printed: bool) -> Option<&'static str> {
     match (v.eq_ignore_ascii_case("true"), v.eq_ignore_ascii_case("false"), printed) {
@@ -305,7 +305,7 @@ pub fn bool_key(v: &str, printed: bool) -> Option<&'static str> {
 
 /// One rule of a rule-based renderer classed by expression: its class (`key`), the condition it
 /// is drawn by (`when`: its filters, an else rule's siblings, its scale range), its filter alone
-/// (its filters and its parents') and the scales it draws between (RustGIS's: out to 1:`out`, in
+/// (its filters and its parents') and the scales it draws between (HuaGIS's: out to 1:`out`, in
 /// to 1:`inside`).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct RuleFilter {
@@ -317,7 +317,7 @@ pub struct RuleFilter {
 }
 
 /// A rule beside an else rule: its filter (none: every feature), the scales it draws between
-/// (RustGIS's scales: drawn out to 1:`.0`, in to 1:`.1`), and for one that draws nothing itself,
+/// (HuaGIS's scales: drawn out to 1:`.0`, in to 1:`.1`), and for one that draws nothing itself,
 /// the rules under it it draws through (`under`). The else rule takes what none of them draws.
 pub(super) struct Sibling {
     pub(super) filter: Option<String>,
@@ -551,7 +551,7 @@ pub struct ProjectGroup {
     pub parent: Option<usize>,
     /// 0 = opaque, 100 = invisible: the opacity of a QGIS group layer (a group drawn as one).
     pub transparency: Option<f32>,
-    /// A group layer's visibility range (RustGIS's scales, see [`QGIS_SCALE`]): its layers draw
+    /// A group layer's visibility range (HuaGIS's scales, see [`QGIS_SCALE`]): its layers draw
     /// only when zoomed in beyond 1:`min_scale` and out beyond 1:`max_scale`. QGIS 4.2 doesn't
     /// save one for a group layer (measured), but a file may have one.
     pub min_scale: Option<f64>,
@@ -579,7 +579,7 @@ pub struct ProjectLayer {
     /// Its own box checked, and those of any groups between it and `group` that weren't kept
     /// (nested too deep): what it takes inside its group, which applies on top.
     pub checked: bool,
-    /// Its subset string, as a RustGIS definition query when it reads as one.
+    /// Its subset string, as a HuaGIS definition query when it reads as one.
     pub definition_query: Option<String>,
     pub style: Style,
     /// An annotation layer's annotations, bottom first, in its coordinates (`crs`, else the
@@ -651,10 +651,10 @@ pub fn read_project(text: &str, dir: &str, images: &mut ReadImage, report: &mut 
         }
     }
     let mut layers: Vec<(Option<usize>, ProjectLayer)> = Vec::new();
-    // QGIS group layers (a group drawn as one) whose blending mode RustGIS's groups don't have,
+    // QGIS group layers (a group drawn as one) whose blending mode HuaGIS's groups don't have,
     // and those with a draw effect.
     let (mut blended, mut effects) = (Vec::new(), Vec::new());
-    // Groups drawn as one past RustGIS's limits whose opacity, blending or effect is left out.
+    // Groups drawn as one past HuaGIS's limits whose opacity, blending or effect is left out.
     let mut unkept = Vec::new();
     for ml in maplayers.into_iter().take(MAX_LAYERS) {
         let id = child(ml, "id").and_then(|n| n.text()).unwrap_or_default().trim().to_string();
@@ -664,7 +664,7 @@ pub fn read_project(text: &str, dir: &str, images: &mut ReadImage, report: &mut 
         if ml.attribute("type") == Some("group")
             && let Some(g) = tree.groups.iter_mut().find(|g| g.layer.as_deref() == Some(id.as_str()))
         {
-            // Its notes (a blending mode RustGIS hasn't, say) go under its name.
+            // Its notes (a blending mode HuaGIS hasn't, say) go under its name.
             let style = read_style_node(ml, &name, report);
             g.group.transparency = style.transparency.filter(|t| *t > 0.0);
             g.group.min_scale = style.min_scale.flatten();
@@ -747,14 +747,14 @@ pub fn read_project(text: &str, dir: &str, images: &mut ReadImage, report: &mut 
         let more = if unkept.len() > 8 { ", …" } else { "" };
         report.skipped(
             "",
-            format!("what groups drawn as one past RustGIS's group limits give their layers ({}: {names}{more})", unkept.len()),
+            format!("what groups drawn as one past HuaGIS's group limits give their layers ({}: {names}{more})", unkept.len()),
         );
     }
     project.groups = tree.groups.into_iter().map(|g| g.group).collect();
     Ok(project)
 }
 
-/// A layer's filter as a RustGIS definition query, when it reads as one. `what` says where it
+/// A layer's filter as a HuaGIS definition query, when it reads as one. `what` says where it
 /// came from in the notes ("subset string", or a virtual layer's query).
 fn definition_query(source: &Source, name: &str, what: &str, report: &mut Report) -> Option<String> {
     let Source::File { subset: Some(q), .. } = source else { return None };
@@ -785,7 +785,7 @@ fn dialect(path: &str, provider: &str) -> expr::Dialect {
 }
 
 /// Notes, once for `layer`, where `filters` (each read under its dialect) match otherwise in
-/// RustGIS than in QGIS. `what` names them: "its filter (subset string)", "its rules".
+/// HuaGIS than in QGIS. `what` names them: "its filter (subset string)", "its rules".
 fn note_matching(layer: &str, what: &str, filters: &[(&str, expr::Dialect)], report: &mut Report) {
     if filters.iter().any(|(f, d)| expr::case_differs(f, *d)) {
         report.approximated(layer, format!("{what}, matching text ignoring letter case where QGIS tells case apart"));
@@ -793,7 +793,7 @@ fn note_matching(layer: &str, what: &str, filters: &[(&str, expr::Dialect)], rep
     if filters.iter().any(|(f, _)| expr::null_in_not_in(f)) {
         report.approximated(
             layer,
-            format!("{what}, whose NOT IN list holds NULL: RustGIS skips the NULL, so it matches the features QGIS takes as unknown"),
+            format!("{what}, whose NOT IN list holds NULL: HuaGIS skips the NULL, so it matches the features QGIS takes as unknown"),
         );
     }
 }
@@ -812,7 +812,7 @@ fn resolve_virtual_layers(layers: &mut [ProjectLayer], report: &mut Report) {
             let Some(Source::Virtual { from: Some(from), filter, .. }) = layers.get(i).map(|l| &l.source) else { continue };
             let max = rustgis_data::query::MAX_LEN;
             // The layer it selects from, as it reads (its file, with its own filter), copied
-            // without a filter longer than any RustGIS reads (`true`: one was left behind).
+            // without a filter longer than any HuaGIS reads (`true`: one was left behind).
             let base = match from {
                 source::VirtualFrom::Source(s) => Some(&**s),
                 source::VirtualFrom::Layer(id) => layers.iter().find(|l| &l.id == id).map(|l| &l.source),
@@ -926,7 +926,7 @@ fn resolve_virtual_layers(layers: &mut [ProjectLayer], report: &mut Report) {
         }
     }
     // Still on another layer after that: the virtual layers select from each other in a ring, or
-    // go deeper than RustGIS follows (the base at the end of a deep chain is a file's layer by
+    // go deeper than HuaGIS follows (the base at the end of a deep chain is a file's layer by
     // now, unresolved only because the passes ran out).
     // Followed link by link: to a file's layer (the passes ran out) or round to a layer already
     // passed (a ring); at most one link past those followed, a longer chain being too deep
@@ -958,7 +958,7 @@ fn resolve_virtual_layers(layers: &mut [ProjectLayer], report: &mut Report) {
     for (l, ring) in layers.iter_mut().zip(rings) {
         if let (true, Source::Virtual { from, filter, .. }) = (ring, &mut l.source) {
             *from = Some(source::VirtualFrom::Missing(format!(
-                "the virtual layers it selects from select from each other, or go deeper than the {MAX_VIRTUAL_CHAIN} RustGIS follows"
+                "the virtual layers it selects from select from each other, or go deeper than the {MAX_VIRTUAL_CHAIN} HuaGIS follows"
             )));
             *filter = None;
         }
@@ -1016,7 +1016,7 @@ fn read_style_node(node: Node, layer: &str, report: &mut Report) -> Style {
         renderer::read(r, layer, &mut style, report);
     }
     style.diagram = diagram::read(node, layer, style.reference_scale, &mut style.diagram_by, report);
-    // A raster's renderer: its opacity, and its colouring as RustGIS's raster style.
+    // A raster's renderer: its opacity, and its colouring as HuaGIS's raster style.
     if let Some(r) = child(node, "pipe").and_then(|p| child(p, "rasterrenderer")) {
         if let Some(o) = r.attribute("opacity").and_then(|o| o.trim().parse::<f32>().ok()).filter(|o| o.is_finite() && *o < 1.0) {
             style.transparency = Some(((1.0 - o.clamp(0.0, 1.0)) * 100.0).round());
@@ -1046,7 +1046,7 @@ fn old_labels(node: Node) -> bool {
     custom || child(node, "label").and_then(|n| n.text()).is_some_and(|t| t.trim() == "1")
 }
 
-/// Notes a layer's settings RustGIS has no place for (a project's `<maplayer>` or a style's root).
+/// Notes a layer's settings HuaGIS has no place for (a project's `<maplayer>` or a style's root).
 fn layer_notes(node: Node, layer: &str, report: &mut Report) {
     if let Some(m) = child(node, "map-layer-style-manager") {
         let current = m.attribute("current").unwrap_or_default();
@@ -1069,11 +1069,11 @@ fn layer_notes(node: Node, layer: &str, report: &mut Report) {
         report.skipped(layer, "its virtual fields (fields computed from an expression)");
     }
     if node.attribute("type") == Some("vector-tile") && child(node, "renderer").is_some() {
-        report.approximated(layer, "its vector tile style, drawn in RustGIS's own");
+        report.approximated(layer, "its vector tile style, drawn in HuaGIS's own");
     }
 }
 
-/// Notes the project's parts RustGIS has no place for: print layouts, annotations of QGIS's
+/// Notes the project's parts HuaGIS has no place for: print layouts, annotations of QGIS's
 /// older kind and map themes.
 fn project_notes(root: Node, report: &mut Report) {
     let count = |list: &str, item: &str| child(root, list).map_or(0, |l| l.children().filter(|c| c.has_tag_name(item)).count());
@@ -1093,7 +1093,7 @@ fn project_notes(root: Node, report: &mut Report) {
     }
 }
 
-/// Notes what the layer tree's groups carry over only in part: groups past RustGIS's limits,
+/// Notes what the layer tree's groups carry over only in part: groups past HuaGIS's limits,
 /// groups showing one layer at a time, group layers' opacity, blending and effects (`blended`,
 /// `effects`: the groups whose blending mode, draw effect is left out), and a drawing order of
 /// its own.
@@ -1102,7 +1102,7 @@ fn group_notes(tree: &Tree, blended: &[String], effects: &[String], report: &mut
         report.approximated(
             "",
             format!(
-                "groups past RustGIS's {} levels or {} groups ({}): their layers put in the group holding them",
+                "groups past HuaGIS's {} levels or {} groups ({}): their layers put in the group holding them",
                 crate::MAX_GROUP_DEPTH,
                 crate::MAX_GROUPS,
                 tree.folded
@@ -1230,7 +1230,7 @@ struct Place {
 }
 
 /// A project's layer tree (QGIS 2's legend before it): its layers, top first, and its groups.
-/// Groups past RustGIS's limits ([`crate::MAX_GROUP_DEPTH`] levels, [`crate::MAX_GROUPS`]
+/// Groups past HuaGIS's limits ([`crate::MAX_GROUP_DEPTH`] levels, [`crate::MAX_GROUPS`]
 /// groups) aren't kept: their layers go in the group holding them, with their boxes.
 #[derive(Default)]
 struct Tree {
@@ -1387,7 +1387,7 @@ impl Tree {
     }
 }
 
-/// QGIS's blending modes RustGIS has, by the number QGIS saves a layer's (`<blendMode>`): its
+/// QGIS's blending modes HuaGIS has, by the number QGIS saves a layer's (`<blendMode>`): its
 /// own numbering, not Qt's composition modes (measured: QGIS 4.2 saves Multiply as 6). Older
 /// QGIS does too: a QGIS 3.10 project saves 6 and a QGIS 2.2 style 10, which in Qt's numbers
 /// are modes QGIS doesn't offer (DestinationIn, DestinationAtop), in QGIS's Multiply and Hard
@@ -1482,9 +1482,9 @@ pub(crate) fn color(s: &str) -> Option<Rgba> {
     }
 }
 
-/// A size in QGIS's `unit` as RustGIS points (1/96 inch, a screen pixel at 1×). Map units have
+/// A size in QGIS's `unit` as HuaGIS points (1/96 inch, a screen pixel at 1×). Map units have
 /// no fixed size on screen: they are taken at the layer's reference scale when it has one
-/// (`reference`, RustGIS's), else as metres at 1:25,000, and noted.
+/// (`reference`, HuaGIS's), else as metres at 1:25,000, and noted.
 fn points(v: f64, unit: Option<&str>, reference: Option<f64>, layer: &str, report: &mut Report) -> f32 {
     let pt = in_points(v, unit, reference, layer, report);
     if pt.is_finite() { pt.clamp(0.0, 1000.0) as f32 } else { 0.0 }

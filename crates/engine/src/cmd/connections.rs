@@ -483,7 +483,7 @@ fn logout(s: &mut Session, p: &Value) -> CmdResult {
 
 /// Deletes the login of a web-service connection saved on this computer. The login of this
 /// session keeps working. A value under its id that is another connection's (or a newer
-/// RustGIS's) is left, and said.
+/// HuaGIS's) is left, and said.
 fn forget_login(s: &mut Session, p: &Value) -> CmdResult {
     let c = found(s, p)?.clone();
     if !web::is_service(&c) {

@@ -3467,7 +3467,7 @@ fn write_surface(w: &mut dyn std::io::Write, r: &Raster, step: i64) -> Result<(u
     let (cx, cy) = r.cell_size_m();
     let (nc, nr) = ((r.width as i64 - 1) / step + 1, (r.height as i64 - 1) / step + 1);
     let failed = |e: std::io::Error| e.to_string();
-    writeln!(w, "# {} surface mesh exported by RustGIS\no {}", r.name, r.name.replace(char::is_whitespace, "_")).map_err(failed)?;
+    writeln!(w, "# {} surface mesh exported by HuaGIS\no {}", r.name, r.name.replace(char::is_whitespace, "_")).map_err(failed)?;
     let mut ids = vec![0usize; (nc * nr) as usize];
     let mut v = 0usize;
     for j in 0..nr {

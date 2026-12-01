@@ -101,10 +101,11 @@ impl Drop for Threads {
     }
 }
 
-/// `rustgis-cli` beside the app.
+/// `huagis-cli` beside the app (or the original `rustgis-cli` in development builds).
 fn cli() -> Option<PathBuf> {
-    let name = if cfg!(windows) { "rustgis-cli.exe" } else { "rustgis-cli" };
-    std::env::current_exe().ok().map(|p| p.with_file_name(name)).filter(|p| p.is_file())
+    let names: [&str; 2] = if cfg!(windows) { ["huagis-cli.exe", "rustgis-cli.exe"] } else { ["huagis-cli", "rustgis-cli"] };
+    let exe = std::env::current_exe().ok()?;
+    names.iter().map(|name| exe.with_file_name(name)).find(|p| p.is_file())
 }
 
 /// Starts the tasks the assistant handed out, passes on what threads did, asked and reported,
@@ -207,7 +208,7 @@ fn start(app: &mut RustGisApp, d: rustgis_assistant::agent::Delegation, ctx: &eg
             .and_then(|work| Run::start(d.agent, &command, &d.task, relay, &cli, work, auto, ctx.clone())),
         (None, _, _) => Err("the MCP relay couldn't start".to_string()),
         (_, None, _) => Err(format!("{} can't be started here (it, or Node.js for its ACP adapter, wasn't found)", d.agent.label)),
-        (_, _, None) => Err("rustgis-cli wasn't found beside HuaGIS".to_string()),
+        (_, _, None) => Err("huagis-cli wasn't found beside HuaGIS".to_string()),
     };
     match started {
         Ok(run) => app.assistant.threads.runs.push(ThreadRun {

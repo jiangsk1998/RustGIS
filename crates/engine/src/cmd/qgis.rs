@@ -326,7 +326,7 @@ fn import_project(s: &mut Session, p: &Value) -> CmdResult {
                             }
                             report.skipped(
                                 &gone.name,
-                                format!("the layer: the same tiles as {}, which takes its place (RustGIS keeps one tile layer of the same tiles)", layer.name),
+                                format!("the layer: the same tiles as {}, which takes its place (HuaGIS keeps one tile layer of the same tiles)", layer.name),
                             );
                         }
                     }
@@ -458,7 +458,7 @@ struct Drawn {
 }
 
 /// Notes the texts of each annotation layer (`drawn`: the layers added, bottom first, each with
-/// whether it is visible) that a visible layer above draws over in QGIS: RustGIS draws
+/// whether it is visible) that a visible layer above draws over in QGIS: HuaGIS draws
 /// graphics layers' texts after all layers, so over it. Those already under a shape or picture
 /// of their own layer are noted with it, not again.
 fn note_texts_under_layers_above(drawn: &[(String, bool, Option<Drawn>)], report: &mut Report) {
@@ -474,14 +474,14 @@ fn note_texts_under_layers_above(drawn: &[(String, bool, Option<Drawn>)], report
             } else {
                 format!("{} annotation texts layers above draw over in QGIS are drawn over those layers", d.texts_on_top)
             };
-            report.approximated(name, format!("{what}: RustGIS draws graphics layers' texts after all layers"));
+            report.approximated(name, format!("{what}: HuaGIS draws graphics layers' texts after all layers"));
         }
         above |= *visible && d.as_ref().is_none_or(|d| d.others);
     }
 }
 
 /// Adds one QGIS layer to the active map with its style: `Ok(Some(name))` when added, `Ok(None)`
-/// when its source is one RustGIS doesn't read (noted). Without the project's folder (`has_dir`:
+/// when its source is one HuaGIS doesn't read (noted). Without the project's folder (`has_dir`:
 /// a project given as text or data with no `dir`), a relative path has nothing to start from and
 /// is noted rather than looked for in the working directory. A web service's layer is added
 /// through `service.add`, as Add Web Data adds one (a WCS coverage over `view`, the project's
@@ -522,7 +522,7 @@ fn add_layer(
     match &layer.source {
         Source::File { path, layer: table, ignored, .. } => {
             if !ignored.is_empty() {
-                // `layerid=2`: RustGIS opens a layer by name, so without one every layer of a file
+                // `layerid=2`: HuaGIS opens a layer by name, so without one every layer of a file
                 // that has several comes in; with one, the options are only not read.
                 let why = if table.is_some() { "not read" } else { "not read: a file with several layers adds them all" };
                 report.approximated(name, format!("its source options {} ({why})", ignored.join(", ")));
@@ -561,7 +561,7 @@ fn add_layer(
             return Ok(Some(name.to_string()));
         }
         Source::Archive { path, kind, vector, zoom: (zmin, zmax) } => {
-            // RustGIS opens an MBTiles file on this computer, and an archive on a network share
+            // HuaGIS opens an MBTiles file on this computer, and an archive on a network share
             // by no address.
             // (A share's path, `\\server\share\…` or `//server/share/…`, is refused before the
             // file is looked for: looking reaches the server.)
@@ -573,7 +573,7 @@ fn add_layer(
                     NoteKind::Skipped,
                     LossCode::DroppedFeature,
                     format!(
-                        "the tile archive {at}: RustGIS reads MBTiles files on this computer, and PMTiles archives there or on the web"
+                        "the tile archive {at}: HuaGIS reads MBTiles files on this computer, and PMTiles archives there or on the web"
                     ),
                 );
                 return Ok(None);
@@ -600,12 +600,12 @@ fn add_layer(
             // local archive: an import of many archives doesn't hold the window a second for each.
             // (The import runs only in the user's own dispatch, which may read files and the web.)
             let q = json!({"url": path, "name": name, "kind": kind, "overlay": true});
-            // The zoom levels QGIS limits it to: an archive shows its own levels in RustGIS.
+            // The zoom levels QGIS limits it to: an archive shows its own levels in HuaGIS.
             if zmin.is_some() || zmax.is_some() {
                 let level = |z: &Option<u8>| z.map_or("…".to_string(), |z| z.to_string());
                 report.approximated(
                     name,
-                    format!("its zoom levels {}–{}: RustGIS shows a tile archive at the levels it has", level(zmin), level(zmax)),
+                    format!("its zoom levels {}–{}: HuaGIS shows a tile archive at the levels it has", level(zmin), level(zmax)),
                 );
             }
             // (As run_part would, a refused add leaves the map's tile layers as they were: it may
@@ -639,16 +639,16 @@ fn add_layer(
                             report.approximated(name, format!("held in longitude/latitude, not in {} ({e})", c.label()));
                         }
                     }
-                    Err(e) => report.skipped(name, format!("its coordinate system {c}, which RustGIS can't read ({e})")),
+                    Err(e) => report.skipped(name, format!("its coordinate system {c}, which HuaGIS can't read ({e})")),
                 }
             }
             super::layer::add_dataset(s, ds);
             if *texts > 0 {
                 let more = if *texts > as_text.len() { ", …" } else { "" };
-                report.approximated(name, format!("its fields of kinds RustGIS hasn't, as text ({texts}: {}{more})", as_text.join(", ")));
+                report.approximated(name, format!("its fields of kinds HuaGIS hasn't, as text ({texts}: {}{more})", as_text.join(", ")));
             }
             if let Some(g) = unknown_geometry {
-                report.skipped(name, format!("its geometry ({g}), of a kind RustGIS hasn't: a table without geometry"));
+                report.skipped(name, format!("its geometry ({g}), of a kind HuaGIS hasn't: a table without geometry"));
             }
             if *unnamed > 0 {
                 report.skipped(name, format!("its fields with no name ({unnamed})"));
@@ -660,7 +660,7 @@ fn add_layer(
                 report.approximated(name, format!("its geometry kind ({kind}): curves read as lines and polygons of their points"));
             }
             if *zm {
-                report.approximated(name, "its geometry's Z and M values: RustGIS keeps x and y");
+                report.approximated(name, "its geometry's Z and M values: HuaGIS keeps x and y");
             }
             if *cut > 0 {
                 report.skipped(name, format!("its fields past the first {} ({cut})", qgis::MAX_MEMORY_FIELDS));
@@ -672,10 +672,10 @@ fn add_layer(
             let why = match from {
                 Some(qgis::VirtualFrom::Missing(why)) => why.clone(),
                 Some(_) => {
-                    "on a layer RustGIS doesn't read as a file's layer (a CSV, memory, database or web layer, or another virtual layer)"
+                    "on a layer HuaGIS doesn't read as a file's layer (a CSV, memory, database or web layer, or another virtual layer)"
                         .into()
                 }
-                None => "RustGIS reads one that selects every column of one layer, with or without a WHERE clause, as that layer".into(),
+                None => "HuaGIS reads one that selects every column of one layer, with or without a WHERE clause, as that layer".into(),
             };
             report.lost(name, NoteKind::Skipped, LossCode::DroppedFeature, format!("the virtual layer `{shown}{more}`: {why}"));
             return Ok(None);
@@ -685,7 +685,7 @@ fn add_layer(
             if *wmts {
                 report.approximated(
                     name,
-                    "its tile matrix set: RustGIS takes the service's Web Mercator one where the layer has one, else one in its own system, which may not be the one QGIS chose",
+                    "its tile matrix set: HuaGIS takes the service's Web Mercator one where the layer has one, else one in its own system, which may not be the one QGIS chose",
                 );
             }
             let before = s.active_layer;
@@ -704,7 +704,7 @@ fn add_layer(
                     let more = if query.chars().count() > 200 { "…" } else { "" };
                     report.skipped(
                         name,
-                        format!("its filter `{shown}{more}`: RustGIS reads one that selects every column of the layer with a WHERE clause"),
+                        format!("its filter `{shown}{more}`: HuaGIS reads one that selects every column of the layer with a WHERE clause"),
                     );
                 }
                 None => {}
@@ -782,7 +782,7 @@ fn add_layer(
             } else {
                 report.approximated(
                     name,
-                    "its coverage, read once and whole (the project has no saved view RustGIS can use), at the resolution that fits it",
+                    "its coverage, read once and whole (the project has no saved view HuaGIS can use), at the resolution that fits it",
                 );
             }
         }
@@ -800,9 +800,9 @@ fn add_layer(
             // An annotation or group layer holds no data; any other layer's data is left out,
             // with or without a provider named.
             if matches!(layer.kind.as_str(), "annotation" | "group") {
-                report.skipped(name, format!("the layer: RustGIS doesn't read QGIS's {what}"));
+                report.skipped(name, format!("the layer: HuaGIS doesn't read QGIS's {what}"));
             } else {
-                report.lost(name, NoteKind::Skipped, LossCode::DroppedFeature, format!("the layer: RustGIS doesn't read QGIS's {what}"));
+                report.lost(name, NoteKind::Skipped, LossCode::DroppedFeature, format!("the layer: HuaGIS doesn't read QGIS's {what}"));
             }
             return Ok(None);
         }
@@ -858,11 +858,11 @@ fn tiles_not_features(name: &str, layer: &qgis::ProjectLayer, service_filter: Op
     }
     // A style of its own (a renderer QGIS saved), not drawn: said; none, nothing to say.
     if layer.style.renderer.is_some() {
-        report.approximated(name, "its style: the service gives the layer as tiles, drawn in RustGIS's colours");
+        report.approximated(name, "its style: the service gives the layer as tiles, drawn in HuaGIS's colours");
     }
 }
 
-/// Notes what a web service layer's source says that RustGIS doesn't read: its other options, by
+/// Notes what a web service layer's source says that HuaGIS doesn't read: its other options, by
 /// name, and its login, which isn't carried over (never its values).
 fn note_web_options(name: &str, options: &qgis::WebOptions, report: &mut Report) {
     if !options.ignored.is_empty() {
@@ -874,17 +874,17 @@ fn note_web_options(name: &str, options: &qgis::WebOptions, report: &mut Report)
     if options.login {
         report.approximated(
             name,
-            "its login (a user name and password, a token or key, or QGIS's saved authentication): not carried over; the service is asked with the login saved in RustGIS for it, if there is one, else without one (add a web-service connection with the login to use one)",
+            "its login (a user name and password, a token or key, or QGIS's saved authentication): not carried over; the service is asked with the login saved in HuaGIS for it, if there is one, else without one (add a web-service connection with the login to use one)",
         );
     }
 }
 
 /// Notes that a vector tile layer's own style (QGIS's, made in QGIS or from a MapLibre style,
-/// `styled`) isn't read: RustGIS draws its tiles in its own colours. (The style's address isn't
+/// `styled`) isn't read: HuaGIS draws its tiles in its own colours. (The style's address isn't
 /// shown: it may carry a key.)
 fn note_vector_tile_style(name: &str, styled: bool, report: &mut Report) {
     let from = if styled { ", and the MapLibre style QGIS made it from" } else { "" };
-    report.approximated(name, format!("its vector tile style{from}: drawn in RustGIS's colours, one for each of its tile layers"));
+    report.approximated(name, format!("its vector tile style{from}: drawn in HuaGIS's colours, one for each of its tile layers"));
 }
 
 /// The most saved connections one import makes.
@@ -940,7 +940,7 @@ fn database_note(
 
 /// The name of the saved connection to the database `connection` names (QGIS's `key=value`
 /// text): one already saved, else one made now (at most [`MAX_IMPORTED_CONNECTIONS`] an import).
-/// `Err(None)` in the browser (which reads no databases), for a connection RustGIS can't address
+/// `Err(None)` in the browser (which reads no databases), for a connection HuaGIS can't address
 /// (a `service=` one, a value it would have to escape), or past the import's limit; `Err(Some)`
 /// with why, when making one was refused.
 fn saved_database_connection(s: &mut Session, what: &str, connection: &str, made: &mut usize) -> Result<String, Option<String>> {
@@ -1045,7 +1045,7 @@ fn add_annotations(
             } else {
                 format!("its {} annotations", layer.annotations.len())
             };
-            report.skipped(name, format!("{what}, in a coordinate system RustGIS can't read ({e})"));
+            report.skipped(name, format!("{what}, in a coordinate system HuaGIS can't read ({e})"));
             None
         }
         None if layer.annotations.is_empty() => None,
@@ -1214,7 +1214,7 @@ fn add_annotations(
         report
             .approximated(name, format!("{what} in the layer's coordinates, not on the map as QGIS keeps it (the map's coordinates don't take its box, or it lies across ±180°)"));
     }
-    // Texts over shapes or pictures drawn after them (RustGIS draws a layer's texts last), and
+    // Texts over shapes or pictures drawn after them (HuaGIS draws a layer's texts last), and
     // those over all other graphics, which a layer above may cover: from what is placed.
     let last_other = graphics.iter().rposition(|g| g.kind != "text");
     let under = last_other.map_or(0, |i| graphics.iter().take(i).filter(|g| g.kind == "text").count());
@@ -1229,7 +1229,7 @@ fn add_annotations(
             "an annotation text QGIS draws under other annotations is drawn over them",
             "annotation texts QGIS draws under other annotations are drawn over them",
         );
-        report.approximated(name, format!("{what}: RustGIS draws a layer's texts after its shapes and pictures"));
+        report.approximated(name, format!("{what}: HuaGIS draws a layer's texts after its shapes and pictures"));
     }
     if let Some(e) = first_error {
         // Its background and frame are still drawn.
@@ -1299,7 +1299,7 @@ fn fitted(rect: &rustgis_data::Geometry, (w, h): (u32, u32)) -> rustgis_data::Ge
 /// in the project's units, which aren't read yet, so an expression using them doesn't read.
 fn parse_imported(text: &str, ds: &rustgis_data::Dataset) -> Result<rustgis_data::query::Expr, String> {
     if qgis::reads_measure(text) {
-        return Err("it measures in the QGIS project's units, which RustGIS doesn't read yet".into());
+        return Err("it measures in the QGIS project's units, which HuaGIS doesn't read yet".into());
     }
     rustgis_data::query::parse(text, ds)
 }
@@ -1435,7 +1435,7 @@ fn check_fields(
         report.approximated(name, format!("classes by the field {f}, which the layer hasn't: every feature draws as the rest"));
     }
     // The symbol's data-defined settings: an expression that doesn't read here (a QGIS function
-    // or variable RustGIS lacks, a field the layer hasn't) is left out.
+    // or variable HuaGIS lacks, a field the layer hasn't) is left out.
     let by = &mut l.symbol_by;
     for (what, slot) in [
         ("size", &mut by.size),
@@ -1504,7 +1504,7 @@ fn fit_rules(l: &mut rustgis_map::Layer, name: &str, rules: &[qgis::RuleFilter],
 const MAX_RULE_CHECKS: usize = 20_000_000;
 
 /// Notes the features of `l` that more than one of a rule-based renderer's `rules` picks at some
-/// scale: QGIS draws such a feature with each rule's symbol, RustGIS with the first's.
+/// scale: QGIS draws such a feature with each rule's symbol, HuaGIS with the first's.
 fn note_overlapping_rules(l: &rustgis_map::Layer, name: &str, rules: &[qgis::RuleFilter], report: &mut Report) {
     let ds = &l.dataset;
     let mut compiled: Vec<_> = rules.iter().filter_map(|r| Some((r, parse_imported(&r.condition, ds).ok()?))).collect();
@@ -1727,7 +1727,7 @@ fn bind_time(l: &mut rustgis_map::Layer, name: &str, field: Option<&str>, report
     }
 }
 
-/// Adds the project's relations between layers that came in as RustGIS relationships (origin:
+/// Adds the project's relations between layers that came in as HuaGIS relationships (origin:
 /// the referenced, parent layer; destination: the referencing, child layer). A relation whose
 /// layers didn't come in, or haven't its fields, is noted; one whose name is taken is numbered.
 /// One to a layer that came in as several tables is related to the one with the field, noted, as
@@ -1903,7 +1903,7 @@ fn add_bookmarks(s: &mut Session, project: &qgis::Project, report: &mut Report) 
     let view = m.camera;
     // Names compare ignoring case, as a map's bookmarks do; a taken one is numbered.
     let mut names = Names::new(m.bookmarks.iter().map(|b| b.name.as_str()), super::navigate::MAX_BOOKMARK_NAME);
-    // Those with no coordinate system, in one RustGIS can't read, and those whose place
+    // Those with no coordinate system, in one HuaGIS can't read, and those whose place
     // doesn't all lie in theirs.
     let (mut none, mut unread, mut outside) = (Vec::new(), Vec::new(), Vec::new());
     // Those the map's projection doesn't reach.
@@ -1973,7 +1973,7 @@ fn add_bookmarks(s: &mut Session, project: &qgis::Project, report: &mut Report) 
         report.skipped("", format!("its bookmarks with no coordinate system, in a project without one ({})", listed(&none)));
     }
     if !unread.is_empty() {
-        report.skipped("", format!("its bookmarks in a coordinate system RustGIS can't read ({})", listed(&unread)));
+        report.skipped("", format!("its bookmarks in a coordinate system HuaGIS can't read ({})", listed(&unread)));
     }
     if !assumed.is_empty() {
         report.approximated(

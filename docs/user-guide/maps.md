@@ -259,7 +259,7 @@ longer, all of them are read at one wider step, and a notice says how
 many polygons were. A layer read a view at a time (in chunks, by range) can't be the water. `{"water": false}` takes the water off;
 left out (or `null`), it stays as it was. The water layer is kept by name, follows its renames, and can stay
 hidden; its own symbology still draws it. A project that opens with a water layer that no longer holds
-its `"level"` field as a number (the layer's data replaced outside RustGIS, a field renamed other than
+its `"level"` field as a number (the layer's data replaced outside HuaGIS, a field renamed other than
 only in case, or turned to text) clears it, as deleting the field does, and says so: its lakes lie at
 their shores' lowest heights.
 So does the block's water `"field"`: its walls show all the water at the block water's `"depth"`, or no
@@ -303,7 +303,7 @@ and writes nothing. From a script or the command line the command runs to its en
 answers:
 
 ```bash
-rustgis-cli run --cmd 'project.open={"path":"massif.rgis"}' --cmd 'map.setPitch={"pitch":60}' --cmd 'map.exportOrbit={"path":"massif.gif","frames":72,"width":800,"height":500}'
+huagis-cli run --cmd 'project.open={"path":"massif.rgis"}' --cmd 'map.setPitch={"pitch":60}' --cmd 'map.exportOrbit={"path":"massif.gif","frames":72,"width":800,"height":500}'
 ```
 
 **Export Block** (`map.exportBlock`, on desktop) writes a map's block diagram as a 3D model, for
@@ -326,7 +326,7 @@ waited for, up to a minute); from a script or the command line it runs to its en
 answers:
 
 ```bash
-rustgis-cli run --cmd 'project.open={"path":"massif.rgis"}' --cmd 'map.exportBlock={"path":"massif.glb","texture":4096}'
+huagis-cli run --cmd 'project.open={"path":"massif.rgis"}' --cmd 'map.exportBlock={"path":"massif.glb","texture":4096}'
 ```
 
 MapLibre map links carry a view in their address, as
@@ -365,7 +365,7 @@ marked with a pin until the box is cleared (✕ or ++esc++). `map.search` runs t
 the command line or a script, and goes to a hit with `"go"`:
 
 ```
-rustgis-cli run --sample --cmd 'map.search={"query":"Tokyo","go":true}'
+huagis-cli run --sample --cmd 'map.search={"query":"Tokyo","go":true}'
 ```
 
 **Right-click the map** for a menu about that place. Its first row shows the place in the status
@@ -421,7 +421,7 @@ pastes back into **Go To XY**'s position box and the search box (a system with n
 by its name, which they don't read). Where the layer's system doesn't reach, the row copies latitude
 and longitude. Scripts set the format with `ui.coordinateFormat={"format":"utm"}` (`map`, `layer`, `decimal`,
 `dms`, `utm` or `mgrs`); without `format` it steps to the next one. A saved format this version
-doesn't know, say from a newer RustGIS, reads in map coordinates with a notice, and stays saved
+doesn't know, say from a newer HuaGIS, reads in map coordinates with a notice, and stays saved
 until you pick a format.
 
 `map.convertPosition` gives a place in all of these forms at once, without moving the map, for
@@ -438,7 +438,7 @@ to the millimeter (truncated). Every key is always there, `null` where it has no
 another body's map the grids are `null`, and `note` says why.
 
 ```
-rustgis-cli run --cmd 'map.convertPosition={"position":"18TWL8395907350"}'
+huagis-cli run --cmd 'map.convertPosition={"position":"18TWL8395907350"}'
 ```
 
 ```python
@@ -520,7 +520,7 @@ sends its places to the same public servers (names to Nominatim, at most five a 
 apart; coordinates to FOSSGIS's Valhalla), so the AI Assistant asks before running it:
 
 ```
-rustgis-cli run --sample --cmd 'map.route={"from":"Brandenburg Gate, Berlin","to":"Alexanderplatz, Berlin","mode":"bike"}'
+huagis-cli run --sample --cmd 'map.route={"from":"Brandenburg Gate, Berlin","to":"Alexanderplatz, Berlin","mode":"bike"}'
 ```
 
 On the web, plan routes in the Directions pane; `map.route` cannot fetch a route or look up
@@ -559,12 +559,12 @@ colour off, as that basemap draws its own colours:
   the layer, and asks for the file again).
 - **Map styles**: a MapLibre style document (`style.json`), with its vector, raster and
   elevation (`raster-dem`: Terrarium, Mapbox or custom encoding) sources.
-  RustGIS draws background, fill, line, circle and raster layers, labels with their icons from
+  HuaGIS draws background, fill, line, circle and raster layers, labels with their icons from
   the style's sprites (SDF icons in their `icon-color`; the icons of a sprite in the style's
   list are named `<sprite id>:<name>`, those of a sprite with the id `default` just `<name>`), and
   fill patterns; it evaluates the style's expressions and zoom functions, `image` among them (an
   icon's name when a sprite has it, so `coalesce` falls back to the next). When the style draws
-  images, a notice says why any are missing: a sprite at an address RustGIS won't fetch, an entry
+  images, a notice says why any are missing: a sprite at an address HuaGIS won't fetch, an entry
   of the list that can't be read, or a sprite whose download failed, which loses only its own
   icons and patterns and is tried again. From elevation it draws `color-relief` layers (a
   `color-relief-color` that is an `interpolate` or `step` on `["elevation"]`) and `hillshade`
@@ -586,7 +586,7 @@ colour off, as that basemap draws its own colours:
 
 Present PMTiles metadata must be complete, decodable and a JSON object; malformed metadata or a
 stored metadata section over **16 MiB** refuses ordinary loading, repair and reload rather than
-silently losing credits or source-layer information. RustGIS's PMTiles writer enforces the same
+silently losing credits or source-layer information. HuaGIS's PMTiles writer enforces the same
 metadata limit. This is not a limit on the archive's total size; absent metadata remains supported.
 MBTiles metadata names and values must be text: unreadable or NULL metadata cells also produce an
 error rather than being silently skipped. Native MBTiles loading, repair and reload refuse more
@@ -629,7 +629,7 @@ that already shows then takes it off). Toggling the checkbox keeps the gallery o
 choose a basemap; choosing one closes it. For many
 more (OpenStreetMap, Esri, NASA and others), follow **Install the Basemaps plugin** under them,
 which opens the Plugin Manager at the
-[Basemaps plugin](https://plugins.rustgis.app/catalog/basemaps/); it adds a tab of public
+[Basemaps plugin](https://plugins.huagis.app/catalog/basemaps/); it adds a tab of public
 basemaps. Add any other with **Add Tile Layer…** at the bottom of the Basemap gallery.
 The gallery lists the map's tile layers: show or hide them, change their opacity and order, or
 remove them. The Layers pane lists them too, at their place in the drawing order: a basemap
@@ -666,7 +666,7 @@ Search). CLI, Python, MCP and the Assistant use
 `map.reloadTiles={"index":0}`; `"name"` or catalog `"id"` can select the archive instead.
 No replacement path is accepted. The desktop app also watches the archive (and an MBTiles file's
 `-wal` and `-journal`) and marks its row **(changed on disk)** with a notification offering
-**Reload Data**; see [Changed on disk](index.md#reload-data). RustGIS doesn't reload it until you choose.
+**Reload Data**; see [Changed on disk](index.md#reload-data). HuaGIS doesn't reload it until you choose.
 Reload rereads that archive's metadata and tiles without clearing other archives or web layers.
 The layer keeps its name, visibility, opacity, blend, drawing order, source-layer visibility,
 style and other presentation settings; the map's view stays where it is. Undo cannot restore
@@ -714,8 +714,8 @@ can still draw other tiles from such an archive; reload and repair require the r
 entire index to pass these checks before changing the source or dropping cached data.
 
 Neither action is available for local archives in the web app, or for remote tile services.
-On Windows, an open MBTiles file may not be replaceable while RustGIS holds it open: reload
-does not bypass that operating-system restriction. Close RustGIS before replacing the file,
+On Windows, an open MBTiles file may not be replaceable while HuaGIS holds it open: reload
+does not bypass that operating-system restriction. Close HuaGIS before replacing the file,
 then reopen the project, or write to a different path and use **Repair Data Source…**.
 
 **Source layers.** A vector PMTiles or MBTiles archive lists its source layers (the
@@ -728,7 +728,7 @@ archive's `sourceLayers` once its header is read, and `map.setTiles` takes `"hid
 off is an edit to undo, and a project keeps which are off.
 
 Tiles load in the background and the map fills in as they arrive, with coarser tiles standing in
-meanwhile; exports and `rustgis-cli` wait for them. On the globe and in other projections the
+meanwhile; exports and `huagis-cli` wait for them. On the globe and in other projections the
 tiles are reprojected. From scripts: `map.addTiles`, `map.removeTiles`, `map.setTiles`,
 `map.zoomToTiles` and `map.tiles`. `map.addTiles` accepts optional `"bounds": [west, south, east,
 north]` in longitude/latitude; `service.add` retains the bounds advertised by map and tile services.
@@ -751,7 +751,7 @@ it away), and `map.expandTiles` shows or hides it (as `layer.expand` does a laye
 an edit to undo). A project keeps a layer's legends and whether they show.
 
 ```sh
-rustgis-cli run --cmd 'service.add={"url":"https://wms.geo.admin.ch/","layer":"ch.swisstopo.geologie-swissgeocover2d_lines"}' --cmd 'map.tiles={}'
+huagis-cli run --cmd 'service.add={"url":"https://wms.geo.admin.ch/","layer":"ch.swisstopo.geologie-swissgeocover2d_lines"}' --cmd 'map.tiles={}'
 ```
 
 ### Other worlds
@@ -777,7 +777,7 @@ saved with the map.
 The basemaps come from [OpenPlanetaryMap](https://www.openplanetary.org/opm) and
 [USGS Astrogeology](https://astrogeology.usgs.gov/). OpenPlanetaryMap's mosaics sit in storage
 that browsers can't read from another site, and USGS serves its mosaics in lon/lat only, so both
-are read through the opengeos tile service (`tiles.geolibre.app`, shared with GeoLibre), which
+are read through the huagis tile service (`tiles.geolibre.app`, shared with GeoLibre), which
 adds what browsers need, reprojects the USGS mosaics and caches the tiles. From scripts:
 `map.body={"name": "mars"}` (`"basemap"` picks another of its basemaps, or `false` adds none, still
 taking other bodies' basemaps off) and `map.bodies`.
@@ -793,10 +793,10 @@ The world outline and the World Atlas sample's countries show Natural Earth's de
 borders, which are built in, or the borders as one of 31 countries sees them: Natural Earth's
 [points of view](https://www.naturalearthdata.com/blog/admin-0-countries-point-of-views/), from
 Argentina to Vietnam. Choose one in **Settings › Language › Worldview**, set `RUSTGIS_WORLDVIEW`
-to its code (such as `chn`, `ind` or `usa`), or pass `--worldview` to `rustgis-cli`.
+to its code (such as `chn`, `ind` or `usa`), or pass `--worldview` to `huagis-cli`.
 
 A point of view isn't part of the app: it is downloaded from
-[source.coop](https://source.coop/opengeos/data/rustgis/worldviews) when you choose it, and the
+[source.coop](https://source.coop/huagis/data/huagis/worldviews) when you choose it, and the
 desktop app and the command line keep it in the cache folder, so it is downloaded once; the web
 app downloads it again in each session. **Detail**, at the top of the same menu, sets how much:
 
@@ -807,9 +807,9 @@ app downloads it again in each session. **Detail**, at the top of the same menu,
   that cost away from it; the globe and other projections draw it in full. With the default
   worldview, this downloads the detailed version of the built-in borders.
 
-`rustgis-cli` takes `--worldview-detail original`. The map keeps the borders it shows until the
+`huagis-cli` takes `--worldview-detail original`. The map keeps the borders it shows until the
 download arrives, and says so if it fails. Until
-you choose one, RustGIS shows China's view when the system's time zone is mainland China's
+you choose one, HuaGIS shows China's view when the system's time zone is mainland China's
 (such as `Asia/Shanghai`) or its first locale is `zh-CN`, downloading it the same way, and the
 default borders everywhere else. Your choice is kept for the next start. An untouched sample
 project switches its countries when the new borders arrive; others keep the layer they have.
@@ -823,12 +823,12 @@ the Layers pane (also on the menus of the map's tab and of its entry in the Brow
 in view). The dialog also takes a projected EPSG code (such as `3035`, `32633` for UTM zone
 33N or `2056` for Switzerland) or an ESRI code, the one `.prj` files and ArcGIS name (such as
 `ESRI:102033` for South America Albers Equal Area Conic, or `ESRI:54030` for World Robinson). A
-code whose projection method RustGIS can't compute is refused with the reason, rather than drawn
+code whose projection method HuaGIS can't compute is refused with the reason, rather than drawn
 in another projection. The codes are those of the EPSG registry v13.102 and PROJ 9.9.0's ESRI
 codes, so a system added to EPSG recently (such as `11476`, SIRGAS-Chile 2025 / UTM zone 19S) is
 there too. Projections and datum transformations are computed by
-[terrio-crs](https://github.com/opengeos/terrio), as PROJ 9.9.0 computes them. On the desktop, the
-command line, Python and the phone apps, datum shift grids are read from RustGIS's own grid folder
+[terrio-crs](https://github.com/huagis/terrio), as PROJ 9.9.0 computes them. On the desktop, the
+command line, Python and the phone apps, datum shift grids are read from HuaGIS's own grid folder
 (`datum-grids` in its app data), then from those PROJ and terrio use on the computer
 (`TERRIO_GRID_DIR`, `PROJ_DATA`, `PROJ_LIB`, PROJ's user folder, terrio's download cache), so grids
 installed for PROJ count; a grid a definition names by its path is never read. A datum whose most
@@ -848,13 +848,13 @@ grids, not the server's other files such as deformation models):
 - Each download is said, with its size, and so is each that fails (not tried again until the
   setting is turned off and on). An answer that isn't a grid file is refused.
 - Turned off, grids already downloaded stay in use, and downloads already under way finish. On a
-  computer, delete the `datum-grids` folder and start RustGIS again to stop using them (grids
+  computer, delete the `datum-grids` folder and start HuaGIS again to stop using them (grids
   installed for PROJ are still used). The web app keeps a grid for the session only.
 - Grids are downloaded three at a time, those a file read waits for first: at most 16 each time
   the setting is turned on, and none is started once 2 GB of grids have been kept; past that, the grid is said
   to be not downloaded. Turning the setting off drops those not started yet.
 
-RustGIS supports a subset of Esri's projected systems, checked against
+HuaGIS supports a subset of Esri's projected systems, checked against
 PROJ at representative points; unsupported codes such as World Miller (`ESRI:54003`) and the
 two-point oblique Mercators (`ESRI:53025`, `ESRI:54025`) are refused as unknown codes. The presets:
 
@@ -902,7 +902,7 @@ shift PROJ picks for the pair, not one through WGS 84), and its vertices are edi
 where they are drawn; Web Mercator, the globe and world projections draw through
 longitude/latitude. To open every new
 session in a projection, set it in **Settings › Start-up › Projection**. Robinson, Equal
-Earth, Natural Earth, Winkel Tripel and Eckert IV are computed by RustGIS itself on a sphere,
+Earth, Natural Earth, Winkel Tripel and Eckert IV are computed by HuaGIS itself on a sphere,
 so EPSG:8857 (Equal Earth) works too. So is the sinusoidal projection, on a sphere or an
 ellipsoid: MODIS rasters, whose GeoTIFFs give it as their own projection, open and draw, and
 World, Sphere and Africa Sinusoidal (`ESRI:54008`, `53008`, `102011`) can be the map's.
@@ -940,7 +940,7 @@ or the Assistant). New maps are drawn in it, starting where the active map is lo
 empty layers from **Layer Templates** hold their coordinates in it, so features drawn in them are
 stored in its units. Maps and layers already in the project keep their own systems. A system in
 degrees, or one without an EPSG or ESRI code, can't be a map's projection: new maps then stay in
-Web Mercator, and RustGIS says why. A project without one works as before.
+Web Mercator, and HuaGIS says why. A project without one works as before.
 
 Tools follow it too. A tool that works in longitude/latitude (on a layer in degrees, or one that
 always does) gives its new layers in the project's system, converted, and with it as their own, so
@@ -964,7 +964,7 @@ longitude/latitude, gives none, nor does a raster read as WGS 84 because its coo
 degrees; one that names WGS 84 or another system in degrees gives that, and new maps then stay in
 Web Mercator. A raster read in place gives its system once its pixels have arrived, at the next
 change to the project. The setting and the option are saved with the project;
-an older RustGIS refuses a project that has them (it needs `project-crs`) rather than saving it
+an older HuaGIS refuses a project that has them (it needs `project-crs`) rather than saving it
 again without them.
 
 In the **Coordinate System** dialog, **Use the project's** and **Use the first layer's** pick the
@@ -1052,7 +1052,7 @@ Two more settings in the same menu apply to every type, and are saved with the m
   command) goes back to it. The MGRS names take the same color, fully opaque. Major and minor
   lines keep their widths.
 
-Neither setting shows or hides the grid. A project that uses either needs a RustGIS that knows
+Neither setting shows or hides the grid. A project that uses either needs a HuaGIS that knows
 it: an older one refuses to open it rather than drop the setting.
 
 **Global** shows a globe; **Local** a flat view centred where you are (azimuthal equidistant;

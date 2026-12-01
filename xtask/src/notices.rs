@@ -35,7 +35,7 @@ const PHONES: &[&str] = &["aarch64-linux-android", "x86_64-linux-android", "aarc
 /// (output file, package manifest or "" for the whole workspace, what it covers, the targets or
 /// none for `about.toml`'s).
 const FILES: &[(&str, &str, &str, &[&str])] = &[
-    ("THIRD-PARTY-LICENSES.txt", "", "RustGIS (the desktop app, the command line and the web app)", &[]),
+    ("THIRD-PARTY-LICENSES.txt", "", "HuaGIS (the desktop app, the command line and the web app)", &[]),
     ("apps/rustgis-python/THIRD-PARTY-LICENSES.txt", "apps/rustgis-python/Cargo.toml", "the rustgis Python package", &[]),
     ("apps/rustgis-mobile/THIRD-PARTY-LICENSES.txt", "apps/rustgis-mobile/Cargo.toml", "the RustGIS mobile apps (Android and iOS)", PHONES),
 ];
@@ -252,10 +252,10 @@ pub fn render(
     let rule = "=".repeat(100);
     let mut out = format!(
         "Third-party software notices for {what}\n\n\
-         RustGIS is licensed under the Apache License 2.0 (see LICENSE). It is built with the\n\
+         HuaGIS is licensed under the Apache License 2.0 (see LICENSE). It is built with the\n\
          open-source Rust crates below, each under its own licence, whose copyright notices and terms\n\
          are reproduced here, followed by the NOTICE files the crates ship, then by the code and data\n\
-         from other projects in RustGIS's own crates. Generated from Cargo.lock and\n\
+         from other projects in HuaGIS's own crates. Generated from Cargo.lock and\n\
          xtask/src/notices.rs by `cargo xtask notices`.\n"
     );
     for (name, body, names) in &texts {
@@ -384,8 +384,8 @@ mod tests {
             ],
         });
         let notice = |m: &str| if m == "/a/Cargo.toml" { vec![("NOTICE".to_string(), "Notice of a\n".to_string())] } else { Vec::new() };
-        let out = render(&about, "RustGIS", &notice, &[]);
-        assert!(out.starts_with("Third-party software notices for RustGIS\n\nRustGIS is licensed"));
+        let out = render(&about, "HuaGIS", &notice, &[]);
+        assert!(out.starts_with("Third-party software notices for HuaGIS\n\nHuaGIS is licensed"));
         assert_eq!(out.matches("MIT License\nUsed by: a, b, c\n").count(), 1);
         assert!(out.contains("Copyright A\n\nPermission is granted.\n"));
         // Only RustGIS's own crates use that Apache text, so it is left out.

@@ -166,7 +166,7 @@ fn a_project_reads_into_layers_in_tree_order_with_their_styles() {
     assert_eq!(field, "class");
     assert_eq!(classes.iter().map(|c| c.0.as_str()).collect::<Vec<_>>(), ["motorway", "track"]);
     assert_eq!(classes[1].1.stroke.a(), 0, "not rendered: hidden");
-    assert_eq!(other.stroke.a(), 0, "a marker line only: nothing RustGIS draws");
+    assert_eq!(other.stroke.a(), 0, "a marker line only: nothing HuaGIS draws");
     let motorway = &class_strokes["motorway"];
     assert_eq!(motorway.len(), 2);
     assert_eq!((motorway[0].cap, motorway[0].level, motorway[1].level), (LineCap::Butt, Some(0), Some(3)));
@@ -485,7 +485,7 @@ fn a_labels_buffer_and_letter_spacing_carry_over_in_their_units() {
     assert!((c.halo_width.unwrap() - 72.0 / 25.4).abs() < 1e-4);
     let (c, _) = read(r#"<text-style fieldName="name" fontLetterSpacing="junk"><text-buffer bufferDraw="0" bufferSize="3"/></text-style>"#);
     assert_eq!((c.halo, c.halo_color, c.halo_width, c.spacing), (false, None, None, 0.0));
-    // Crafted sizes stay within RustGIS's ranges.
+    // Crafted sizes stay within HuaGIS's ranges.
     let (c, _) =
         read(r#"<text-style fieldName="name" fontLetterSpacing="1e30"><text-buffer bufferDraw="1" bufferSize="1e30"/></text-style>"#);
     assert_eq!((c.halo_width, c.spacing), (Some(10.0), 50.0));
@@ -558,7 +558,7 @@ fn a_labels_background_and_offset_carry_over_in_their_units() {
     );
     assert_eq!(c.background.and_then(|b| b.fill), Some(Rgba::rgb(1, 2, 3)));
     assert!(report.notes.iter().any(|n| n.text.contains("patterns or gradients")), "{:?}", report.notes);
-    // Crafted sizes stay within RustGIS's ranges.
+    // Crafted sizes stay within HuaGIS's ranges.
     let (c, _) = read(
         r#"<text-style fieldName="nr"><background shapeDraw="1" shapeSizeX="1e30" shapeSizeY="-5" shapeBorderWidth="1e30" shapeRadiiX="1e30" shapeRadiiY="1e30"/></text-style>"#,
     );
@@ -625,7 +625,7 @@ fn a_labels_wrapping_and_repeat_carry_over() {
     assert_eq!((follow("3"), follow("5"), follow("4")), (TextAlign::Right, TextAlign::Left, TextAlign::Center));
     // Without a `<text-format>` too, as QGIS defaults to following the placement.
     assert_eq!(read(r#"<placement placement="1" quadOffset="3"/>"#).0.line_align, TextAlign::Right);
-    // A shortest line length, and justified lines: as near as RustGIS draws them, and noted.
+    // A shortest line length, and justified lines: as near as HuaGIS draws them, and noted.
     let (c, report) = read(r#"<text-format autoWrapLength="1e9" useMaxLineLengthForAutoWrap="0" multilineAlign="4"/>"#);
     assert_eq!((c.wrap_length, c.line_align), (crate::symbology::MAX_WRAP_LENGTH, TextAlign::Center));
     for part in ["shortest line length", "justified"] {
@@ -637,7 +637,7 @@ fn a_labels_wrapping_and_repeat_carry_over() {
     let (c, report) = read(r#"<placement placement="1" repeatDistance="30"/>"#);
     assert_eq!(c.repeat, None);
     assert!(report.notes.is_empty(), "QGIS repeats no label off a line: {:?}", report.notes);
-    // Within RustGIS's range; one of no number is none.
+    // Within HuaGIS's range; one of no number is none.
     let (c, _) = read(r#"<placement placement="2" repeatDistance="0.001" repeatDistanceUnits="Point"/>"#);
     assert_eq!(c.repeat, Some(10.0));
     let (c, _) = read(r#"<placement placement="2" repeatDistance="lots"/>"#);
@@ -647,7 +647,7 @@ fn a_labels_wrapping_and_repeat_carry_over() {
     assert_eq!(c.repeat, Some(30.0));
     let (c, _) = read(r#"<placement placement="2" repeatDistance="30" repeatDistanceUnit="1"/>"#);
     assert!(c.repeat.is_some_and(|r| (r - 30.0 * 72.0 / 25.4).abs() < 1e-3), "{:?}", c.repeat);
-    // Round polygons RustGIS labels once, and says so.
+    // Round polygons HuaGIS labels once, and says so.
     let (c, report) = read(r#"<placement placement="7" repeatDistance="30"/>"#);
     assert_eq!(c.repeat, None);
     assert!(report.notes.iter().any(|n| n.text.contains("repeated round polygons")), "{:?}", report.notes);
@@ -930,7 +930,7 @@ fn raster_renderers_read_as_rustgis_raster_styles() {
     }
 }
 
-/// QGIS's annotation items come in as graphics, in z order, with their look; what RustGIS draws
+/// QGIS's annotation items come in as graphics, in z order, with their look; what HuaGIS draws
 /// differently or not at all is noted.
 #[test]
 fn annotations_carry_over_as_graphics() {
@@ -1403,7 +1403,7 @@ fn marker_symbols_of_several_layers_carry_over_as_marks_turned_by_their_field() 
     assert!(report.notes.iter().any(|n| n.text.contains("data-defined")), "{:?}", report.notes);
 }
 
-const SVG_LIBRARY: &str = "SVG markers whose file isn't beside the project or style (or is one of QGIS's own SVG library, which RustGIS doesn't include), drawn as circles";
+const SVG_LIBRARY: &str = "SVG markers whose file isn't beside the project or style (or is one of QGIS's own SVG library, which HuaGIS doesn't include), drawn as circles";
 
 /// An SVG marker layer showing `file`, 4 mm wide, with `extra` settings.
 fn svg_marker(file: &str, extra: &str) -> String {
@@ -1467,7 +1467,7 @@ fn svg_markers_draw_their_file_read_once_from_the_style_folder() {
             <Option value="3" type="int" name="type"/></Option></Option></Option></data_defined_properties></layer>"#,
         )
     };
-    let expression = "SVG markers whose image comes from a field or an expression, which RustGIS doesn't evaluate, drawn as circles";
+    let expression = "SVG markers whose image comes from a field or an expression, which HuaGIS doesn't evaluate, drawn as circles";
     for qml in [marker_qml("1", &by_expression("")), line(&by_expression(""))] {
         let mut report = Report::default();
         super::read_style(&qml, "Pins", "", &mut svg_reader(""), &mut report).unwrap();
@@ -1513,13 +1513,13 @@ fn svg_markers_rustgis_cant_draw_are_circles_in_their_colour_and_say_why() {
         (
             "https://example.invalid/a.svg",
             "/styles",
-            "SVG markers whose image is at a web address, which RustGIS doesn't fetch, drawn as circles",
+            "SVG markers whose image is at a web address, which HuaGIS doesn't fetch, drawn as circles",
         ),
-        ("//host/share/a.svg", "/styles", "SVG markers whose image is on a network share, which RustGIS doesn't open, drawn as circles"),
+        ("//host/share/a.svg", "/styles", "SVG markers whose image is on a network share, which HuaGIS doesn't open, drawn as circles"),
         (
             "attachment:///a.svg",
             "/styles",
-            "SVG markers whose image is kept inside the .qgz project, which RustGIS doesn't read it from, drawn as circles",
+            "SVG markers whose image is kept inside the .qgz project, which HuaGIS doesn't read it from, drawn as circles",
         ),
         (
             "C:a.svg",
@@ -1832,7 +1832,7 @@ fn raster_image_markers_read_a_file_address_as_the_file_it_names() {
     assert!(asked.borrow().is_empty(), "{:?}", asked.borrow());
     assert_eq!(
         report.notes.iter().map(|n| n.text.as_str()).collect::<Vec<_>>(),
-        ["raster image markers whose image is a relative file name with `://` in it, which RustGIS doesn't read, drawn as circles"]
+        ["raster image markers whose image is a relative file name with `://` in it, which HuaGIS doesn't read, drawn as circles"]
     );
     // A relative name that starts with a separator isn't joined to a project at a drive's root into a share
     // (`.//host/share` from `/` is `//host/share`), though a project that is itself on a share reads its own.
@@ -1852,7 +1852,7 @@ fn raster_image_markers_read_a_file_address_as_the_file_it_names() {
             assert!(asked.borrow().is_empty(), "{file} from {dir}: {:?}", asked.borrow());
             assert_eq!(
                 report.notes.iter().map(|n| n.text.as_str()).collect::<Vec<_>>(),
-                ["raster image markers whose image is on a network share, which RustGIS doesn't open, drawn as circles"],
+                ["raster image markers whose image is on a network share, which HuaGIS doesn't open, drawn as circles"],
                 "{file} from {dir}"
             );
         } else {
@@ -1908,7 +1908,7 @@ fn a_raster_image_from_an_expression_is_noted_as_one_not_as_no_image() {
         <Option name="type" value="3" type="int"/></Option></Option></Option></data_defined_properties></layer>"#
         )
     };
-    let from = "raster image markers whose image comes from a field or an expression, which RustGIS doesn't evaluate, drawn as circles";
+    let from = "raster image markers whose image comes from a field or an expression, which HuaGIS doesn't evaluate, drawn as circles";
     let generic = "data-defined symbol settings (from fields or expressions)";
     let mut read = |_: &str, _: Option<&SvgColours>| Ok(("QUJD".to_string(), 1.0, false));
     let mut report = Report::default();
@@ -1954,7 +1954,7 @@ fn raster_image_markers_that_cant_be_drawn_are_circles_saying_why() {
         ("", "raster image markers with no image, drawn as circles"),
         (
             "https://example.invalid/pin.png",
-            "raster image markers whose image is at a web address, which RustGIS doesn't fetch, drawn as circles",
+            "raster image markers whose image is at a web address, which HuaGIS doesn't fetch, drawn as circles",
         ),
         ("pins/a.png", "raster image markers whose image file is relative to a folder the import wasn't given, drawn as circles"),
         (
@@ -1963,28 +1963,28 @@ fn raster_image_markers_that_cant_be_drawn_are_circles_saying_why() {
         ),
         (
             "attachment:///abc_a.png",
-            "raster image markers whose image is kept inside the .qgz project, which RustGIS doesn't read it from, drawn as circles",
+            "raster image markers whose image is kept inside the .qgz project, which HuaGIS doesn't read it from, drawn as circles",
         ),
-        ("\\\\host\\share\\a.png", "raster image markers whose image is on a network share, which RustGIS doesn't open, drawn as circles"),
-        ("//host/share/a.png", "raster image markers whose image is on a network share, which RustGIS doesn't open, drawn as circles"),
+        ("\\\\host\\share\\a.png", "raster image markers whose image is on a network share, which HuaGIS doesn't open, drawn as circles"),
+        ("//host/share/a.png", "raster image markers whose image is on a network share, which HuaGIS doesn't open, drawn as circles"),
         // A web address written after `file:` is still one, whatever else its form looks like.
         (
             "file://https://example.invalid/a.png",
-            "raster image markers whose image is at a web address, which RustGIS doesn't fetch, drawn as circles",
+            "raster image markers whose image is at a web address, which HuaGIS doesn't fetch, drawn as circles",
         ),
         (
             "file:https://example.invalid/a.png",
-            "raster image markers whose image is at a web address, which RustGIS doesn't fetch, drawn as circles",
+            "raster image markers whose image is at a web address, which HuaGIS doesn't fetch, drawn as circles",
         ),
-        ("file://host/share/a.png", "raster image markers whose image is on a network share, which RustGIS doesn't open, drawn as circles"),
+        ("file://host/share/a.png", "raster image markers whose image is on a network share, which HuaGIS doesn't open, drawn as circles"),
         // A share written so that decoding leaves a space before it, which `absolute` would trim.
         (
             "file:%20%2F%2Fhost/share/a.png",
-            "raster image markers whose image is on a network share, which RustGIS doesn't open, drawn as circles",
+            "raster image markers whose image is on a network share, which HuaGIS doesn't open, drawn as circles",
         ),
         (
             "file:%09%5C%5Chost%5Cshare%5Ca.png",
-            "raster image markers whose image is on a network share, which RustGIS doesn't open, drawn as circles",
+            "raster image markers whose image is on a network share, which HuaGIS doesn't open, drawn as circles",
         ),
         ("/data/gone.png", "raster image markers whose image file doesn't open, drawn as circles"),
     ];
@@ -2132,7 +2132,7 @@ fn label_expressions_and_data_defined_label_settings_carry_over() {
         (Some(r#""value" / 5 + 6"#), Some(r#""kind""#), Some(r#""angle""#))
     );
     assert!(!report.notes.iter().any(|n| n.text.contains("data-defined")), "{:?}", report.notes);
-    // A size in millimetres, QGIS 2's counterclockwise rotation, and one RustGIS has no place for.
+    // A size in millimetres, QGIS 2's counterclockwise rotation, and one HuaGIS has no place for.
     let qml = |unit: &str, props: &str| {
         format!(
             r#"<qgis version="3.40.0"><labeling type="simple"><settings><text-style fieldName="name" fontSize="3" fontSizeUnit="{unit}"/>
@@ -2228,7 +2228,7 @@ fn data_defined_symbol_settings_carry_over_as_expressions() {
     let mut report = Report::default();
     let s = read_style(&line, "roads", &mut report).unwrap();
     let by = s.symbol_by.unwrap();
-    // QGIS's map scale read as RustGIS's.
+    // QGIS's map scale read as HuaGIS's.
     let k = QGIS_SCALE;
     assert_eq!(by.stroke_width.as_deref(), Some(format!("(if((@map_scale / {k}) < 4656581, 1.0, 0)) * 1.333333").as_str()), "{by:?}");
     assert_eq!(by.stroke.as_deref(), Some("color_rgb(255, 0, 0)"));
@@ -2364,7 +2364,7 @@ fn a_rule_based_renderer_classes_each_feature_by_the_first_rule_it_meets() {
     assert_eq!(at(None), named(&[Some("a"), Some("big"), Some("fn"), Some("inner"), None]));
 }
 
-/// A categorized renderer by an expression is Unique Values by that expression (as RustGIS reads
+/// A categorized renderer by an expression is Unique Values by that expression (as HuaGIS reads
 /// it), each category a class; graduated ranges by an expression are still left out, noted.
 #[test]
 fn a_categorized_renderer_by_an_expression_classes_by_it() {
@@ -2382,7 +2382,7 @@ fn a_categorized_renderer_by_an_expression_classes_by_it() {
     let named = |v: &[Option<&str>]| v.iter().map(|k| k.map(str::to_string)).collect::<Vec<_>>();
     assert_eq!(rule_classes(&l, None), named(&[Some("A"), None, Some("A")]));
 
-    // The map's scale reads as RustGIS's; a field alone (quoted or not) is still a field.
+    // The map's scale reads as HuaGIS's; a field alone (quoted or not) is still a field.
     let by = |attr: &str| {
         let qml = format!(
             r#"<qgis version="3.40.0"><renderer-v2 type="categorizedSymbol" attr="{attr}"><categories><category value="1" symbol="0" label="One"/></categories>
@@ -2849,7 +2849,7 @@ fn diagrams_carry_over_as_pie_diagrams() {
     let mut layer = crate::Layer::new(1, ds);
     s.apply(&mut layer);
     assert_eq!(layer.diagram, Some(d));
-    // A style with no diagram RustGIS draws (here a text diagram) leaves the layer's own.
+    // A style with no diagram HuaGIS draws (here a text diagram) leaves the layer's own.
     read("text").0.apply(&mut layer);
     assert!(layer.diagram.is_some());
 
@@ -2862,10 +2862,10 @@ fn diagrams_carry_over_as_pie_diagrams() {
     let (s, report) = read("pie-scaled");
     let DiagramSize::Scaled { min_size, max_size, min, max } = s.diagram.unwrap().size else { panic!("not scaled") };
     assert!(min_size == crate::diagram::MIN_SIZE && (max_size - mm(10.0)).abs() < 1e-3 && min == 0.0 && max == 400.0);
-    assert!(said(&report, "smaller than RustGIS draws them"), "{:?}", report.notes);
+    assert!(said(&report, "smaller than HuaGIS draws them"), "{:?}", report.notes);
     assert!(!said(&report, "not by"), "{:?}", report.notes);
 
-    // Histograms and stacked bars are left out, noted: RustGIS's bars draw shares, not values.
+    // Histograms and stacked bars are left out, noted: HuaGIS's bars draw shares, not values.
     for (name, part) in [
         ("histogram", "its histogram diagrams"),
         ("histogram-scaled", "its histogram diagrams"),
@@ -2883,7 +2883,7 @@ fn diagrams_carry_over_as_pie_diagrams() {
     let mut report = Report::default();
     assert!(read_style(&text, "polygons", &mut report).unwrap().diagram.is_some());
     assert!(said(&report, "sized by the sum of their categories, not by `value`"), "{:?}", report.notes);
-    // A text diagram has no RustGIS counterpart.
+    // A text diagram has no HuaGIS counterpart.
     let (s, report) = read("text");
     assert!(s.diagram.is_none());
     assert!(said(&report, "its diagrams (of the kind Text)"), "{:?}", report.notes);
@@ -2932,19 +2932,19 @@ fn diagrams_carry_over_as_pie_diagrams() {
         style(&qml(r##"<DiagramCategory enabled="1"><attribute field="&quot;a&quot; * 2" color="#ff0000"/></DiagramCategory>"##, ""));
     assert!(d.is_none());
     assert!(said(&report, "no category from a field"), "{:?}", report.notes);
-    // Too large, or too wide an outline: drawn at RustGIS's largest, noted.
+    // Too large, or too wide an outline: drawn at HuaGIS's largest, noted.
     let (d, report) = style(&qml(
         r##"<DiagramCategory enabled="1" width="150" penWidth="5"><attribute field="a" color="#ff0000"/></DiagramCategory>"##,
         "",
     ));
     assert!(matches!(d.unwrap().size, DiagramSize::Fixed(r) if r == crate::diagram::MAX_SIZE));
-    assert!(said(&report, "larger than RustGIS draws them") && said(&report, "outline, wider"), "{:?}", report.notes);
+    assert!(said(&report, "larger than HuaGIS draws them") && said(&report, "outline, wider"), "{:?}", report.notes);
     for (width, floored) in [("0", true), ("0.1", true), ("2", false)] {
         let (_, report) = style(&qml(
             &format!(r##"<DiagramCategory enabled="1" width="{width}"><attribute field="a" color="#ff0000"/></DiagramCategory>"##),
             "",
         ));
-        assert_eq!(said(&report, "smaller than RustGIS draws them"), floored, "{width}: {:?}", report.notes);
+        assert_eq!(said(&report, "smaller than HuaGIS draws them"), floored, "{width}: {:?}", report.notes);
     }
     // Between two values: the zero minimum radius is noted independently of the value range.
     let scaled = |lower: &str| {
@@ -2955,7 +2955,7 @@ fn diagrams_carry_over_as_pie_diagrams() {
     let (_, report) = style(&scaled("100"));
     assert!(said(&report, "from a lower value other than 0"), "{:?}", report.notes);
     let (_, report) = style(&scaled("0"));
-    assert!(said(&report, "smaller than RustGIS draws them"), "{:?}", report.notes);
+    assert!(said(&report, "smaller than HuaGIS draws them"), "{:?}", report.notes);
     assert!(!said(&report, "from a lower value other than 0"), "{:?}", report.notes);
     // Several diagrams of a kind left out: only that is said.
     let two = r##"<DiagramCategory enabled="1"><attribute field="a" color="#ff0000"/></DiagramCategory><DiagramCategory enabled="1"><attribute field="b" color="#ff0000"/></DiagramCategory>"##;
@@ -2992,7 +2992,7 @@ fn diagrams_carry_over_as_pie_diagrams() {
     assert!(
         said(
             &report,
-            r#"1 diagram category with a label of its own, which RustGIS's legend shows by its field (the first: a as "Apples")"#
+            r#"1 diagram category with a label of its own, which HuaGIS's legend shows by its field (the first: a as "Apples")"#
         ),
         "{:?}",
         report.notes
@@ -3002,7 +3002,7 @@ fn diagrams_carry_over_as_pie_diagrams() {
         "",
     ));
     assert!(
-        said(&report, "2 diagram categories with a label of their own, which RustGIS's legend shows by their fields"),
+        said(&report, "2 diagram categories with a label of their own, which HuaGIS's legend shows by their fields"),
         "{:?}",
         report.notes
     );
@@ -3145,7 +3145,7 @@ fn groups_past_the_limits_put_their_layers_in_the_group_holding_them() {
     let p = read_project(&qgs, "", &mut report).unwrap();
     assert_eq!(p.groups.len(), crate::MAX_GROUP_DEPTH);
     assert_eq!((p.layers[0].group, p.layers[0].checked, p.layers[0].visible), (Some(crate::MAX_GROUP_DEPTH - 1), false, false));
-    assert!(report.notes.iter().any(|n| n.text.contains("groups past RustGIS's 8 levels") && n.text.contains("(2)")), "{:?}", report.notes);
+    assert!(report.notes.iter().any(|n| n.text.contains("groups past HuaGIS's 8 levels") && n.text.contains("(2)")), "{:?}", report.notes);
 
     // The ninth group drawn as one: its group layer isn't a layer, and its opacity is noted as
     // left out (its layer went in the eighth group).
@@ -3157,7 +3157,7 @@ fn groups_past_the_limits_put_their_layers_in_the_group_holding_them() {
     let p = read_project(&drawn, "", &mut report).unwrap();
     assert_eq!(p.layers.iter().map(|l| l.name.as_str()).collect::<Vec<_>>(), ["a"]);
     assert!(
-        report.notes.iter().any(|n| n.text.contains("drawn as one past RustGIS's group limits give their layers (1: L9 (opacity))")),
+        report.notes.iter().any(|n| n.text.contains("drawn as one past HuaGIS's group limits give their layers (1: L9 (opacity))")),
         "{:?}",
         report.notes
     );
@@ -3204,7 +3204,7 @@ fn groups_past_the_limits_put_their_layers_in_the_group_holding_them() {
 #[test]
 fn blending_modes_read_by_the_numbers_qgis_saves() {
     // QGIS saves its own numbers (measured, QGIS 4.2): 6 is Multiply; Qt's 13 is not one of
-    // RustGIS's modes in them (it is QGIS's "Source"), so it is drawn as Normal with a note.
+    // HuaGIS's modes in them (it is QGIS's "Source"), so it is drawn as Normal with a note.
     for (number, blend, noted) in [
         (0, Blend::Normal, false),
         (1, Blend::Lighten, false),
@@ -3270,7 +3270,7 @@ fn temporal(mode: &str, set: &[(&str, &str)]) -> String {
 }
 
 /// Bookmarks, relations, the map's rotation and time settings, in the shapes QGIS 4.2 saves
-/// them (measured): each read, and what RustGIS has no place for noted.
+/// them (measured): each read, and what HuaGIS has no place for noted.
 #[test]
 fn bookmarks_relations_and_time_read_as_qgis_saves_them() {
     let layer = |id: &str, t: &str| {
@@ -3479,7 +3479,7 @@ fn the_corpus_bookmarks_relations_and_time_settings_read_as_qgis_wrote_them() {
     }
 }
 
-/// Each provider's project in the corpus reads into the source RustGIS opens it from, as QGIS 4.2.3
+/// Each provider's project in the corpus reads into the source HuaGIS opens it from, as QGIS 4.2.3
 /// wrote it (the files needn't be there).
 #[test]
 fn the_corpus_sources_read_as_qgis_wrote_them() {
@@ -3540,7 +3540,7 @@ fn the_corpus_sources_read_as_qgis_wrote_them() {
     assert_eq!(sources, [filtered, (file(gpkg, Some("points"), None), None)]);
     let Source::Virtual { query, from: None, filter: None } = one("virtual-grouped") else { panic!() };
     assert_eq!(query, "SELECT kind, count(*) AS n FROM pts GROUP BY kind");
-    // Web services: each as the service and the layer RustGIS's service commands name (#882 10b).
+    // Web services: each as the service and the layer HuaGIS's service commands name (#882 10b).
     let none = super::WebOptions::default();
     let wfs = |layer: &str, ogc_api: bool, url: &str, filter: Option<Result<String, String>>| Source::Wfs {
         url: url.into(),
@@ -3610,7 +3610,7 @@ fn a_virtual_layer_on_another_layer_takes_its_filter_too() {
     let p2 = read_project(&qgs, "/d", &mut report).unwrap();
     let Source::File { subset, .. } = &p2.layers.iter().find(|l| l.id == "top").unwrap().source else { panic!() };
     assert_eq!(subset.as_deref(), Some("(value > 2) AND (n < 9)"));
-    // A filter past any RustGIS reads isn't kept, noted.
+    // A filter past any HuaGIS reads isn't kept, noted.
     let long = format!("value > {}", "9".repeat(rustgis_data::query::MAX_LEN));
     let qgs = format!(
         "<qgis><projectlayers>{}{}</projectlayers></qgis>",
@@ -3626,7 +3626,7 @@ fn a_virtual_layer_on_another_layer_takes_its_filter_too() {
     let v3 = p3.layers.iter().find(|l| l.id == "v").unwrap();
     assert!(matches!(&v3.source, Source::File { subset: None, .. }) && v3.definition_query.is_none(), "{:?}", v3.source);
     assert!(report.notes.iter().any(|n| n.layer == "v" && n.text.contains("too long to read")), "{:?}", report.notes);
-    // A base layer's filter past any RustGIS reads is left behind, not copied: the virtual
+    // A base layer's filter past any HuaGIS reads is left behind, not copied: the virtual
     // layer's own filter is kept, and each layer that selects from it says so.
     let base_long = format!("./a.gpkg|layername=a|subset=value &gt; {}", "9".repeat(rustgis_data::query::MAX_LEN));
     let qgs = format!(

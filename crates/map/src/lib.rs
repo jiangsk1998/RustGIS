@@ -145,7 +145,7 @@ pub struct HiddenFills {
     #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "de_class_fills")]
     pub class_fills: Vec<(symbology::ClassRef, Vec<fills::FillLayer>)>,
     /// Started by No Fill on again over a layer that kept nothing (saved with No Fill on by an
-    /// earlier RustGIS): it holds only what was hidden since, not what the first No Fill hid.
+    /// earlier HuaGIS): it holds only what was hidden since, not what the first No Fill hid.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub partial: bool,
 }
@@ -4806,7 +4806,7 @@ mod tests {
         let mut l =
             Layer::new(1, Dataset::new("p", GeometryType::Point, vec![rustgis_data::Field::new("a", rustgis_data::FieldType::Double)]));
         l.dataset.push(Some(Geometry::Point(Coord::new(0.0, 0.0))), vec![rustgis_data::Value::Float(450.0)]);
-        // None isn't written: an older RustGIS reads the layer as before.
+        // None isn't written: an older HuaGIS reads the layer as before.
         assert!(serde_json::to_value(&l).unwrap().get("marker_rotation").is_none());
         l.marker_rotation = Some(symbology::MarkerRotation { field: "a".into(), counterclockwise: true });
         let v = serde_json::to_value(&l).unwrap();
@@ -4849,7 +4849,7 @@ mod tests {
             ]]])),
             vec![Value::Int(52_000), Value::Int(48_000)],
         );
-        // None isn't written: an older RustGIS reads the layer as before.
+        // None isn't written: an older HuaGIS reads the layer as before.
         assert!(serde_json::to_value(&l).unwrap().get("diagram").is_none());
         l.diagram = Some(diagram::DiagramSettings {
             kind: diagram::DiagramKind::Pie,

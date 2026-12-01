@@ -125,7 +125,7 @@ fn save_edits(s: &mut Session, p: &Value) -> CmdResult {
         let rows = changes.insert_rows.clone();
         let edits = rustgis_data::source::edits::Edits { updates: changes.updates, deletes: changes.deletes, inserts: changes.inserts };
         // In the system the layer holds its geometry in: the table's own, longitude/latitude for
-        // a layer a project saved before RustGIS kept a table's own coordinates, or another (the
+        // a layer a project saved before HuaGIS kept a table's own coordinates, or another (the
         // column given another SRID since), converted straight to the table's.
         let held = s.map().layer(id).ok_or("no such layer")?.dataset.coord_crs();
         let saved = match src.save(&edits, &fields, held).map_err(err)? {
@@ -192,7 +192,7 @@ fn save_edits(s: &mut Session, p: &Value) -> CmdResult {
 }
 
 /// `pg.discardEdits`: loads a layer's rows again as they are in its PostGIS table, saying how
-/// many values weren't dates RustGIS holds.
+/// many values weren't dates HuaGIS holds.
 fn discard_edits(s: &mut Session, p: &Value) -> CmdResult {
     #[cfg(target_arch = "wasm32")]
     {
@@ -221,7 +221,7 @@ fn discard_edits(s: &mut Session, p: &Value) -> CmdResult {
         let l = s.map_mut().layer_mut(id).ok_or("no such layer")?;
         l.dataset.fields = src.info().fields.clone();
         l.dataset.features = editable.features.into();
-        // Read again as the table holds it now, which a layer a project saved before RustGIS
+        // Read again as the table holds it now, which a layer a project saved before HuaGIS
         // kept a table's own coordinates takes too.
         l.dataset.held_in = src.coord_crs();
         l.selection.clear();
@@ -400,7 +400,7 @@ fn add_layer(s: &mut Session, p: &Value) -> CmdResult {
             let info = src.info();
             let mut ds = rustgis_data::Dataset::new(layer_name.clone(), info.geometry_type, info.fields.clone());
             ds.crs = u32::try_from(src.srid()).ok().filter(|&c| c != 0 && c != 4326).and_then(rustgis_data::raster::Crs::from_epsg);
-            // Held as the table holds it, when RustGIS converts its system itself.
+            // Held as the table holds it, when HuaGIS converts its system itself.
             ds.held_in = src.coord_crs();
             let n = editable.features.len() as u64;
             let read: std::collections::HashMap<u64, i64> = editable.versions.iter().copied().collect();

@@ -22,7 +22,7 @@ pub const PRESETS: &[(&str, &str, &str)] = &[
     ("robinson", "Robinson", "+proj=robin +lon_0=0 +datum=WGS84 +units=m +no_defs"),
     ("equalEarth", "Equal Earth", "+proj=eqearth +lon_0=0 +datum=WGS84 +units=m +no_defs"),
     ("naturalEarth", "Natural Earth", "+proj=natearth +lon_0=0 +datum=WGS84 +units=m +no_defs"),
-    // At Winkel's own standard parallel, acos(2/π): PROJ, and RustGIS's readers, take 0 for a
+    // At Winkel's own standard parallel, acos(2/π): PROJ, and HuaGIS's readers, take 0 for a
     // definition without one.
     ("winkelTripel", "Winkel Tripel", "+proj=wintri +lon_0=0 +lat_1=50.459776252189805 +datum=WGS84 +units=m +no_defs"),
     ("eckertIV", "Eckert IV (equal-area world)", "+proj=eck4 +lon_0=0 +datum=WGS84 +units=m +no_defs"),
@@ -157,7 +157,7 @@ pub const VN2000_UI_PROVINCES: &[(&str, f64)] = &[
     ("Đắk Lắk", 108.5),
 ];
 
-/// A parameter a preset takes (opengeos/RustGIS#517): its PROJ name and the range, in degrees,
+/// A parameter a preset takes (huagis/HuaGIS#517): its PROJ name and the range, in degrees,
 /// it is checked against.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PresetParam {
@@ -596,7 +596,7 @@ impl Projector {
         // where the map puts it.
         // An EPSG code by the same transformer as data in it (terrio-crs's catalog, with the datum
         // transformation PROJ 9.9.0 picks), so a layer in the map's own system lands where its
-        // coordinates say; it also asks whether the code needs a datum grid RustGIS doesn't have
+        // coordinates say; it also asks whether the code needs a datum grid HuaGIS doesn't have
         // (the session says so, `Session::say_grid_notes`).
         let epsg = label
             .strip_prefix("EPSG:")
@@ -1079,7 +1079,7 @@ mod tests {
         assert!(flat.validate_selection_path(&[Coord::new(178.0, -10.0), Coord::new(178.0, 10.0)]).is_err());
     }
 
-    /// Presets with parameters (opengeos/RustGIS#517): read strictly, written one way, and drawn
+    /// Presets with parameters (huagis/HuaGIS#517): read strictly, written one way, and drawn
     /// where they say, against pyproj 3.7.1 (PROJ 9.5.1).
     #[test]
     fn presets_take_parameters() {
@@ -1159,7 +1159,7 @@ mod tests {
         assert!(p.domain.contains(Coord::new(-50.0, -15.0)) && !p.domain.contains(Coord::new(-55.0, 60.0)));
     }
 
-    /// Sinusoidal (opengeos/RustGIS#563): Esri's systems draw, against pyproj 3.7.1 (PROJ 9.5.1),
+    /// Sinusoidal (huagis/HuaGIS#563): Esri's systems draw, against pyproj 3.7.1 (PROJ 9.5.1),
     /// and wrap opposite their central meridian.
     #[test]
     fn sinusoidal_codes_draw() {
@@ -1226,7 +1226,7 @@ mod tests {
         }
     }
 
-    /// ESRI codes (opengeos/RustGIS#213), against PROJ 9.9.0 (network off,
+    /// ESRI codes (huagis/HuaGIS#213), against PROJ 9.9.0 (network off,
     /// `Transformer.from_crs("EPSG:4326", "ESRI:<code>", always_xy=True)`).
     #[test]
     fn grid_notes_are_keyed_as_the_transformer_is() {
@@ -1250,7 +1250,7 @@ mod tests {
             assert!((back.x - lon).abs() < within && (back.y - lat).abs() < within, "{code}: {back:?}");
         };
         // South America Albers Equal Area Conic, with the datum transformation PROJ 9.9.0 picks for
-        // this point (South American 1969's regional one; the table RustGIS bundled before wrote
+        // this point (South American 1969's regional one; the table HuaGIS bundled before wrote
         // the first Helmert PROJ lists, 7 m off), as data in the system lands.
         check("ESRI:102033", (-60.0, -15.0), (54.229, 1_977_374.700), 0.01);
         // World Robinson, and Sphere Robinson on its own 6371 km sphere (+R).
@@ -1271,7 +1271,7 @@ mod tests {
             assert_eq!(crate::Projection::from_code(web), Ok(crate::Projection::WebMercator), "{web}");
         }
         // Not an ESRI projected system (a Hammer–Aitoff PROJ can't write as a string), not a
-        // number, too big. World Miller, left out of the table RustGIS bundled before, is drawn.
+        // number, too big. World Miller, left out of the table HuaGIS bundled before, is drawn.
         assert!(Projector::new("ESRI:54003").is_ok());
         for bad in ["ESRI:54044", "ESRI:", "ESRI:abc", "ESRI:-1", "ESRI:99999999999", "ESRI:1e5"] {
             let e = lookup(bad).unwrap_err();
@@ -1334,7 +1334,7 @@ mod tests {
         // Equal Earth by its EPSG code goes to the built-in engine too.
         let ee = Projector::new("EPSG:8857").unwrap();
         assert!(format!("{ee:?}").contains("eqearth"));
-        // Codes PostGIS's table lacked (EPSG 9020–20003, opengeos/RustGIS#198), from terrio-crs's
+        // Codes PostGIS's table lacked (EPSG 9020–20003, huagis/HuaGIS#198), from terrio-crs's
         // catalog: MAGNA-SIRGAS 2018 / Origen-Nacional, SIRGAS-Chile 2016 / UTM 19S.
         let (bogota, santiago) = (Coord::new(-74.08, 4.65), Coord::new(-70.65, -33.45));
         for (ok, proj, city) in [("EPSG:9377", "tmerc", bogota), ("epsg:9155", "utm", santiago)] {
@@ -1350,7 +1350,7 @@ mod tests {
     #[test]
     fn codes_whose_method_was_refused_draw_or_are_named() {
         // EPSG:8441 (Laborde, Madagascar), refused while its method had no implementation
-        // (opengeos/RustGIS#208), draws where PROJ does: pyproj 3.8.0 (PROJ 9.8.1) puts 47°E 19°S
+        // (huagis/HuaGIS#208), draws where PROJ does: pyproj 3.8.0 (PROJ 9.8.1) puts 47°E 19°S
         // at (459 248.289, 788 988.914).
         let laborde = Projector::new("EPSG:8441").unwrap_or_else(|e| panic!("{e}"));
         // Noted as used on the thread that built it, as a background export's map is.
@@ -1484,12 +1484,12 @@ mod tests {
             assert!(p.find_edge(p.lon0 + 180.0).is_some(), "{n}: the edge search fell back");
             checked += 1;
         }
-        // 31 when the codes came from RustGIS's own tables (Mercator, equirectangular, cylindrical
+        // 31 when the codes came from HuaGIS's own tables (Mercator, equirectangular, cylindrical
         // equal-area, Equal Earth), 6 of them Mercator from Jakarta (+pm).
         assert!(checked >= 31, "only {checked} world projections checked");
     }
 
-    /// The world presets draw where RustGIS's readers place their definitions (a map
+    /// The world presets draw where HuaGIS's readers place their definitions (a map
     /// exported in one, say): Winkel Tripel at Winkel's own parallel, which its preset gives, as
     /// PROJ 9.8.1 places it (#1701).
     #[test]

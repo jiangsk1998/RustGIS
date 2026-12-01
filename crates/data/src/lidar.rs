@@ -129,7 +129,7 @@ fn read_vlrs<R: Read + Seek>(r: &mut R, at: u64, n: u32, extended: bool, end: Op
         if end.is_some_and(|e| data_at.saturating_add(len) > e) {
             break;
         }
-        // Only the records RustGIS reads are kept, and only when small.
+        // Only the records HuaGIS reads are kept, and only when small.
         // A WKT record is 2112 whoever wrote it (libLAS wrote its own user id).
         let wanted = record == 2112 || (user == "LASF_Projection" && record == 34735) || (user == "laszip encoded" && record == 22204);
         if wanted && len <= MAX_VLR_BYTES {
@@ -168,7 +168,7 @@ fn crs_of(vlrs: &[Vlr]) -> Option<std::result::Result<(Crs, Option<String>), Str
     }
     let code = code?;
     Some(
-        Crs::from_epsg(u32::from(code)).map(|c| (c, None)).ok_or_else(|| format!("EPSG:{code} isn't a coordinate system RustGIS converts")),
+        Crs::from_epsg(u32::from(code)).map(|c| (c, None)).ok_or_else(|| format!("EPSG:{code} isn't a coordinate system HuaGIS converts")),
     )
 }
 
@@ -233,7 +233,7 @@ fn point(h: &Header, rec: &[u8]) -> Option<Point> {
 }
 
 /// Reads a LAS or LAZ file, its points kept as the file holds them, held in the coordinate system
-/// it says (or `crs` gives) when RustGIS converts it ([`Dataset::held_in`]). Points with no place
+/// it says (or `crs` gives) when HuaGIS converts it ([`Dataset::held_in`]). Points with no place
 /// in longitude/latitude are kept too, and said. Refuses files over [`MAX_POINTS`] or missing
 /// records; points with a coordinate that isn't a number are counted skips.
 pub fn read<R: Read + Seek + Send + Sync>(r: R, name: &str, crs: Option<Crs>) -> Result<(Dataset, ReadReport)> {
@@ -370,7 +370,7 @@ fn read_points<R: Read + Seek + Send + Sync>(mut r: R, name: &str, crs: Option<C
             // A damaged or cut-off file: the points before the fault, or nothing to show.
             if read == 0 {
                 return Err(bad(
-                    "its compressed points couldn't be read (a damaged file, or one written with a LAZ variant RustGIS doesn't read)",
+                    "its compressed points couldn't be read (a damaged file, or one written with a LAZ variant HuaGIS doesn't read)",
                 ));
             }
             report.messages.push(crate::loss::Note::loss(
@@ -414,7 +414,7 @@ fn read_points<R: Read + Seek + Send + Sync>(mut r: R, name: &str, crs: Option<C
     // colours never pass 255 (over every point read) is taken as 8-bit. A 16-bit file that dark
     // throughout can't be told apart, and shows dark either way.
     let wide = brightest > 255;
-    // Kept as the file holds them, held in its system when RustGIS converts it (#2032 C2f-4b).
+    // Kept as the file holds them, held in its system when HuaGIS converts it (#2032 C2f-4b).
     // Each point is converted once to be checked: one with no place in longitude/latitude is
     // kept too and counted, and a sample keeps the places for its reads to test.
     let (mut not_numbers, mut unplaced, mut beyond) = (0usize, 0usize, 0usize);

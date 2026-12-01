@@ -101,7 +101,7 @@ fn read_with_max_faces(file_name: &str, bytes: &[u8], crs: Option<Crs>, max_face
     match (crs, file_crs) {
         (Some(_), _) => {}
         (None, Some(code)) => report.messages.push(crate::loss::Note::loss(crate::loss::LossCode::AssumedCrs, format!(
-            "the file's coordinate system, EPSG:{code}, isn't one RustGIS converts (give \"crs\" as a WKT or another code): coordinates are kept as they are"
+            "the file's coordinate system, EPSG:{code}, isn't one HuaGIS converts (give \"crs\" as a WKT or another code): coordinates are kept as they are"
         ))),
         (None, None) => report
             .messages

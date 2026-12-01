@@ -1297,7 +1297,7 @@ fn a_web_saved_login_marker_is_written_where_an_older_reader_keeps_it() {
     assert!(s.connections.set_remembered(&database, true));
     let prefs: Value = serde_json::from_str(&s.connections.to_json()).unwrap();
     let row = |id: &str| prefs["connections"].as_array().unwrap().iter().find(|r| r["id"] == id).unwrap().clone();
-    // An older RustGIS clears `remembered` on a web connection, but keeps a field it doesn't know.
+    // An older HuaGIS clears `remembered` on a web connection, but keeps a field it doesn't know.
     assert_eq!(row(&web)["savedLogin"], true);
     assert!(row(&web).get("remembered").is_none());
     assert_eq!(row(&database)["remembered"], true);

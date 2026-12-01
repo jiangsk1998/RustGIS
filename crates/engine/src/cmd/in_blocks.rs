@@ -10,7 +10,7 @@
 //! rows of tiles, whatever the raster's size.
 //!
 //! The results folder is the one project format 2 writes tool results to (#1853, piece 5): beside
-//! the saved project, named after it (`Survey.rgis.data` for `Survey.rgis`), or in RustGIS's own
+//! the saved project, named after it (`Survey.rgis.data` for `Survey.rgis`), or in HuaGIS's own
 //! folder for a project not saved yet; the result says where its file went. Only the desktop
 //! reads files in place, so none of this is built for the browser.
 
@@ -254,7 +254,7 @@ pub(crate) fn plan_read(input: &Input) -> Option<Reading> {
 }
 
 /// Whether the work can plan for `need` bytes more: within what a job may take now
-/// ([`rustgis_data::memory::share`], with what RustGIS holds and the computer has free), or, where
+/// ([`rustgis_data::memory::share`], with what HuaGIS holds and the computer has free), or, where
 /// that isn't known, within the floor's worth of samples.
 pub(crate) fn affordable(need: u64) -> bool {
     use rustgis_data::memory;
@@ -390,7 +390,7 @@ fn make_folder(folder: &Path) -> Result<bool, String> {
 }
 
 /// The project's results folder: beside the saved project, named after its file
-/// (`Survey.rgis.data`), or in RustGIS's own folder for one not saved yet. `None` when the
+/// (`Survey.rgis.data`), or in HuaGIS's own folder for one not saved yet. `None` when the
 /// computer gives none.
 fn folder(s: &Session) -> Option<PathBuf> {
     match s.path.as_deref() {
@@ -572,7 +572,7 @@ pub(crate) fn stream_peak(w: u32, h: u32, bands: usize) -> u64 {
 /// The project's results folder for a result too large to hold ([`folder`]), or an error saying
 /// to save the project first when the computer gives none.
 pub(crate) fn results_folder(s: &Session) -> Result<PathBuf, String> {
-    folder(s).ok_or_else(|| "this computer gives RustGIS no folder to write the result to: save the project first".to_string())
+    folder(s).ok_or_else(|| "this computer gives HuaGIS no folder to write the result to: save the project first".to_string())
 }
 
 /// Writes a result called `out` to a new file in `folder` (made when it isn't there), under the

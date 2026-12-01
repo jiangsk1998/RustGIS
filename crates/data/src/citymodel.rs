@@ -402,7 +402,7 @@ const OTHER_VERTICALS: [(u32, &str, bool); 10] = [
 ];
 
 /// What a compound system's vertical part (`system`, as a file names it) means for the heights, when
-/// it isn't a height in metres: a unit other than the metre, a depth, or a system RustGIS doesn't
+/// it isn't a height in metres: a unit other than the metre, a depth, or a system HuaGIS doesn't
 /// know. Heights are kept as the file has them, and Style › Extrusion reads metres upward.
 pub(crate) fn vertical_note(system: &str) -> Option<String> {
     let code = vertical_code(system)?;
@@ -415,7 +415,7 @@ pub(crate) fn vertical_note(system: &str) -> Option<String> {
             "a vertical system the file names ({shown}) measures depth, downward, in {unit}: z_min and z_max are kept as the file has them, so the lower value is the higher point, and base_height is how far an object's top is below its topmost object's top; Style › Extrusion reads heights in metres"
         ),
         None => format!(
-            "a vertical system the file names ({shown}) is one RustGIS doesn't know the unit or direction of: z_min, z_max, height and base_height are kept as the file has them, and Style › Extrusion reads heights in metres"
+            "a vertical system the file names ({shown}) is one HuaGIS doesn't know the unit or direction of: z_min, z_max, height and base_height are kept as the file has them, and Style › Extrusion reads heights in metres"
         ),
     })
 }
@@ -427,7 +427,7 @@ pub(crate) fn vertical_code(system: &str) -> Option<Option<u32>> {
     (!code.is_some_and(|c| METRE_HEIGHTS.contains(&c))).then_some(code)
 }
 
-/// The system a name stands for, by its horizontal part, if RustGIS knows it.
+/// The system a name stands for, by its horizontal part, if HuaGIS knows it.
 pub(crate) fn known_system(system: &str) -> Option<Crs> {
     crate::ogc::warp::epsg_of(system).and_then(|c| Crs::from_epsg(horizontal_epsg(c)))
 }
@@ -476,7 +476,7 @@ pub(crate) fn coordinate_system(
                 Some((system, None)) => {
                     let system: String = system.chars().take(80).collect();
                     notes.push(format!(
-                        "the file names a coordinate system RustGIS doesn't know ({system}), and is read in {}, the coordinate system given",
+                        "the file names a coordinate system HuaGIS doesn't know ({system}), and is read in {}, the coordinate system given",
                         crs.label()
                     ));
                 }
@@ -486,7 +486,7 @@ pub(crate) fn coordinate_system(
         }
         (None, Some(system)) => known_system(system).ok_or_else(|| {
             let system: String = system.chars().take(80).collect();
-            DataError::Format(format!("{file_name}: it names a coordinate system RustGIS doesn't know ({system}); give one with the crs parameter of layer.addData (from the command line, Python or the AI Assistant)"))
+            DataError::Format(format!("{file_name}: it names a coordinate system HuaGIS doesn't know ({system}); give one with the crs parameter of layer.addData (from the command line, Python or the AI Assistant)"))
         })?,
         (None, None) if reach.within(180.0, 90.0) => {
             notes.push(crate::loss::Note::loss(crate::loss::LossCode::AssumedCrs, "the file names no coordinate system: its coordinates are read as longitude/latitude"));
@@ -502,7 +502,7 @@ pub(crate) fn coordinate_system(
         return Err(DataError::Format(format!("{file_name}: {} is a geocentric coordinate system, which isn't a map's", crs.label())));
     }
     if crs == Crs::LonLat && !reach.within(180.5, 90.5) {
-        notes.push("coordinates are not longitude/latitude; RustGIS reads them as WGS 84 and they may draw out of place");
+        notes.push("coordinates are not longitude/latitude; HuaGIS reads them as WGS 84 and they may draw out of place");
     }
     if let Some(unit) = crs.height_unit_not_metre().filter(|_| !vertical_named) {
         notes.push(format!(

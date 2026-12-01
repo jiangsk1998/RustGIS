@@ -46,7 +46,7 @@ A .qgs or .qgz project as a map	.qgs 또는 .qgz 프로젝트를 지도로
 A 3D globe seen from space.	우주에서 본 3D 지구본.
 A blank map with a basemap	배경지도가 있는 빈 지도
 A box behind the element, which moves with it.	요소 뒤에 요소와 함께 움직이는 상자를 둡니다.
-A call for the rustgis Python package	rustgis Python 패키지용 호출
+A call for the Python package	rustgis Python 패키지용 호출
 A catalogue's (CSW 2.0.2) address: search its records by words and, if you like, the map's area, then add the services and files they link to.	카탈로그(CSW 2.0.2) 주소: 단어와 원하면 지도 영역으로 레코드를 검색한 다음, 연결된 서비스와 파일을 추가합니다.
 A ChatGPT plan or app usage limit was reached. Review Weekly usage before trying again.	ChatGPT 요금제 또는 앱 사용 한도에 도달했습니다. 다시 시도하기 전에 주간 사용량을 확인하세요.
 A ChatGPT sign-in can only be used with the OpenAI API.	ChatGPT 로그인은 OpenAI API에서만 사용할 수 있습니다.
@@ -111,7 +111,7 @@ A rectangle behind the text.	텍스트 뒤의 사각형.
 A report listing the selected layer's records, page after page.	선택한 레이어의 레코드를 페이지별로 나열하는 보고서.
 A result that only feeds other tools is removed once the model has run; add an output to keep it.	다른 도구에만 전달되는 결과는 모델 실행 후 제거됩니다. 유지하려면 출력을 추가하세요.
 A result the model keeps, under a name	모델이 이름을 붙여 유지하는 결과
-A rustgis-cli command, for a POSIX shell (macOS, Linux, WSL, Git Bash)	rustgis-cli 명령(POSIX 셸용: macOS, Linux, WSL, Git Bash)
+A huagis-cli command, for a POSIX shell (macOS, Linux, WSL, Git Bash)	huagis-cli 명령(POSIX 셸용: macOS, Linux, WSL, Git Bash)
 A saved key could not be read. A key entered now will be kept for this session only.	저장된 키를 읽을 수 없습니다. 지금 입력한 키는 이 세션 동안만 유지됩니다.
 A search area holds at most {n} shapes: Clear it to start again	검색 영역에는 도형을 최대 {n}개까지 담을 수 있습니다. 지우고 다시 시작하세요
 A service import or refresh is already running.	서비스 가져오기 또는 새로 고침이 이미 진행 중입니다.
@@ -5261,7 +5261,7 @@ Zoom: the map's zoom level, as web maps count it. Bearing: the direction the top
 {names}: needs Node.js (npx) for its ACP adapter.	{names}: ACP 어댑터에 Node.js(npx)가 필요합니다.
 {name} has no package for {platform}. It is available for: {platforms}.	{name}에는 {platform}용 패키지가 없습니다. 사용 가능한 플랫폼: {platforms}.
 {name} is larger than {mb} MB	{name}의 크기가 {mb}MB를 초과합니다
-{name} runs as a program on your computer: it needs the desktop app or rustgis-cli.	{name}은(는) 컴퓨터의 프로그램으로 실행됩니다. 데스크톱 앱이나 rustgis-cli가 필요합니다.
+{name} runs as a program on your computer: it needs the desktop app or huagis-cli.	{name}은(는) 컴퓨터의 프로그램으로 실행됩니다. 데스크톱 앱이나 huagis-cli가 필요합니다.
 {name} was withdrawn from the plugin registry: {reason}	{name}이(가) 플러그인 레지스트리에서 철회되었습니다: {reason}
 {name}: the download doesn't match the registry; it wasn't installed.	{name}: 다운로드한 파일이 레지스트리와 일치하지 않아 설치하지 않았습니다.
 {name}: the download is a different plugin; it wasn't installed.	{name}: 다운로드한 파일이 다른 플러그인이어서 설치하지 않았습니다.

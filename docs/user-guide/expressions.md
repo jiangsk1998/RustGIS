@@ -309,7 +309,7 @@ zero (`2.7` is 2, `-2.7` is -2), and one past the 64-bit integer range, or not a
 left empty. Calculate Field, and a calculation attribute rule on each edit it applies to, says how
 many results lost their fraction, how many were past the range and how many weren't numbers. Text
 that doesn't read as a number at all (`n/a`) is left empty too, for now without a notice. A
-number into a text field is written as RustGIS shows it, to six decimal places.
+number into a text field is written as HuaGIS shows it, to six decimal places.
 
 **Compare codes with different spellings.** With zoning codes in the `current` and `proposed`
 fields of the same parcel layer, add a **Text** field named `changed` and turn editing on.

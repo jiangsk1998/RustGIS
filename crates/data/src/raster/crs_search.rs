@@ -16,7 +16,7 @@ pub enum Kind {
 /// A coordinate system of the catalog.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Found {
-    /// Its code as RustGIS reads it: `EPSG:2056`, `ESRI:102033`.
+    /// Its code as HuaGIS reads it: `EPSG:2056`, `ESRI:102033`.
     pub code: String,
     /// Its name: `CH1903+ / LV95`.
     pub name: String,
@@ -55,7 +55,7 @@ struct Entry {
 }
 
 /// The current EPSG systems in degrees or projected, and the projected ESRI ones (the ESRI codes
-/// RustGIS reads), read from the catalog once a run.
+/// HuaGIS reads), read from the catalog once a run.
 fn entries() -> &'static [Entry] {
     static ENTRIES: OnceLock<Vec<Entry>> = OnceLock::new();
     ENTRIES.get_or_init(|| {
@@ -243,7 +243,7 @@ fn lookup_entry(code: &str) -> Option<&'static Entry> {
     let mut parts = lower.split(|c: char| c == ':' || c.is_whitespace()).filter(|p| !p.is_empty());
     let found = |key: String| index().get(&key).map(|&i| &entries()[i]);
     match (parts.next(), parts.next(), parts.next()) {
-        // `2056` is EPSG's; a number RustGIS doesn't read as EPSG's (as `102100`, Web Mercator, is)
+        // `2056` is EPSG's; a number HuaGIS doesn't read as EPSG's (as `102100`, Web Mercator, is)
         // and ESRI lists (`102033`) is ESRI's, as [`super::crs::Crs::parse`] reads it.
         (Some(n), None, None) if n.bytes().all(|b| b.is_ascii_digit()) => {
             // `02056` is 2056.

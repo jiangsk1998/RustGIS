@@ -21,7 +21,7 @@ use std::sync::Arc;
 mod checked;
 
 /// The header's feature count, without scanning date columns or decoding features. GDAL
-/// conversions use it to report features lost before RustGIS reads the converted file; they are
+/// conversions use it to report features lost before HuaGIS reads the converted file; they are
 /// indexed, and an indexed FlatGeobuf always gives its count, so 0 is no features.
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn header_feature_count(path: &Path) -> Result<u64> {
@@ -67,7 +67,7 @@ fn header_reproject(header_crs: Option<flatgeobuf::Crs<'_>>, notes: &mut crate::
     })
 }
 
-/// The system RustGIS reads a FlatGeobuf in, from its header alone (no feature is read): the
+/// The system HuaGIS reads a FlatGeobuf in, from its header alone (no feature is read): the
 /// outer error when the header can't be read, the inner one when the system it says is refused
 /// (another body's that can't be placed).
 #[cfg(not(target_arch = "wasm32"))]
@@ -327,7 +327,7 @@ impl FgbSource {
         };
         info.note_columns(
             &left_out,
-            ["of a type RustGIS has no field for was left out", "of types RustGIS has no field for were left out"],
+            ["of a type HuaGIS has no field for was left out", "of types HuaGIS has no field for were left out"],
         );
         if has_zm {
             info.drop_zm((count > 0).then_some(count));
@@ -986,7 +986,7 @@ fn is_clock(s: &str) -> bool {
     crate::DateTime::parse(&format!("2000-01-01T{check}")).is_some()
 }
 
-/// The field type a column is read as; `None` for types RustGIS has no field type for.
+/// The field type a column is read as; `None` for types HuaGIS has no field type for.
 fn field_type(t: ColumnType) -> Option<FieldType> {
     Some(match t {
         ColumnType::Byte

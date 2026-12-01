@@ -1,5 +1,5 @@
 //! Sources kept in their own coordinate system (#2032 C2f-3): files GDAL converts and DuckDB
-//! results, held in the system they say when RustGIS reads it, and converted to longitude/latitude
+//! results, held in the system they say when HuaGIS reads it, and converted to longitude/latitude
 //! as before, and said, when it doesn't.
 
 use crate::{Project, Session};
@@ -28,7 +28,7 @@ fn first_point(s: &Session, id: u32) -> rustgis_geom::Coord {
 }
 
 /// A MapInfo table in LV95 added through GDAL is held in LV95 with its coordinates as stored; a
-/// GMT file in a projection RustGIS can't read is converted to longitude/latitude, and said.
+/// GMT file in a projection HuaGIS can't read is converted to longitude/latitude, and said.
 #[test]
 fn files_gdal_reads_are_held_in_their_own_system() {
     use rustgis_data::source::gdal;

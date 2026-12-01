@@ -1059,7 +1059,7 @@ fn binary_and_extra_geometry_fields_are_said_and_left_out() {
     let (names, messages) =
         said(&[F::Oid, shape, F::Blob("scan"), F::Text("name")], vec![square(), V::Blob(vec![1, 2, 3]), V::Text(Some("a"))], "photos");
     assert_eq!(names, ["OBJECTID", "name"]);
-    assert_eq!(messages, ["photos: 1 column of a type RustGIS has no field for was left out: scan (binary)"]);
+    assert_eq!(messages, ["photos: 1 column of a type HuaGIS has no field for was left out: scan (binary)"]);
     // A binary field and a second geometry field, each named with its kind.
     let (names, messages) = said(
         &[F::Oid, F::Shape { z: false, wkt: LONLAT }, F::Text("name"), F::Blob("scan"), F::Shape2("Shape_2")],
@@ -1067,7 +1067,7 @@ fn binary_and_extra_geometry_fields_are_said_and_left_out() {
         "photos",
     );
     assert_eq!(names, ["OBJECTID", "name"]);
-    assert_eq!(messages, ["photos: 2 columns of types RustGIS has no field for were left out: scan (binary), Shape_2 (geometry)"]);
+    assert_eq!(messages, ["photos: 2 columns of types HuaGIS has no field for were left out: scan (binary), Shape_2 (geometry)"]);
     // Thirteen are counted and the first twelve named.
     let blobs: Vec<&'static str> = ["b01", "b02", "b03", "b04", "b05", "b06", "b07", "b08", "b09", "b10", "b11", "b12", "b13"].into();
     let mut fields = vec![F::Oid, F::Shape { z: false, wkt: LONLAT }];
@@ -1076,7 +1076,7 @@ fn binary_and_extra_geometry_fields_are_said_and_left_out() {
     row.extend(blobs.iter().map(|_| V::Blob(Vec::new())));
     let (_, messages) = said(&fields, row, "many");
     let named: Vec<String> = blobs.iter().take(12).map(|n| format!("{n} (binary)")).collect();
-    assert_eq!(messages, [format!("many: 13 columns of types RustGIS has no field for were left out: {} and 1 more", named.join(", "))]);
+    assert_eq!(messages, [format!("many: 13 columns of types HuaGIS has no field for were left out: {} and 1 more", named.join(", "))]);
     // Nothing left out: nothing said.
     let (names, messages) =
         said(&[F::Oid, F::Shape { z: false, wkt: LONLAT }, F::Text("name")], vec![square(), V::Text(Some("a"))], "clean");
@@ -1089,8 +1089,8 @@ fn binary_and_extra_geometry_fields_are_said_and_left_out() {
     assert_eq!(
         all,
         [
-            "north: 1 column of a type RustGIS has no field for was left out: scan (binary)",
-            "south: 1 column of a type RustGIS has no field for was left out: scan (binary)"
+            "north: 1 column of a type HuaGIS has no field for was left out: scan (binary)",
+            "south: 1 column of a type HuaGIS has no field for was left out: scan (binary)"
         ]
     );
 }

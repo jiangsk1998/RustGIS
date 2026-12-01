@@ -15,10 +15,10 @@ pub mod tile_test;
 
 /// The desktop preference saved connections are kept under.
 pub const PREF: &str = "connections";
-/// The version of that preference this RustGIS reads and writes. One from a newer RustGIS isn't
+/// The version of that preference this HuaGIS reads and writes. One from a newer HuaGIS isn't
 /// read, and is kept as it is.
 pub const VERSION: u64 = 1;
-/// A web connection's saved-login marker is written under its own field. An older RustGIS
+/// A web connection's saved-login marker is written under its own field. An older HuaGIS
 /// reads `remembered` as a database password's marker and clears it on a web connection, so it
 /// would save the preference without the marker; a field it doesn't know it keeps unchanged.
 const WEB_MARKER: &str = "savedLogin";
@@ -115,12 +115,12 @@ pub struct Connections {
     kept: Kept,
 }
 
-/// What of the saved connections this version couldn't use. A newer RustGIS may add rows, fields
+/// What of the saved connections this version couldn't use. A newer HuaGIS may add rows, fields
 /// and kinds without a new version: they are kept and written back unchanged, so editing a
 /// connection here never drops what the newer one wrote.
 #[derive(Clone, Debug, Default, PartialEq)]
 struct Kept {
-    /// The whole preference as read, when it is from a newer RustGIS or couldn't be read at all,
+    /// The whole preference as read, when it is from a newer HuaGIS or couldn't be read at all,
     /// and why: no connection of it is used, and it is never written over.
     whole: Option<(String, String)>,
     /// Rows that couldn't be read (an unknown kind, a bad id…) or are past [`MAX_CONNECTIONS`].
@@ -143,7 +143,7 @@ struct Kept {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum KeptReason {
-    /// From a newer RustGIS, or damaged.
+    /// From a newer HuaGIS, or damaged.
     Unreadable,
     /// Readable, but past [`MAX_CONNECTIONS`].
     PastLimit,
@@ -576,7 +576,7 @@ impl Connections {
     /// The connections the `connections` preference holds, each checked and cleaned again (the
     /// preferences are a file anyone could have edited). What this version can't use is kept, to
     /// be written back by [`Connections::to_json`] as it was: rows it can't read and fields it
-    /// doesn't know, or the whole preference when it is from a newer RustGIS (a higher
+    /// doesn't know, or the whole preference when it is from a newer HuaGIS (a higher
     /// `version`) or isn't a JSON object, in which case no connection is read and none can be
     /// added. [`Connections::unread`] says what was kept.
     pub fn from_json(text: &str) -> Self {
@@ -596,7 +596,7 @@ impl Connections {
             None | Some(Some(0..=VERSION)) => {}
             Some(Some(v)) => {
                 s.kept = whole(format!(
-                    "the saved connections are from a newer RustGIS (version {v}; this one reads {VERSION}); update RustGIS to use or change them"
+                    "the saved connections are from a newer HuaGIS (version {v}; this one reads {VERSION}); update HuaGIS to use or change them"
                 ));
                 return s;
             }
@@ -722,7 +722,7 @@ impl Connections {
         if unreadable > 0 {
             let n = unreadable;
             said.push(format!(
-                "{n} saved connection{} couldn't be read (from a newer RustGIS, or damaged): not listed, and kept as {} when connections are saved",
+                "{n} saved connection{} couldn't be read (from a newer HuaGIS, or damaged): not listed, and kept as {} when connections are saved",
                 if n == 1 { "" } else { "s" },
                 if n == 1 { "it was" } else { "they were" }
             ));
@@ -738,7 +738,7 @@ impl Connections {
         if registry > 0 {
             let n = registry;
             said.push(format!(
-                "{n} saved connection{} a query parameter name past the {} this run can hold for redaction (restart RustGIS to use {}): not listed, and kept as {} when connections are saved",
+                "{n} saved connection{} a query parameter name past the {} this run can hold for redaction (restart HuaGIS to use {}): not listed, and kept as {} when connections are saved",
                 if n == 1 { " uses" } else { "s use" },
                 rustgis_data::address::MAX_LOGIN_NAMES,
                 if n == 1 { "it" } else { "them" },
@@ -748,7 +748,7 @@ impl Connections {
         if !k.fields.is_empty() {
             let n = k.fields.len();
             said.push(format!(
-                "{n} saved connection{} settings this version doesn't know (from a newer RustGIS): ignored here, and kept when connections are saved",
+                "{n} saved connection{} settings this version doesn't know (from a newer HuaGIS): ignored here, and kept when connections are saved",
                 if n == 1 { " has" } else { "s have" }
             ));
         }
@@ -939,7 +939,7 @@ impl Connections {
 
     /// Adds a connection under a new id (never one a kept row has), named uniquely; whether its
     /// address was stripped of secrets. Refused while the preference is kept whole (from a newer
-    /// RustGIS, or unreadable), since it couldn't be saved without losing it.
+    /// HuaGIS, or unreadable), since it couldn't be saved without losing it.
     pub fn add(&mut self, c: Connection, explicit_name: bool) -> Result<(Connection, bool), String> {
         if let Some((_, why)) = &self.kept.whole {
             return Err(format!("a connection can't be added: {why}"));
@@ -1547,7 +1547,7 @@ mod tests {
         assert!(s.update(&second.id, Connection { name: first.name, ..edited }).is_err());
     }
 
-    /// Rows, fields and keys a newer RustGIS added without a new version are kept through an edit
+    /// Rows, fields and keys a newer HuaGIS added without a new version are kept through an edit
     /// here, and a new connection never takes the id of a row that couldn't be read.
     #[test]
     fn connections_keep_rows_and_fields_this_version_cannot_read() {
@@ -1726,7 +1726,7 @@ mod tests {
         // Readable, refused only because the registry is full: said as that, not as unreadable.
         let said = clean.unread();
         assert_eq!(said.len(), 1, "{said:?}");
-        assert!(said[0].contains("query parameter name past the 256") && said[0].contains("restart RustGIS"), "{said:?}");
+        assert!(said[0].contains("query parameter name past the 256") && said[0].contains("restart HuaGIS"), "{said:?}");
     }
 
     #[test]
@@ -1935,14 +1935,14 @@ mod tests {
         assert!(!clean.unread().iter().any(|said| said.contains("dropped")));
     }
 
-    /// A preference from a newer RustGIS, or one that can't be read at all, isn't used: it is said,
+    /// A preference from a newer HuaGIS, or one that can't be read at all, isn't used: it is said,
     /// adding a connection is refused, and it is written back byte for byte. Clean input says
     /// nothing.
     #[test]
     fn connections_from_a_newer_version_or_unreadable_are_kept_whole() {
         let newer = r#"{"version": 2, "next": 4, "connections": [{"id":"c3","name":"A","kind":"wms","address":"https://a"}]}"#;
         for (text, said) in [
-            (newer, "from a newer RustGIS (version 2; this one reads 1)"),
+            (newer, "from a newer HuaGIS (version 2; this one reads 1)"),
             ("[1, 2]", "aren't a JSON object"),
             (r#"{"version": "2"}"#, "isn't a whole number"),
             (r#"{"connections": {"c1": {}}}"#, "isn't a JSON array"),

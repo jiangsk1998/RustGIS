@@ -6,7 +6,7 @@
 //! interface language code is two letters).
 //!
 //! - `h` (hello): logs "hi" and returns `{"hello": "world"}`.
-//! - `f` (forward): sends its params to RustGIS as a host request and returns the reply.
+//! - `f` (forward): sends its params to HuaGIS as a host request and returns the reply.
 //! - `s` (spin): loops forever (stopped by the fuel limit).
 //! - `g` (garbage): returns a reply outside its memory.
 //! - `o` (out of memory): asks for 4 GB, then traps.
@@ -22,7 +22,7 @@
 //!   `panel` (the panel's values) is then the answer's, and is taken in again.
 //! - `t` (tool host request): what `f` does for a tool request with no layers, whose params start
 //!   at byte 65 (`{"abi":1,"id":"t","kind":"tool","lang":"en","layers":{},"params":…}`): it sends
-//!   its params to RustGIS as a host request and returns the reply as the tool's reply, so a test
+//!   its params to HuaGIS as a host request and returns the reply as the tool's reply, so a test
 //!   sees what a tool's host answers.
 //!
 //! [`panel_manifest`] declares a panel over `p` and `q`, and [`pick_manifest`] one of picks on

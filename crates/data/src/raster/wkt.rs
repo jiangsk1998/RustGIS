@@ -1,5 +1,5 @@
 //! Coordinate systems from WKT, the text of a `.prj` file next to a Shapefile or a grid, and to
-//! WKT for the files RustGIS writes ([`to_wkt`]).
+//! WKT for the files HuaGIS writes ([`to_wkt`]).
 //!
 //! WKT1 (OGC and Esri) is read directly, a projection's angular parameters folded from its
 //! geographic system's unit into degrees. WKT2 (`PROJCRS`, `GEOGCRS`, as PROJ 6 and later write
@@ -270,7 +270,7 @@ pub fn read_wkt(text: &str) -> Result<(Crs, Option<String>), String> {
     read_tree(&tree(text)?, None, text)
 }
 
-/// Whether WKT `text` is read in place of the EPSG `code` RustGIS knows that comes with it (a
+/// Whether WKT `text` is read in place of the EPSG `code` HuaGIS knows that comes with it (a
 /// GeoPackage row's, a File Geodatabase's WKID):
 /// - `None`: the code is used. The text gives no shift to WGS 84, or the code's own, or it isn't
 ///   WKT.
@@ -428,7 +428,7 @@ fn code_with_shift(crs: Crs) -> Option<u16> {
     (code > 0 && epsg_proj4(code).and_then(bundled_shift).is_some_and(|s| s.iter().any(|v| *v != 0.0))).then_some(code)
 }
 
-/// What [`read_wkt`] says of a shift to WGS 84 a system gives but RustGIS can't apply
+/// What [`read_wkt`] says of a shift to WGS 84 a system gives but HuaGIS can't apply
 /// ([`unapplied`]), or of a bound system without a transformation ([`untransformed`]); `whose`
 /// says whose it is (`the file's`), and `crs` is the system it is read as.
 fn dropped_note(root: &Node, whose: &str, crs: Crs) -> Option<String> {
@@ -456,7 +456,7 @@ fn dropped_note_by(root: &Node, whose: &str, by: impl FnOnce() -> Option<String>
     Some(format!("{whose} bound coordinate system has no transformation to {}, so it is read as its source system", clip(&to)))
 }
 
-/// What [`read_wkt`] would say of a shift WKT `text` gives but RustGIS can't apply, for a system
+/// What [`read_wkt`] would say of a shift WKT `text` gives but HuaGIS can't apply, for a system
 /// read otherwise as `crs`: by its EPSG code, or by [`Crs::parse`], which drops [`read_wkt`]'s
 /// note. `None` for text that isn't WKT.
 pub fn unapplied_note(text: &str, crs: Crs) -> Option<String> {
@@ -529,7 +529,7 @@ fn read_root(root: &Node, code: Option<u32>, text: &str) -> Result<(Crs, Option<
 
 /// Whether WKT `text`, as terrio-crs reads it, places points as `crs` does: within a centimetre
 /// (or the degrees of one) at the centre of the area of use of its EPSG code. A file's shift to
-/// WGS 84 that is its code's transformation then reads as the code. Only there: the text RustGIS
+/// WGS 84 that is its code's transformation then reads as the code. Only there: the text HuaGIS
 /// writes for some codes approximates them away from it (Guam's projection, EPSG:3993, 1.5 cm at
 /// 0.1°) and is read back as the code; and a shift on WGS 84 itself, which a WGS 84 or Web
 /// Mercator code's file may give, is none for PROJ anywhere. Web Mercator, which has no area of
@@ -696,9 +696,9 @@ fn projection_note(root: &Node, crs: Crs) -> Option<&'static str> {
     let flattened = spheroid.num(1).is_some_and(|rf| rf.is_finite() && rf > 0.0 && rf.recip() > 1e-12);
     if spheroid.num(0).is_some_and(|axis| (axis - resolved_axis).abs() > resolved_axis.abs() * 1e-12) {
         return Some(if flattened {
-            "the equidistant cylindrical WKT semi-major axis differs from the resolved CRS; RustGIS uses the resolved CRS semi-major axis, so coordinates may differ from the declared spheroid; the WKT method is interpreted as EPSG method 1028 (ellipsoidal), as PROJ 9.8 and later compute it; coordinates written with the spherical formula of PROJ 9.7 and earlier are placed up to tens of kilometres away from where that software put them"
+            "the equidistant cylindrical WKT semi-major axis differs from the resolved CRS; HuaGIS uses the resolved CRS semi-major axis, so coordinates may differ from the declared spheroid; the WKT method is interpreted as EPSG method 1028 (ellipsoidal), as PROJ 9.8 and later compute it; coordinates written with the spherical formula of PROJ 9.7 and earlier are placed up to tens of kilometres away from where that software put them"
         } else {
-            "the equidistant cylindrical WKT semi-major axis differs from the resolved CRS; RustGIS uses the resolved CRS semi-major axis, so coordinates may differ from the declared spheroid"
+            "the equidistant cylindrical WKT semi-major axis differs from the resolved CRS; HuaGIS uses the resolved CRS semi-major axis, so coordinates may differ from the declared spheroid"
         });
     }
     flattened.then_some(ELLIPSOIDAL_EQC)
@@ -747,7 +747,7 @@ fn mirrored_projection(p: &Node) -> Result<(), String> {
 /// datum has no such conversion to lack.
 fn note(crs: Crs, geog: Option<&Node>) -> Option<String> {
     if !crs.is_planetary() {
-        // A system read from its WKT: as terrio-crs transforms it, whether or not RustGIS's own
+        // A system read from its WKT: as terrio-crs transforms it, whether or not HuaGIS's own
         // tables name its datum (an Esri name whose EPSG system PROJ 9.8.1 has no transformation
         // of, as Qornoq's, has none), as exporting it says ([`Crs::lacks_datum_shift`]).
         if matches!(crs, Crs::Custom(_)) {
@@ -1392,7 +1392,7 @@ fn terrio_custom(n: &Node, text: &str) -> Result<Crs, String> {
     // transform is the WKT's.
     // A system PROJ can't write as a PROJ string (EPSG 9808 with false westing and southing) has
     // none: it is kept by its WKT, and unread only if that can't be transformed either.
-    // Where PROJ writes none, the string RustGIS wrote before ([`legacy_proj4`]), so a project
+    // Where PROJ writes none, the string HuaGIS wrote before ([`legacy_proj4`]), so a project
     // saved with the system still opens in an older release.
     let mut proj4 = sr.to_proj4().map(|d| d.replace(" +type=crs", "")).or_else(|| legacy_proj4(text)).unwrap_or_default();
     // terrio-crs writes `+axis` only for westings and southings both; older releases read the
@@ -1406,7 +1406,7 @@ fn terrio_custom(n: &Node, text: &str) -> Result<Crs, String> {
     }
     // PROJ writes an Esri `.prj` on a national datum (OSGB36, ED50, DHDN …) as its EPSG system's
     // string, without the shift. An older release reads only this string, so it gets the national
-    // datum's bundled `+datum` or `+towgs84` where the file gives none: the shift RustGIS saved
+    // datum's bundled `+datum` or `+towgs84` where the file gives none: the shift HuaGIS saved
     // before for the datums it named itself, and for a datum known by its Esri name (Pulkovo 1942,
     // PRS92 …) the bundled shift of its EPSG system, near where PROJ places it.
     let datum = geogcs(n).and_then(|g| g.child("DATUM"));
@@ -1429,10 +1429,10 @@ fn terrio_custom(n: &Node, text: &str) -> Result<Crs, String> {
         Err(e) if e.starts_with("too many") => Err(e),
         Ok(crs) => Ok(crs),
         // GDAL's `PROJ4` extension, which PROJ reads in place of the WKT, can name a grid that
-        // isn't here, and PROJ 9.8.1 then refuses the system: read without it, as RustGIS read it
+        // isn't here, and PROJ 9.8.1 then refuses the system: read without it, as HuaGIS read it
         // before, which [`unapplied_note`] says. So is a `BOUNDCRS` whose transformation isn't
         // applied ([`unapplied_bound_source`]): its source alone, which [`dropped_note`] says.
-        // As RustGIS read them before, though PROJ 9.8.1 refuses them: a time-specific shift
+        // As HuaGIS read them before, though PROJ 9.8.1 refuses them: a time-specific shift
         // (EPSG 1066) without its epoch as the coordinate frame shift ([`time_specific_as_frame`]),
         // and a system without a datum on WGS 84 ([`with_wgs84_datum`]): a projected one, or a
         // geographic one in degrees (with its own prime meridian; in another unit it was refused).
@@ -1502,7 +1502,7 @@ fn node_end(text: &str, at: usize) -> Option<usize> {
 }
 
 /// The source of a WKT 2 `BOUNDCRS` whose transformation isn't a Helmert one (a grid file,
-/// geographic offsets) or that has none, or `None` for any other text. RustGIS read these as their
+/// geographic offsets) or that has none, or `None` for any other text. HuaGIS read these as their
 /// source before, saying the transformation isn't applied; terrio-crs and PROJ 9.8.1 refuse them.
 /// A transformation counts as a Helmert one when a parameter of it is an axis translation. A
 /// Helmert one terrio-crs refuses (time-specific, without its epoch) is read as the coordinate
@@ -1526,7 +1526,7 @@ fn unapplied_bound_source(text: &str) -> Option<String> {
 /// A WKT 2 `BOUNDCRS` whose transformation is EPSG's time-specific coordinate frame rotation
 /// (1066) with its method written as the coordinate frame rotation (9607), or `None` for any other
 /// text. Without its epoch PROJ 9.8.1 and terrio-crs refuse it ("Input is not a transformation");
-/// RustGIS read it before as the coordinate frame shift, the epoch left out.
+/// HuaGIS read it before as the coordinate frame shift, the epoch left out.
 fn time_specific_as_frame(text: &str) -> Option<String> {
     bound_method_as_frame(text, &[1066])
 }
@@ -1548,7 +1548,7 @@ fn bound_method_as_frame(text: &str, methods: &[u32]) -> Option<String> {
         .then(|| format!(r#"{}METHOD["Coordinate Frame rotation (geog2D domain)",ID["EPSG",9607]]{}"#, &t[..method], &t[end..]))
 }
 
-/// A `BOUNDCRS` as RustGIS read it before, where that differs from PROJ 9.8.1's reading: without
+/// A `BOUNDCRS` as HuaGIS read it before, where that differs from PROJ 9.8.1's reading: without
 /// a `TOWGS84` of its WKT1 source (the bound transformation replaced it), and with a position
 /// vector or coordinate frame shift's missing parameters as 0. `None` for any other text.
 fn bound_as_read_before(text: &str) -> Option<String> {
@@ -1589,16 +1589,16 @@ fn bound_as_read_before(text: &str) -> Option<String> {
     (out != t).then_some(out)
 }
 
-/// The PROJ string RustGIS wrote before for a system PROJ 9.8.1 writes none for, for older
+/// The PROJ string HuaGIS wrote before for a system PROJ 9.8.1 writes none for, for older
 /// releases, which read a saved system by it; `None` for any other. Newer ones read its WKT.
 /// - Transverse Mercator (South Orientated) with a false easting or northing (EPSG 9808): the
-///   method with `+axis=wsu` and the offsets negated, as RustGIS read it (it places points as
+///   method with `+axis=wsu` and the offsets negated, as HuaGIS read it (it places points as
 ///   the WKT does).
 /// - A `BOUNDCRS` by a coordinate frame method PROJ writes no `+towgs84` for (full matrix,
-///   time-dependent geog2D or geocentric, or time-specific; 1058, geog3D, RustGIS didn't read
+///   time-dependent geog2D or geocentric, or time-specific; 1058, geog3D, HuaGIS didn't read
 ///   before either): its parameters as the coordinate frame rotation's, as
-///   RustGIS read them before (the full matrix's small-angle form).
-/// - A `BOUNDCRS` as RustGIS read it before ([`bound_as_read_before`]): its own transformation, not
+///   HuaGIS read them before (the full matrix's small-angle form).
+/// - A `BOUNDCRS` as HuaGIS read it before ([`bound_as_read_before`]): its own transformation, not
 ///   its WKT1 source's `TOWGS84`, and a Helmert shift's missing parameters as 0.
 pub(crate) fn legacy_proj4(text: &str) -> Option<String> {
     let text = &compact(text);
@@ -1663,8 +1663,8 @@ pub(crate) fn legacy_proj4(text: &str) -> Option<String> {
 
 /// WKT `text` with a WGS 84 datum in its geographic system, where that has none, or `None` when
 /// it has one or there is none. PROJ 9.8.1 refuses a system without a datum ("Missing DATUM or
-/// ENSEMBLE node"); RustGIS read it before on WGS 84, which [`read_tree`] says. A projected one,
-/// and a geographic one only where `geographic` (in degrees: in another unit RustGIS refused it).
+/// ENSEMBLE node"); HuaGIS read it before on WGS 84, which [`read_tree`] says. A projected one,
+/// and a geographic one only where `geographic` (in degrees: in another unit HuaGIS refused it).
 fn with_wgs84_datum(text: &str, geographic: bool) -> Option<String> {
     let root = parse(text).ok()?;
     let projected = ["PROJCS", "PROJCRS", "PROJECTEDCRS"].iter().any(|k| root.name.eq_ignore_ascii_case(k));
@@ -2243,10 +2243,10 @@ pub(crate) fn clip(s: &str) -> String {
     out
 }
 
-/// The shift to WGS 84 that a datum's file gives but RustGIS can't apply, named: a bound
+/// The shift to WGS 84 that a datum's file gives but HuaGIS can't apply, named: a bound
 /// system's transformation [`bound`] left on it ([`UNAPPLIED`]), or GDAL's WKT1 grid
 /// (`EXTENSION["PROJ4_GRIDS","ntv2_0.gsb"]`), whose `@null` is no shift. PROJ applies a grid only
-/// with its file, and refuses the system without it; RustGIS reads the datum without it.
+/// with its file, and refuses the system without it; HuaGIS reads the datum without it.
 fn unapplied(datum: Option<&Node>) -> Option<String> {
     mark(datum, UNAPPLIED).or_else(|| {
         datum?.nodes().filter(|n| n.name.eq_ignore_ascii_case("EXTENSION") && n.title().eq_ignore_ascii_case("PROJ4_GRIDS")).find_map(|e| {
@@ -2442,7 +2442,7 @@ fn num(v: f64) -> String {
 }
 
 /// Whether [`to_wkt`] writes a custom system as the WKT it was read from (names and all), not as
-/// RustGIS's own text, which gives another body's datum only by its ellipsoid's axes.
+/// HuaGIS's own text, which gives another body's datum only by its ellipsoid's axes.
 pub fn writes_its_own_wkt(crs: Crs) -> bool {
     crs.custom_def().and_then(|d| d.wkt.as_deref().map(terrio_crs::SpatialRef::from_wkt)).and_then(|sr| sr.to_wkt1_strict()).is_some()
 }
@@ -2453,7 +2453,7 @@ pub fn writes_its_own_wkt(crs: Crs) -> bool {
 pub fn to_wkt(crs: Crs) -> Option<String> {
     // terrio-crs's WKT1 that needs no PROJ4 extension (`to_wkt1_strict`), as PROJ 9.8.1 and GDAL
     // write `.prj` files: an EPSG code's from its catalog, a system read from WKT from that WKT.
-    // Else RustGIS's own, from the PROJ definition (a map's preset, a code the catalog gives
+    // Else HuaGIS's own, from the PROJ definition (a map's preset, a code the catalog gives
     // another's definition).
     let strict = |sr: Option<terrio_crs::SpatialRef>| sr.and_then(|sr| sr.to_wkt1_strict());
     let (def, name, code) = match crs {
@@ -2465,7 +2465,7 @@ pub fn to_wkt(crs: Crs) -> Option<String> {
                     return Some(wkt);
                 }
                 // A code WKT 1 can't hold (Lambert Conic Conformal (2SP Michigan), with its
-                // ellipsoid scaling): GDAL writes no `.prj`, and RustGIS's own text would be
+                // ellipsoid scaling): GDAL writes no `.prj`, and HuaGIS's own text would be
                 // another system, 74 km off for EPSG:6200. Only text that is read back as the code
                 // and places points as it does (by its parameters, not its authority alone) is
                 // written: a geographic 3D system's (TWD97, EPSG:3823) as its 2D one.
@@ -2477,7 +2477,7 @@ pub fn to_wkt(crs: Crs) -> Option<String> {
                 let unnamed = def_wkt(def, &format!("EPSG:{c}"), None)?;
                 return super::crs::places_as_wkt(def, &unnamed).then_some(wkt);
             }
-            // RustGIS's own text, where it is read back as the code. Else, for a compound code
+            // HuaGIS's own text, where it is read back as the code. Else, for a compound code
             // whose own text carries an older shift (EPSG:7410's PSD93, 0.35 m off PROJ 9.8.1),
             // the `COMPD_CS` GDAL writes, which places points as the code does.
             let own = def_wkt(epsg_proj4(c)?, &format!("EPSG:{c}"), Some(c));
@@ -2898,7 +2898,7 @@ pub(crate) mod tests {
 
     /// The methods Esri and IAU `.prj` files name that the reader takes: Sinusoidal, Robinson,
     /// Orthographic and Mercator (variant A), in WKT1 and WKT2, with their parameters.
-    /// WKT1 with EPSG's parameter names, and a `PROJCS` with two `UNIT`s: RustGIS refused the
+    /// WKT1 with EPSG's parameter names, and a `PROJCS` with two `UNIT`s: HuaGIS refused the
     /// first ones and read the last by its first unit; each is read where PROJ 9.8.1 places it
     /// (pyproj 3.8.0, `Transformer.from_crs("EPSG:4326", CRS(wkt), always_xy=True)`).
     #[test]
@@ -3160,7 +3160,7 @@ pub(crate) mod tests {
     /// Natural Earth, Winkel Tripel and Eckert IV are read from WKT as GDAL (WKT1), Esri and
     /// PROJ (WKT2) write them, and from their ESRI codes (a FileGDB feature class's), not as
     /// longitude/latitude: each places a point where PROJ 9.8.1 does, within a millimetre, and
-    /// back, with Winkel Tripel's standard parallel the file's. RustGIS's own WKT for its presets
+    /// back, with Winkel Tripel's standard parallel the file's. HuaGIS's own WKT for its presets
     /// reads back to the system it was written from (#1701).
     #[test]
     fn world_projections_are_read() {
@@ -3331,7 +3331,7 @@ pub(crate) mod tests {
     #[test]
     fn esri_cassini_name() {
         // ArcGIS writes Cassini-Soldner as plain `Cassini` in a `.prj`: Berlin's Soldner grid
-        // (EPSG:3068) under that name and a name RustGIS doesn't know reads as the EPSG system.
+        // (EPSG:3068) under that name and a name HuaGIS doesn't know reads as the EPSG system.
         let epsg = Crs::from_epsg(3068).unwrap();
         let wkt = to_wkt(epsg).unwrap().replace(",AUTHORITY[\"EPSG\",\"3068\"]", "");
         let start = wkt.find('"').unwrap() + 1;
@@ -3675,7 +3675,7 @@ pub(crate) mod tests {
     }
 
     /// An Esri `.prj` on a national datum saves a PROJ string with the datum's bundled shift, so an
-    /// older release that reads only that string still shifts it: as before for the datums RustGIS
+    /// older release that reads only that string still shifts it: as before for the datums HuaGIS
     /// named itself (OSGB36, ED50 …), and by its EPSG system's shift for one known by its Esri name
     /// (PRS92, Pulkovo 1942), which it read without a shift before.
     #[test]
@@ -3880,7 +3880,7 @@ pub(crate) mod tests {
 
     /// 18.5°E 33.9°S on Lo19: 46 246.6750 m west and 3 752 681.8425 m south of the origin, by
     /// Krüger's series for the Transverse Mercator (EPSG Guidance Note 7-2) worked out apart from
-    /// RustGIS.
+    /// HuaGIS.
     const LO19_POINT: (Coord, Coord) = (Coord { x: 46_246.675, y: 3_752_681.842_5 }, Coord { x: 18.5, y: -33.9 });
 
     /// WGS 84 longitude/latitude, as PROJ writes its WKT2.
@@ -3892,7 +3892,7 @@ pub(crate) mod tests {
     /// ED50 longitude/latitude (EPSG:4230), as PROJ writes its WKT2.
     const ED50_WKT2: &str = r#"GEOGCRS["ED50",DATUM["European Datum 1950",ELLIPSOID["International 1924",6378388,297,LENGTHUNIT["metre",1]]],PRIMEM["Greenwich",0,ANGLEUNIT["degree",0.0174532925199433]],CS[ellipsoidal,2],AXIS["geodetic latitude (Lat)",north,ORDER[1],ANGLEUNIT["degree",0.0174532925199433]],AXIS["geodetic longitude (Lon)",east,ORDER[2],ANGLEUNIT["degree",0.0174532925199433]],ID["EPSG",4230]]"#;
 
-    /// Longitude/latitude on a datum of the Bessel 1841 ellipsoid RustGIS doesn't know.
+    /// Longitude/latitude on a datum of the Bessel 1841 ellipsoid HuaGIS doesn't know.
     const BESSEL_WKT2: &str = r#"GEOGCRS["Local",DATUM["Local datum",ELLIPSOID["Bessel 1841",6377397.155,299.1528128,LENGTHUNIT["metre",1]]],PRIMEM["Greenwich",0,ANGLEUNIT["degree",0.0174532925199433]],CS[ellipsoidal,2],AXIS["lat",north],AXIS["lon",east],ANGLEUNIT["degree",0.0174532925199433]]"#;
 
     /// An example shift from [`BESSEL_WKT2`]'s datum, in the position vector convention.
@@ -3919,7 +3919,7 @@ pub(crate) mod tests {
     /// A `BOUNDCRS` from `source` to `target` by a position vector transformation of `shift`
     /// (metres, arc-seconds, parts per million; seven of them), or geocentric translations (three).
     /// British National Grid (EPSG:27700) in WKT1 with its `TOWGS84` (OSGB36's shift to WGS 84),
-    /// as RustGIS wrote it from its PROJ definition: a file whose shift the tests change.
+    /// as HuaGIS wrote it from its PROJ definition: a file whose shift the tests change.
     pub(crate) fn bng_wkt1() -> String {
         def_wkt(epsg_proj4(27700).unwrap(), "EPSG:27700", Some(27700)).unwrap()
     }
@@ -3952,7 +3952,7 @@ pub(crate) mod tests {
         pub(crate) wkt: String,
         /// The point, in the system's coordinates.
         pub(crate) xy: Coord,
-        /// Where the point is in WGS 84 longitude/latitude, worked out apart from RustGIS. For the
+        /// Where the point is in WGS 84 longitude/latitude, worked out apart from HuaGIS. For the
         /// bound systems: the point at height 0 to geocentric coordinates on its own ellipsoid, each
         /// Helmert shift in turn with its full rotation matrix (position vector, EPSG Guidance Note
         /// 7-2 › 4.4.3.1), staying geocentric between them, then back to longitude/latitude on
@@ -4004,7 +4004,7 @@ pub(crate) mod tests {
         ((a.x - b.x) * b.y.to_radians().cos()).hypot(a.y - b.y) * METRES_PER_DEGREE
     }
 
-    /// A bound system whose transformation RustGIS can't apply, a grid (NTv2, as PROJ 9.8.1 writes
+    /// A bound system whose transformation HuaGIS can't apply, a grid (NTv2, as PROJ 9.8.1 writes
     /// `+nadgrids=`) or another without Helmert translations, is read as its source system with a
     /// note naming the transformation, and so is GDAL's WKT1 form of a grid
     /// (`EXTENSION["PROJ4_GRIDS",…]`), but not `@null`, which is no shift. One without a
@@ -4180,7 +4180,7 @@ pub(crate) mod tests {
         }
         // Nor can a mark's own name be written: the parser reads no name with a colon.
         assert!(read_wkt(&wkt1.replace(r#"EXTENSION["PROJ4_GRIDS","ntv2_0.gsb"]"#, r#"rustgis:unapplied["x"]"#)).is_err());
-        // A projected source without a datum is read on WGS 84, as RustGIS read it before, though
+        // A projected source without a datum is read on WGS 84, as HuaGIS read it before, though
         // PROJ 9.8.1 refuses it ("Missing DATUM or ENSEMBLE node"), and the note says so. Bound,
         // it is read as the source alone, with the bound system's note after it.
         let datum = r#"DATUM["North American Datum 1927",ELLIPSOID["Clarke 1866",6378206.4,294.978698213898,LENGTHUNIT["metre",1]],ID["EPSG",6267]],"#;
@@ -4223,7 +4223,7 @@ pub(crate) mod tests {
         assert!(read_wkt(&paris.replace(r#"UNIT["degree",0.0174532925199433]"#, r#"UNIT["grad",0.015707963267949]"#)).is_err());
     }
 
-    /// A system read from WKT whose most accurate transformation needs a grid RustGIS doesn't have
+    /// A system read from WKT whose most accurate transformation needs a grid HuaGIS doesn't have
     /// (NAD 27's in the United States) says so once used, as an EPSG code does.
     #[test]
     fn a_wkt_system_says_its_missing_grid() {
@@ -4231,7 +4231,7 @@ pub(crate) mod tests {
         assert!(matches!(crs, Crs::Custom(_)));
         crs.transformer().unwrap().from_lonlat(Coord::new(-81.0, 35.0)).unwrap();
         let note = super::super::crs::grid_note(crs).unwrap_or_default();
-        assert!(note.contains("needs a grid RustGIS doesn't have"), "{note:?}");
+        assert!(note.contains("needs a grid HuaGIS doesn't have"), "{note:?}");
     }
 
     /// A `.prj` saved with a byte order mark (Windows), or space around it, reads as without.
@@ -4479,7 +4479,7 @@ pub(crate) mod tests {
             .replace(r#""false_northing",0]"#, r#""false_northing",2000]"#);
         assert!(offset.contains(r#""false_easting",1000]"#) && offset.contains(r#""false_northing",2000]"#), "{offset}");
         let offset_crs = crs_from_wkt(&offset).unwrap();
-        // PROJ writes it no PROJ string; it is saved with the one RustGIS wrote before, for older
+        // PROJ writes it no PROJ string; it is saved with the one HuaGIS wrote before, for older
         // releases, which places the points alike.
         let legacy = Crs::parse(&offset_crs.custom_def().unwrap().proj4).unwrap();
         assert!(places_alike(offset_crs, legacy, lonlat), "{}", offset_crs.custom_def().unwrap().proj4);
@@ -4818,7 +4818,7 @@ pub(crate) mod tests {
         let bng_wkt1 = bng_wkt1();
         assert!(bng_wkt1.contains("TOWGS84[446.448,"), "{bng_wkt1}");
         // PROJ 9.8.1 writes the inner one as its PROJ string, 4 m from where it places points; it is
-        // saved, for older releases, with the bound one, as RustGIS read it before.
+        // saved, for older releases, with the bound one, as HuaGIS read it before.
         let over_wkt1 = crs_from_wkt(&bound_crs(&bng_wkt1, WGS84_WKT2, &[375.0, -111.0, 431.0])).unwrap();
         let saved = &over_wkt1.custom_def().unwrap().proj4;
         assert!(saved.contains("+towgs84=375,-111,431,0,0,0,0 ") && !saved.contains("446.448"), "{saved}");
@@ -4883,7 +4883,7 @@ pub(crate) mod tests {
         let def = crs_from_wkt(&other).unwrap().custom_def().unwrap();
         assert!(def.proj4.contains("+towgs84=375,-111,431,0,0,0,0"), "{}", def.proj4);
         // The same shift rounded otherwise, as older GDAL releases wrote Hong Kong 1980's, is the
-        // same. (GDAL 3 and RustGIS write its `.prj` without a shift.)
+        // same. (GDAL 3 and HuaGIS write its `.prj` without a shift.)
         let spheroid = r#"SPHEROID["International 1924",6378388,297,AUTHORITY["EPSG","7022"]]"#;
         let hk = to_wkt(Crs::Epsg(4611)).unwrap();
         assert!(hk.contains(spheroid) && !hk.contains("TOWGS84"), "{hk}");
@@ -5282,7 +5282,7 @@ pub(crate) mod tests {
         };
         let frame_place = crs_from_wkt(&frame).unwrap();
         for (code, sign) in FRAME_METHODS.iter().map(|c| (*c, "-")).chain([(9606, ""), (1033, ""), (1037, "")]) {
-            // RustGIS reads it as before, as the coordinate frame shift, the epoch left out.
+            // HuaGIS reads it as before, as the coordinate frame shift, the epoch left out.
             if code == 1066 {
                 let crs = crs_from_wkt(&method(code)).unwrap();
                 assert!(places_alike(crs, frame_place, Coord::new(-0.128_7, 51.504)), "{code}");
@@ -5296,7 +5296,7 @@ pub(crate) mod tests {
             let crs = crs_from_wkt(&method(code)).unwrap();
             let def = crs.custom_def().unwrap();
             // PROJ writes no PROJ string for these: saved for older releases with the coordinate
-            // frame shift's, as RustGIS read them before.
+            // frame shift's, as HuaGIS read them before.
             if matches!(code, 1056 | 1057) {
                 assert!(def.proj4.contains(",-0.15,-0.247,-0.842,"), "{code}: {}", def.proj4);
                 assert!(places_alike(crs, frame_place, Coord::new(-0.128_7, 51.504)), "{code}");
@@ -5330,7 +5330,7 @@ pub(crate) mod tests {
         }
         // Rotations without a scale, or the reverse: the missing ones are none, as PROJ 9.8.1
         // places them, which writes no PROJ string for them; saved, for older releases, with
-        // them as 0, as RustGIS read them before.
+        // them as 0, as HuaGIS read them before.
         let big_ben = Coord::new(-0.128_35, 51.504);
         for (missing, zero) in [
             (r#",PARAMETER["Scale difference",0.999979511,ID["EPSG",8611]]"#, wkt.replace("0.999979511", "1.0")),
@@ -5487,7 +5487,7 @@ pub(crate) mod tests {
             }
             let crs = Crs::from_epsg(u32::from(code)).unwrap();
             let wkt = to_wkt(crs).unwrap_or_else(|| panic!("EPSG:{code}: {def}"));
-            // A compound code RustGIS's own text doesn't place as its transformer does (EPSG:7410,
+            // A compound code HuaGIS's own text doesn't place as its transformer does (EPSG:7410,
             // 7400, 7954) is written as GDAL writes it, a `COMPD_CS`, read as its horizontal part.
             match crs_from_wkt(&wkt) {
                 Ok(back) if back == crs => {}

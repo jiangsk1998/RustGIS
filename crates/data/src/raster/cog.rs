@@ -45,7 +45,9 @@ pub struct Sparse {
     len: Option<u64>,
 }
 
-/// What a container of a file's parts ([`Sparse::container`]) starts with.
+/// What a container of a file's parts ([`Sparse::container`]) starts with. (The magic is a format
+/// constant, not a name in the interface: changing it makes every container already written
+/// unreadable, so it keeps the spelling the format started with.)
 const CONTAINER_MAGIC: &[u8; 16] = b"RustGIS parts 1\n";
 /// The most parts a container may hold.
 const MAX_PARTS: u64 = 1 << 20;
@@ -294,7 +296,7 @@ pub enum Parse {
     Done(Box<Layout>),
     /// These bytes (first, end) must be read first.
     Need(u64, u64),
-    /// Not a GeoTIFF RustGIS can read a tile at a time (a rotated image, strips too large…): read
+    /// Not a GeoTIFF HuaGIS can read a tile at a time (a rotated image, strips too large…): read
     /// it whole instead.
     NotTiled(String),
 }
@@ -1475,7 +1477,7 @@ pub(crate) mod tests {
                 }
             }
         }
-        // A file RustGIS writes, in strips too, and one strip for the whole image.
+        // A file HuaGIS writes, in strips too, and one strip for the whole image.
         let own = crate::raster::geotiff::tests_support::strip_tiff();
         assert!(matches!(layout(&Sparse::default().with(0, own)).unwrap(), Parse::Done(l) if l.strips));
         let one = example_strips(5, 3, 100);

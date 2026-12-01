@@ -366,7 +366,7 @@ fn refused_answers_say_why() {
     assert!(err(&multipatch).contains("multipatch"));
     // Declared, without features: refused rather than read as an empty layer.
     assert!(err(&answer(&[number(7, MULTIPATCH)])).contains("multipatch"));
-    // So is an envelope layer, which RustGIS doesn't read either.
+    // So is an envelope layer, which HuaGIS doesn't read either.
     assert!(err(&answer(&[number(7, ENVELOPE)])).contains("envelope"));
     let untransformed = answer(&[feature(&[geometry(&[], &[1, 1])])]);
     assert!(err(&untransformed).contains("no transform"));
@@ -453,7 +453,7 @@ fn lengths_in_several_fields_keep_their_order() {
     assert!(report.messages.is_empty(), "{:?}", report.messages);
 }
 
-/// A WKT RustGIS can't read is assumed to be longitude/latitude only for an answer with a
+/// A WKT HuaGIS can't read is assumed to be longitude/latitude only for an answer with a
 /// geometry read in it: one without places nothing there.
 #[test]
 fn an_unreadable_wkt_is_assumed_only_with_a_geometry() {
@@ -481,7 +481,7 @@ fn a_wkt_that_isnt_utf8_is_said() {
     let rows = answer(&[message(8, &message(5, wkt)), transform(false, 1.0, 0.0, 0.0), feature(&[])]);
     let (_, report) = read(&rows, "t").unwrap();
     assert_eq!(report.messages.first().map(|m| m.loss), Some(None), "{:?}", report.messages);
-    // Unused when a code RustGIS knows names the system: nothing to say.
+    // Unused when a code HuaGIS knows names the system: nothing to say.
     let with_code = answer(&[
         message(8, &[number(1, 4326), message(5, wkt)].concat()),
         transform(false, 1.0, 0.0, 0.0),
@@ -645,7 +645,7 @@ fn answers_are_told_from_other_protocol_buffers_and_json() {
     assert!(!is_esripbf(b""));
 }
 
-/// Pages of real services read as `f=pbf`, against the same pages read as GeoJSON by RustGIS's
+/// Pages of real services read as `f=pbf`, against the same pages read as GeoJSON by HuaGIS's
 /// GeoJSON reader: the same features, values and vertices, coordinates within the services'
 /// quantization. Set `RUSTGIS_ESRIPBF_DIR` to a folder of `<name>.pbf` and `<name>.geojson`
 /// pairs, fetched with `outSR=4326`, for instance:
@@ -718,7 +718,7 @@ fn a_field_type_rustgis_doesnt_know_is_read_as_text_and_said() {
     let bytes = answer(&[field("LATER", 17), field("NAME", 4), feature(&[uint(5), text("a")])]);
     let (ds, report) = read(&bytes, "t").unwrap();
     assert_eq!(ds.features[0].attrs, [Value::Text("5".into()), Value::Text("a".into())]);
-    assert_eq!(report.messages, ["1 fields have a type RustGIS doesn't know; their values are read as text"]);
+    assert_eq!(report.messages, ["1 fields have a type HuaGIS doesn't know; their values are read as text"]);
     // Every type the format defines today says nothing.
     let known: Vec<Vec<u8>> = (0..=LAST_FIELD_TYPE).filter(|t| !(7..=9).contains(t)).map(|t| field(&format!("F{t}"), t)).collect();
     let (_, report) = read(&answer(&known), "t").unwrap();
@@ -800,7 +800,7 @@ fn a_wkt_is_taken_from_the_text_room_at_its_size_once_read() {
     assert!(spatial_reference(&reference, &mut Tally { text_room: 14, ..Tally::default() }).is_ok());
 }
 
-/// Pages joined that name different codes RustGIS can't use say the first and how many others,
+/// Pages joined that name different codes HuaGIS can't use say the first and how many others,
 /// so every page's assumption is said; the same code again adds nothing.
 #[test]
 fn joined_pages_say_every_unusable_code() {

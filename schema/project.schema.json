@@ -452,7 +452,7 @@
               "type": "null"
             }
           ],
-          "description": "The projected coordinate system the Geostatistical Wizard makes its surface in, and the cell\nsize in its units, when the run doesn't say; `None`: the projected system the layer was read in,\nelse degrees with `cell_size`. Kept apart\nfrom `cell_size` so an older RustGIS, which reads only that, still makes it in degrees rather\nthan reading this system's units as degrees: losing it costs that version the setting, not\nthe raster."
+          "description": "The projected coordinate system the Geostatistical Wizard makes its surface in, and the cell\nsize in its units, when the run doesn't say; `None`: the projected system the layer was read in,\nelse degrees with `cell_size`. Kept apart\nfrom `cell_size` so an older HuaGIS, which reads only that, still makes it in degrees rather\nthan reading this system's units as degrees: losing it costs that version the setting, not\nthe raster."
         }
       },
       "type": "object"
@@ -1119,9 +1119,9 @@
       ]
     }
   },
-  "$id": "https://raw.githubusercontent.com/opengeos/RustGIS/main/schema/project.schema.json",
+  "$id": "https://raw.githubusercontent.com/huagis/HuaGIS/main/schema/project.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "A RustGIS project file, as RustGIS reads it. Generated from the Rust types by `cargo xtask schema`; don't edit it by hand. It writes format 2 and reads formats up to 2.",
+  "description": "A HuaGIS project file, as HuaGIS reads it. Generated from the Rust types by `cargo xtask schema`; don't edit it by hand. It writes format 2 and reads formats up to 2.",
   "properties": {
     "active_map": {
       "format": "uint",
@@ -1291,7 +1291,7 @@
       "type": "array"
     },
     "requires": {
-      "description": "The capabilities this file needs past its format, each one this RustGIS knows.",
+      "description": "The capabilities this file needs past its format, each one this HuaGIS knows.",
       "items": {
         "enum": [
           "terrain-block",
@@ -1427,7 +1427,7 @@
     "maps",
     "active_map"
   ],
-  "title": "RustGIS project (.rgis)",
+  "title": "HuaGIS project (.rgis)",
   "type": "object",
   "x-rustgis-capabilities": [
     "terrain-block",

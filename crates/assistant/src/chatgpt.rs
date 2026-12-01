@@ -2,7 +2,7 @@
 //! key: OpenAI's Sign in with ChatGPT for open-source apps
 //! (<https://developers.openai.com/siwc/token-sharing-open-source>).
 //!
-//! The first sign-in registers RustGIS as the user's own agent (`client_id=dynamic_agent_client`,
+//! The first sign-in registers HuaGIS as the user's own agent (`client_id=dynamic_agent_client`,
 //! with this computer's host id); the browser comes back with the client id OpenAI issued, which
 //! later sign-ins and renewals use. It is OAuth 2.0 authorization code with PKCE in the system
 //! browser, returning to a short-lived server on `127.0.0.1`. The id token is verified against
@@ -32,10 +32,10 @@ pub const TOKEN_URL: &str = "https://auth.openai.com/api/accounts/oauth/token";
 pub const DISCOVERY_URL: &str = "https://auth.openai.com/.well-known/openid-configuration";
 /// The API the plan's tokens are for (the `resource` of every grant).
 pub const API: &str = "https://api.openai.com/v1";
-/// The client id of a first sign-in, which registers RustGIS for the account.
+/// The client id of a first sign-in, which registers HuaGIS for the account.
 pub const REGISTER: &str = "dynamic_agent_client";
 /// The name the registration suggests (the user may edit it).
-pub const AGENT_NAME: &str = "RustGIS";
+pub const AGENT_NAME: &str = "HuaGIS";
 /// Identity, a refresh token, and the permission to use the plan.
 pub const SCOPES: &str = "openid profile email offline_access resource.invoke chatgpt.tokens.use.direct";
 /// The permission to use the user's ChatGPT plan.
@@ -68,7 +68,7 @@ pub enum Kept {
     Session,
 }
 
-/// The registration of RustGIS for a ChatGPT account and, while signed in, its tokens.
+/// The registration of HuaGIS for a ChatGPT account and, while signed in, its tokens.
 #[derive(Clone, Default, PartialEq, Eq)]
 pub struct Credentials {
     /// The client id OpenAI issued for this account (kept after signing out).
@@ -148,7 +148,7 @@ impl Credentials {
         !self.access_token.is_empty() || !self.refresh_token.is_empty() || self.kept == Kept::Keychain
     }
 
-    /// Whether the grant lets RustGIS use the plan.
+    /// Whether the grant lets HuaGIS use the plan.
     pub fn plan_allowed(&self) -> bool {
         self.scopes.iter().any(|s| s == PLAN_SCOPE)
     }
@@ -752,7 +752,7 @@ mod native {
 
     /// Why a keychain sign-in can't be used, signed out or removed here.
     const KEYCHAIN_ELSEWHERE: &str =
-        "this ChatGPT sign-in is kept in the system keychain, which isn't available here; use, sign out or remove it in the RustGIS app";
+        "this ChatGPT sign-in is kept in the system keychain, which isn't available here; use, sign out or remove it in the HuaGIS app";
 
     /// The keychain account of a registration's refresh token.
     fn secret_name(client_id: &str, subject: &str) -> String {
@@ -795,7 +795,7 @@ mod native {
     }
 
     /// The sign-in store at `path` (none: no account). One that isn't JSON, or that a newer
-    /// RustGIS saved (a `version` above [`STORE_VERSION`]), is an error: every change reads it
+    /// HuaGIS saved (a `version` above [`STORE_VERSION`]), is an error: every change reads it
     /// first, so it is never written over.
     fn read_accounts(path: &Path) -> Result<Accounts, Error> {
         let text = match std::fs::read_to_string(path) {
@@ -804,14 +804,14 @@ mod native {
             Err(e) => return Err(e.to_string().into()),
         };
         let v: Value = serde_json::from_str(text.trim_start_matches('\u{feff}')).map_err(|_| "the sign-in store isn't JSON")?;
-        // One a newer RustGIS wrote may hold what this version would lose by writing it again: it
+        // One a newer HuaGIS wrote may hold what this version would lose by writing it again: it
         // is neither used nor written over.
         match v.get("version").map(|version| version.as_u64().ok_or(version)) {
             Some(Ok(version)) if version > STORE_VERSION => {
                 return Err(Error::new(
                     Recovery::Auth,
                     format!(
-                        "the ChatGPT sign-ins were saved by a newer RustGIS (version {version}; this one reads {STORE_VERSION}): use that RustGIS, or update this one"
+                        "the ChatGPT sign-ins were saved by a newer HuaGIS (version {version}; this one reads {STORE_VERSION}): use that HuaGIS, or update this one"
                     ),
                 ));
             }
@@ -831,7 +831,7 @@ mod native {
         }
     }
 
-    /// The version of the sign-in store this RustGIS reads and writes.
+    /// The version of the sign-in store this HuaGIS reads and writes.
     const STORE_VERSION: u64 = 2;
 
     /// Writes the sign-in store as version [`STORE_VERSION`], without tokens except a settings
@@ -1202,7 +1202,7 @@ mod native {
             selected_at(path, v)?.filter(Credentials::signed_in).ok_or_else(|| Error::new(Recovery::SignIn, "not signed in to ChatGPT"))?
         };
         if !c.plan_allowed() {
-            return Err(Error::new(Recovery::Consent, "RustGIS isn't allowed to use your ChatGPT plan; sign in again and allow it"));
+            return Err(Error::new(Recovery::Consent, "HuaGIS isn't allowed to use your ChatGPT plan; sign in again and allow it"));
         }
         if c.expires_soon(now()) { refresh(path, v, &c, send) } else { Ok(c) }
     }
@@ -1285,7 +1285,7 @@ mod native {
         let saved = selected_at(path, v)?.unwrap_or_default();
         check_account(account, &saved)?;
         if !c.plan_allowed() || !saved.plan_allowed() {
-            return Err(Error::new(Recovery::Consent, "RustGIS isn't allowed to use your ChatGPT plan; sign in again and allow it"));
+            return Err(Error::new(Recovery::Consent, "HuaGIS isn't allowed to use your ChatGPT plan; sign in again and allow it"));
         }
         Ok(())
     }
@@ -1396,7 +1396,7 @@ mod native {
     }
 
     /// Ends a signed-out session at OpenAI (blocking; retried a few times on network and server
-    /// errors). An error means OpenAI didn't confirm it: the user can disconnect RustGIS in their
+    /// errors). An error means OpenAI didn't confirm it: the user can disconnect HuaGIS in their
     /// ChatGPT settings.
     pub fn revoke(r: &Revocation) -> Result<(), Error> {
         revoke_with(r, &mut |req| http::send_timeout(req, Duration::from_secs(30)).map_err(Error::auth_context), &mut |d| {
@@ -1612,12 +1612,12 @@ mod native {
             });
             return match result {
                 Ok(c) if !c.plan_allowed() => {
-                    let why = "RustGIS wasn't allowed to use your ChatGPT plan. Sign in again and allow it to use the assistant.";
+                    let why = "HuaGIS wasn't allowed to use your ChatGPT plan. Sign in again and allow it to use the assistant.";
                     respond(&mut stream, 200, &page("Sign-in incomplete", why));
                     Ok(c)
                 }
                 Ok(c) => {
-                    respond(&mut stream, 200, &page("Signed in", "RustGIS can now use your ChatGPT plan. You can close this tab."));
+                    respond(&mut stream, 200, &page("Signed in", "HuaGIS can now use your ChatGPT plan. You can close this tab."));
                     Ok(c)
                 }
                 Err(e) => {
@@ -1771,7 +1771,7 @@ mod native {
     /// The page the browser shows at the end.
     fn page(title: &str, text: &str) -> String {
         format!(
-            "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>RustGIS: {t}</title></head>\
+            "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>HuaGIS: {t}</title></head>\
 <body style=\"font-family: system-ui, sans-serif; margin: 3em auto; max-width: 32em; text-align: center\">\
 <h1>{t}</h1><p>{b}</p></body></html>",
             t = escape(title),
@@ -2025,7 +2025,7 @@ mod native {
             assert!(remove_at(&path, &v, "oaiapp_other", "user-1").unwrap().is_none());
         }
 
-        /// A store a newer RustGIS saved is neither used nor written over, whatever is asked of it.
+        /// A store a newer HuaGIS saved is neither used nor written over, whatever is asked of it.
         #[test]
         fn a_store_from_a_newer_version_is_kept_as_it_is() {
             let dir = tempfile::tempdir().unwrap();
@@ -2039,12 +2039,12 @@ mod native {
             let text = newer.to_string();
             std::fs::write(&path, &text).unwrap();
             let e = read_accounts(&path).err().unwrap();
-            assert!(e.to_string().contains("newer RustGIS (version 3; this one reads 2)"), "{e}");
+            assert!(e.to_string().contains("newer HuaGIS (version 3; this one reads 2)"), "{e}");
             assert!(read_credentials(&path, &v).is_err());
             let (credentials, warning) = load_any_report_at(&path, &v);
             assert!(credentials.is_none());
             let warning = warning.unwrap().to_string();
-            assert!(warning.contains("newer RustGIS") && !warning.contains("synthetic"), "{warning}");
+            assert!(warning.contains("newer HuaGIS") && !warning.contains("synthetic"), "{warning}");
             assert!(write_credentials(&path, &v, &synthetic(now() + 100_000)).is_err());
             assert!(sign_out_at(&path, &v).is_err());
             assert!(remove_at(&path, &v, "oaiapp_synthetic", "user-1").is_err());

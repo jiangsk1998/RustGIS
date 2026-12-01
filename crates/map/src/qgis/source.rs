@@ -1,11 +1,11 @@
-//! QGIS data sources: a layer's provider and `<datasource>` text, read into where RustGIS finds
+//! QGIS data sources: a layer's provider and `<datasource>` text, read into where HuaGIS finds
 //! the data. Paths are made absolute from the project's folder; web addresses are decoded.
 
 /// Where a QGIS layer's data is.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Source {
     /// A file (`ogr`, `gdal`, `spatialite`): its path, the layer or table in it, and the filter
-    /// QGIS's subset string sets (as QGIS has it), and the source's options RustGIS doesn't read
+    /// QGIS's subset string sets (as QGIS has it), and the source's options HuaGIS doesn't read
     /// (`layerid=2`, `geometrytype=Point`), for the import to note.
     File { path: String, layer: Option<String>, subset: Option<String>, ignored: Vec<String> },
     /// A delimited text file (`delimitedtext`): its path, and the fields its points (or WKT
@@ -20,7 +20,7 @@ pub enum Source {
     /// `zoom`: the levels QGIS limits it to (`zmin`, `zmax`), when it does.
     Archive { path: String, kind: &'static str, vector: bool, zoom: (Option<u8>, Option<u8>) },
     /// A memory layer (`memory`): its geometry and fields. QGIS keeps no features of one in the
-    /// project: it opens empty. Fields of a kind RustGIS hasn't are text (`as_text`); past
+    /// project: it opens empty. Fields of a kind HuaGIS hasn't are text (`as_text`); past
     /// [`MAX_MEMORY_FIELDS`], they are left out (`cut`).
     Memory {
         geometry: rustgis_data::GeometryType,
@@ -34,11 +34,11 @@ pub enum Source {
         unnamed: usize,
         /// Fields of a name an earlier one has (case aside), which a layer can't tell apart.
         taken: usize,
-        /// Its geometry has Z or M values (`PointZ`, `LineStringM`): RustGIS keeps x and y.
+        /// Its geometry has Z or M values (`PointZ`, `LineStringM`): HuaGIS keeps x and y.
         zm: bool,
         /// A curved geometry kind (`CompoundCurve`, `MultiSurface`), read as lines or polygons.
         curved: Option<String>,
-        /// The geometry QGIS names, when it is one RustGIS hasn't (a collection, say): it comes
+        /// The geometry QGIS names, when it is one HuaGIS hasn't (a collection, say): it comes
         /// in as a table.
         unknown_geometry: Option<String>,
     },
@@ -58,13 +58,13 @@ pub enum Source {
         /// The filter its `sql=` sets: the `WHERE` clause of a `SELECT * FROM t WHERE …`
         /// (`Ok`), or the query itself when it is any other (`Err`).
         filter: Option<Result<String, String>>,
-        /// What the source says that RustGIS doesn't read ([`WebOptions`]).
+        /// What the source says that HuaGIS doesn't read ([`WebOptions`]).
         options: WebOptions,
     },
     /// A layer of an ArcGIS REST service (`arcgisfeatureserver`, `arcgismapserver`,
     /// `arcgisimageserver`, `arcgisvectortileservice`): the service's address
     /// (`…/FeatureServer`, `…/MapServer`, `…/ImageServer`, `…/VectorTileServer`) and the layer
-    /// RustGIS's service commands name in it: a feature layer by its number (`3`), the whole map
+    /// HuaGIS's service commands name in it: a feature layer by its number (`3`), the whole map
     /// (`map`) or one of its layers drawn alone (`map:3`), an image service's image (`image`), or
     /// a vector tile service's tiles in its own style (`style`).
     ArcGis {
@@ -85,11 +85,11 @@ pub enum Source {
     Postgres { connection: String, table: String, dropped: Vec<String> },
     /// A SQL Server table (`mssql`), as a PostGIS one.
     SqlServer { connection: String, table: String, dropped: Vec<String> },
-    /// One RustGIS doesn't read.
+    /// One HuaGIS doesn't read.
     Other { provider: String },
 }
 
-/// What a web service layer's source says that RustGIS doesn't read: its other options, by name
+/// What a web service layer's source says that HuaGIS doesn't read: its other options, by name
 /// only (their values may be keys), and whether it names a login (a user name, a password or
 /// QGIS's saved authentication, `authcfg`), which is never carried over.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -145,7 +145,7 @@ impl WebOptions {
         }
     }
 
-    /// The options of `pairs` other than those named in `read` (what RustGIS reads, or what
+    /// The options of `pairs` other than those named in `read` (what HuaGIS reads, or what
     /// changes nothing it draws), and the login among them. Names are matched in any case.
     fn of(pairs: &[(String, String)], read: &[&str]) -> Self {
         let mut out = WebOptions::default();
@@ -238,7 +238,7 @@ pub fn read(provider: &str, datasource: &str, dir: &str) -> Source {
             // any, runs to the end.
             let (head, sql) = datasource.rsplit_once(" sql=").unwrap_or((datasource, ""));
             let subset = Some(sql.trim().to_string()).filter(|q| !q.is_empty());
-            // What QGIS always writes and RustGIS reads or needn't.
+            // What QGIS always writes and HuaGIS reads or needn't.
             const READ_OR_HARMLESS: [&str; 7] = ["dbname", "table", "key", "srid", "type", "estimatedmetadata", "checkPrimaryKeyUnicity"];
             let harmless = |k: &str| READ_OR_HARMLESS.iter().any(|r| r.eq_ignore_ascii_case(k));
             // Options past the 100 pairs read are counted with those not named (the table is read
@@ -269,7 +269,7 @@ pub fn read(provider: &str, datasource: &str, dir: &str) -> Source {
                 (Some("xyz"), Some(url)) => Source::Xyz { url, zmin: zoom("zmin"), zmax: zoom("zmax"), vector, style: get("styleUrl") },
                 (_, Some(url)) if provider == "wms" => match get("layers") {
                     Some(layer) => {
-                        // What RustGIS reads, and what changes nothing it draws: the system and
+                        // What HuaGIS reads, and what changes nothing it draws: the system and
                         // image format it asks (its own), the legend and resolution settings, the
                         // identify settings.
                         const READ: [&str; 9] =
@@ -289,7 +289,7 @@ pub fn read(provider: &str, datasource: &str, dir: &str) -> Source {
             }
         }
         "gpx" => {
-            // `path?type=waypoint|route|track`: RustGIS reads a GPX file as layers of each.
+            // `path?type=waypoint|route|track`: HuaGIS reads a GPX file as layers of each.
             let (path, q) = datasource.split_once('?').unwrap_or((datasource, ""));
             let kind = query(q).into_iter().find(|(k, _)| k == "type").map(|(_, v)| v);
             let layer = match kind.as_deref() {
@@ -308,7 +308,7 @@ pub fn read(provider: &str, datasource: &str, dir: &str) -> Source {
         p if p.eq_ignore_ascii_case("wfs") || p.eq_ignore_ascii_case("oapif") => {
             let (kv, left) = conninfo_rest(datasource);
             let get = |k: &str| kv.iter().find(|(n, _)| n.eq_ignore_ascii_case(k)).map(|(_, v)| v.clone()).filter(|v| !v.is_empty());
-            // What RustGIS reads (the address, the type, the filter), and what it does its own way:
+            // What HuaGIS reads (the address, the type, the filter), and what it does its own way:
             // the version it asks, the system it asks in, pages, and a layer read whole rather
             // than by the view's area.
             const READ: [&str; 11] = [
@@ -379,7 +379,7 @@ pub fn read(provider: &str, datasource: &str, dir: &str) -> Source {
         "wcs" => {
             let q = query(datasource);
             let get = |k: &str| q.iter().find(|(n, _)| n == k).map(|(_, v)| v.clone()).filter(|v| !v.is_empty());
-            // The system and format it is asked in are RustGIS's own (a GeoTIFF on the map's
+            // The system and format it is asked in are HuaGIS's own (a GeoTIFF on the map's
             // grid); the cache setting changes nothing drawn.
             const READ: [&str; 5] = ["url", "identifier", "crs", "format", "cache"];
             match (get("url"), get("identifier")) {
@@ -466,7 +466,7 @@ fn arcgis(provider: &str, datasource: &str) -> Source {
     let (path, query) = address.split_once('?').unwrap_or((&address, ""));
     let url = path.trim_end_matches('/').to_string();
     let lower = url.to_ascii_lowercase();
-    // The system it is asked in and the image format are RustGIS's own.
+    // The system it is asked in and the image format are HuaGIS's own.
     const READ: [&str; 4] = ["url", "layer", "crs", "format"];
     let options = WebOptions::of(&kv, &READ).with_rest(left).with_address_query(query);
     let layer =
@@ -482,7 +482,7 @@ fn arcgis(provider: &str, datasource: &str) -> Source {
         },
         "arcgismapserver" if lower.ends_with("/mapserver") => match get("layer") {
             Some(l) if l.parse::<u32>().is_ok() => layer(url, format!("map:{l}"), false),
-            // Layers RustGIS doesn't draw alone (several, or by name): the whole map, noted.
+            // Layers HuaGIS doesn't draw alone (several, or by name): the whole map, noted.
             Some(_) => {
                 let mut whole = layer(url, "map".into(), false);
                 if let Source::ArcGis { options, .. } = &mut whole {
@@ -639,7 +639,7 @@ fn memory(datasource: &str) -> Source {
         .to_ascii_lowercase();
     // `PointZ`, `LineStringM`, `PolygonZM`: a geometry's name with Z or M values.
     let zm = ["z", "m"].iter().any(|s| geometry.trim().ends_with(s)) && !matches!(geometry.trim(), "" | "nogeometry");
-    // Curves and surfaces RustGIS draws as lines and polygons of their points.
+    // Curves and surfaces HuaGIS draws as lines and polygons of their points.
     let curved = (geometry.contains("curve") || geometry.contains("surface")).then(|| cut_said(&geometry, 40));
     let (geometry, unknown_geometry) = if geometry.contains("polygon") || geometry.contains("surface") {
         (GeometryType::Polygon, None)
@@ -749,10 +749,10 @@ fn virtual_layer(datasource: &str, dir: &str) -> Source {
                 let (provider, source, name) = (parts.next().unwrap_or_default(), parts.next().unwrap_or_default(), parts.next());
                 // (A virtual layer on a virtual layer isn't read as a file's layer: said as such.)
                 let from = if provider == "virtual" {
-                    VirtualFrom::Missing("its source is another virtual layer, which RustGIS doesn't read as a file's layer".into())
+                    VirtualFrom::Missing("its source is another virtual layer, which HuaGIS doesn't read as a file's layer".into())
                 } else {
                     match read(&provider, &source, dir) {
-                        // A file of several layers named without one: RustGIS would add them all.
+                        // A file of several layers named without one: HuaGIS would add them all.
                         Source::File { path, layer: None, .. } if holds_layers(&path) => VirtualFrom::Missing(no_layer_named(&path)),
                         source => VirtualFrom::Source(Box::new(source)),
                     }
@@ -784,13 +784,13 @@ fn virtual_layer(datasource: &str, dir: &str) -> Source {
                 Some((_, from)) => from,
                 // Selecting from a name none of its sources has.
                 None if past > 0 => Some(VirtualFrom::Missing(format!(
-                    "the layer `{}` it selects from isn't among its sources RustGIS looks through, the first {MAX_VIRTUAL_LAYERS} of the {} it names",
+                    "the layer `{}` it selects from isn't among its sources HuaGIS looks through, the first {MAX_VIRTUAL_LAYERS} of the {} it names",
                     cut_said(&table, 100),
                     MAX_VIRTUAL_LAYERS + past
                 ))),
                 None => Some(VirtualFrom::Missing(format!("the layer `{}` it selects from isn't in the project", cut_said(&table, 100)))),
             };
-            // (One longer than RustGIS reads is left as it is, for the project to note.)
+            // (One longer than HuaGIS reads is left as it is, for the project to note.)
             (from, filter.map(|f| if f.len() > rustgis_data::query::MAX_LEN { f } else { unqualified(&f, &table) }))
         }
         None => (None, None),
@@ -1096,7 +1096,7 @@ fn is_under_project_dir(file: &str, dir: &str) -> bool {
 /// Why an image path that starts in a project folder on a network share but leaves it (`..`, an
 /// empty segment) isn't read: only the folder the user opened is, not the rest of the share.
 const LEAVES_SHARED_FOLDER: &str =
-    "whose image file leaves the project's folder on a network share, which RustGIS doesn't open outside that folder";
+    "whose image file leaves the project's folder on a network share, which HuaGIS doesn't open outside that folder";
 
 /// Why an image at `path` (already joined to `dir` when relative) on a network share isn't read,
 /// or `None` when it isn't on one or is inside the project's folder `dir`: the rule a raster image
@@ -1107,7 +1107,7 @@ pub(super) fn share_refusal(path: &str, dir: &str) -> Option<&'static str> {
     } else if strip_project_dir(path, dir).is_some() {
         Some(LEAVES_SHARED_FOLDER)
     } else {
-        Some("whose image is on a network share, which RustGIS doesn't open")
+        Some("whose image is on a network share, which HuaGIS doesn't open")
     }
 }
 
@@ -1118,9 +1118,9 @@ fn check_image_source(file: &str, dir: &str, resolve: bool) -> Result<ImageSourc
     if file.starts_with("base64:") {
         Ok(ImageSource::Base64)
     } else if file.get(..11).is_some_and(|p| p.eq_ignore_ascii_case("attachment:")) {
-        Err("whose image is kept inside the .qgz project, which RustGIS doesn't read it from")
+        Err("whose image is kept inside the .qgz project, which HuaGIS doesn't read it from")
     } else if file.contains("://") {
-        Err("whose image is at a web address, which RustGIS doesn't fetch")
+        Err("whose image is at a web address, which HuaGIS doesn't fetch")
     } else if !is_relative(file) && is_under_project_dir(file, dir) {
         Ok(ImageSource::File(file.to_string()))
     } else if is_unc_path(file) && strip_project_dir(file, dir).is_some() {
@@ -1128,7 +1128,7 @@ fn check_image_source(file: &str, dir: &str, resolve: bool) -> Result<ImageSourc
     } else if is_unc_path(file) {
         // Looking a share up can sign in to the host the file names, which a style or
         // project chose (as an archive on one isn't opened either).
-        Err("whose image is on a network share, which RustGIS doesn't open")
+        Err("whose image is on a network share, which HuaGIS doesn't open")
     } else if is_drive_relative(file) {
         Err("whose image file is relative to a drive's working folder, which no project folder tells")
     } else if is_relative(file) && dir.is_empty() {
@@ -1335,7 +1335,7 @@ mod tests {
             read("gdal", "C:/maps/dem.tif", dir),
             Source::File { path: "C:/maps/dem.tif".into(), layer: None, subset: None, ignored: Vec::new() }
         );
-        // Options RustGIS doesn't read are kept for a note; the first layer's number isn't one.
+        // Options HuaGIS doesn't read are kept for a note; the first layer's number isn't one.
         let Source::File { ignored, .. } = read("ogr", "./multi.gpkg|layerid=2|geometrytype=Point", dir) else { panic!() };
         assert_eq!(ignored, ["layerid=2", "geometrytype=Point"]);
         let Source::File { ignored, .. } = read("ogr", "./one.gpkg|layerid=0", dir) else { panic!() };
@@ -1560,8 +1560,8 @@ mod tests {
         );
     }
 
-    /// Web service layers, as QGIS 4.2.3 writes them: each as the service and the layer RustGIS's
-    /// service commands name, with what the source says that RustGIS doesn't read.
+    /// Web service layers, as QGIS 4.2.3 writes them: each as the service and the layer HuaGIS's
+    /// service commands name, with what the source says that HuaGIS doesn't read.
     #[test]
     fn web_service_sources_read_as_qgis_writes_them() {
         let dir = "/p";
@@ -1624,7 +1624,7 @@ mod tests {
             read("arcgisfeatureserver", "url='https://e.org/rest/services/M/MapServer/12/'", dir),
             arcgis("https://e.org/rest/services/M/MapServer", "12", true)
         );
-        // A feature service with no layer named isn't one RustGIS adds.
+        // A feature service with no layer named isn't one HuaGIS adds.
         assert!(matches!(read("arcgisfeatureserver", "url='https://e.org/rest/services/R/FeatureServer'", dir), Source::Other { .. }));
         // A map service: one of its layers, or the whole map.
         assert_eq!(
@@ -1706,7 +1706,7 @@ mod tests {
         // A token given as an option is a login too.
         let Source::Wcs { options, .. } = read("wcs", "identifier=dem&token=t1&url=https://e.org/wcs", dir) else { panic!() };
         assert_eq!(options, WebOptions { ignored: Vec::new(), more: 0, login: true });
-        // Without the address or the layer: none RustGIS adds.
+        // Without the address or the layer: none HuaGIS adds.
         for (provider, source) in
             [("WFS", "typename='t'"), ("wcs", "url=https://e.org/wcs"), ("arcgisvectortileservice", "url=https://e.org/x")]
         {
@@ -1919,7 +1919,7 @@ mod tests {
         let many: String = (0..=MAX_VIRTUAL_LAYERS).map(|i| format!("layer=ogr:a{i}.geojson:t{i}&")).collect();
         let last = format!("?{many}query=SELECT%20*%20FROM%20t{MAX_VIRTUAL_LAYERS}");
         let Source::Virtual { from: Some(VirtualFrom::Missing(why)), .. } = read("virtual", &last, dir) else { panic!() };
-        assert!(why.contains("isn't among its sources RustGIS looks through, the first 64 of the 65 it names"), "{why}");
+        assert!(why.contains("isn't among its sources HuaGIS looks through, the first 64 of the 65 it names"), "{why}");
         assert_eq!(cut_said("abcdef", 3), "abc…");
         assert_eq!(cut_said("abc", 3), "abc");
         // A Windows path's drive colon is the source's, not a separator.

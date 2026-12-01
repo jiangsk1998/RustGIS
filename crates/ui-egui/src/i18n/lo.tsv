@@ -46,7 +46,7 @@ A .qgs or .qgz project as a map	ໂຄງການ .qgs ຫຼື .qgz ໃນຮ
 A 3D globe seen from space.	ໜ່ວຍໂລກ 3D ທີ່ເບິ່ງຈາກອາວະກາດ.
 A blank map with a basemap	ແຜນທີ່ເປົ່າວ່າງພ້ອມແຜນທີ່ພື້ນຖານ
 A box behind the element, which moves with it.	ກອບທາງຫຼັງອົງປະກອບ, ເຊິ່ງເຄື່ອນຍ້າຍໄປພ້ອມມັນ.
-A call for the rustgis Python package	ການຮຽກໃຊ້ແພັກເກດ Python ຂອງ rustgis
+A call for the Python package	ການຮຽກໃຊ້ແພັກເກດ Python ຂອງ rustgis
 A catalogue's (CSW 2.0.2) address: search its records by words and, if you like, the map's area, then add the services and files they link to.	ທີ່ຢູ່ສາລະບົບ (CSW 2.0.2): ຄົ້ນຫາຂໍ້ມູນຕາມຄຳສັບ ແລະ ຂອບເຂດແຜນທີ່ຖ້າຕ້ອງການ, ຈາກນັ້ນເພີ່ມການບໍລິການ ແລະ ໄຟລ໌ທີ່ເຊື່ອມໂຍງ.
 A ChatGPT plan or app usage limit was reached. Review Weekly usage before trying again.	ຮອດຂີດຈຳກັດການນຳໃຊ້ແພັກເກດ ຫຼື ແອັບ ChatGPT ແລ້ວ. ກວດສອບການນຳໃຊ້ປະຈຳອາທິດກ່ອນລອງໃໝ່.
 A ChatGPT sign-in can only be used with the OpenAI API.	ການເຂົ້າສູ່ລະບົບ ChatGPT ສາມາດໃຊ້ໄດ້ກັບ OpenAI API ເທົ່ານັ້ນ.
@@ -111,7 +111,7 @@ A rectangle behind the text.	ຮູບສີ່ແຈສາກທາງຫຼັ
 A report listing the selected layer's records, page after page.	ລາຍງານລາຍການຂໍ້ມູນຂອງຊັ້ນຂໍ້ມູນທີ່ເລືອກ, ໄປເທື່ອລະໜ້າ.
 A result that only feeds other tools is removed once the model has run; add an output to keep it.	ຜົນໄດ້ຮັບທີ່ສົ່ງຕໍ່ໃຫ້ເຄື່ອງມືອື່ນເທົ່ານັ້ນຈະຖືກລຶບອອກເມື່ອໂມເດວເຮັດວຽກແລ້ວ; ເພີ່ມຂໍ້ມູນອອກຖ້າຕ້ອງການເກັບໄວ້.
 A result the model keeps, under a name	ຜົນໄດ້ຮັບທີ່ໂມເດວເກັບຮັກສາໄວ້ພາຍໃຕ້ຊື່ໃດໜຶ່ງ
-A rustgis-cli command, for a POSIX shell (macOS, Linux, WSL, Git Bash)	ຄຳສັ່ງ rustgis-cli ສຳລັບ POSIX shell (macOS, Linux, WSL, Git Bash)
+A huagis-cli command, for a POSIX shell (macOS, Linux, WSL, Git Bash)	ຄຳສັ່ງ huagis-cli ສຳລັບ POSIX shell (macOS, Linux, WSL, Git Bash)
 A saved key could not be read. A key entered now will be kept for this session only.	ບໍ່ສາມາດອ່ານຄີທີ່ບັນທຶກໄວ້. ຄີທີ່ປ້ອນຕອນນີ້ຈະຖືກເກັບໄວ້ສະເພາະຮອບການໃຊ້ນີ້ເທົ່ານັ້ນ.
 A search area holds at most {n} shapes: Clear it to start again	ພື້ນທີ່ຄົ້ນຫາມີຮູບຮ່າງໄດ້ຫຼາຍສຸດ {n} ຮູບ: ລຶບລ້າງເພື່ອເລີ່ມໃໝ່
 A service import or refresh is already running.	ກຳລັງນຳເຂົ້າ ຫຼື ໂຫຼດຂໍ້ມູນບໍລິການຄືນໃໝ່ຢູ່ແລ້ວ.
@@ -5261,7 +5261,7 @@ Zoom: the map's zoom level, as web maps count it. Bearing: the direction the top
 {names}: needs Node.js (npx) for its ACP adapter.	{names}: ຕ້ອງການ Node.js (npx) ສຳລັບຕົວແປງ ACP.
 {name} has no package for {platform}. It is available for: {platforms}.	{name} ບໍ່ມີແພັກເກັດສຳລັບ {platform}. ມີສຳລັບ: {platforms}.
 {name} is larger than {mb} MB	{name} ໃຫຍ່ກວ່າ {mb} MB
-{name} runs as a program on your computer: it needs the desktop app or rustgis-cli.	{name} ເຮັດວຽກເປັນໂປຣແກຣມໃນຄອມພິວເຕີຂອງທ່ານ: ມັນຕ້ອງການແອັບເດັສທັອບ ຫຼື rustgis-cli.
+{name} runs as a program on your computer: it needs the desktop app or huagis-cli.	{name} ເຮັດວຽກເປັນໂປຣແກຣມໃນຄອມພິວເຕີຂອງທ່ານ: ມັນຕ້ອງການແອັບເດັສທັອບ ຫຼື huagis-cli.
 {name} was withdrawn from the plugin registry: {reason}	{name} ຖືກຖອນອອກຈາກຄັງລົງທະບຽນປລັກອິນ: {reason}
 {name}: the download doesn't match the registry; it wasn't installed.	{name}: ໄຟລ໌ດາວໂຫຼດບໍ່ກົງກັບຄັງລົງທະບຽນ; ຈຶ່ງບໍ່ໄດ້ຮັບການຕິດຕັ້ງ.
 {name}: the download is a different plugin; it wasn't installed.	{name}: ໄຟລ໌ດາວໂຫຼດເປັນປລັກອິນຄົນລະອັນ; ຈຶ່ງບໍ່ໄດ້ຮັບການຕິດຕັ້ງ.

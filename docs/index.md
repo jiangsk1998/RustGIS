@@ -1,27 +1,27 @@
-# RustGIS
+# HuaGIS
 
 **A fast, free and open-source GIS written in Rust for mapping, analyzing and sharing geospatial
 data.**
 
-RustGIS runs natively on Windows, macOS and Linux, and in your web browser. Local files are
+HuaGIS runs natively on Windows, macOS and Linux, and in your web browser. Local files are
 processed on your machine; web data sources, AI providers and plugins can use the network.
 Map operations are commands you can script from the command line, Python or the AI Assistant.
 
 <div class="hero-actions" markdown>
 
-[Try it in your browser](https://web.rustgis.app){ .md-button .md-button--primary }
+[Try it in your browser](https://web.huagis.app){ .md-button .md-button--primary }
 [Download](installation.md){ .md-button }
 [Get started](getting-started.md){ .md-button }
 [Compare](comparison/index.md){ .md-button }
 [![Get it from Microsoft](https://get.microsoft.com/images/en-us%20dark.svg)](https://apps.microsoft.com/detail/9ppjw8h561lq?mode=direct)
-[![Get it on Google Play](https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png){ .store-badge-play }](https://play.google.com/store/apps/details?id=org.rustgis.mobile)
-[![Download on the App Store](https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg)](https://apps.apple.com/app/rustgis/id6834987896)
+[![Get it on Google Play](https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png){ .store-badge-play }](https://play.google.com/store/apps/details?id=org.huagis.mobile)
+[![Download on the App Store](https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg)](https://apps.apple.com/app/huagis/id6834987896)
 
 </div>
 
 <figure markdown="span">
-  [![RustGIS with the Home tab of the ribbon open over a world map in the Equal Earth projection, countries shaded by population](https://assets.rustgis.app/images/hero.webp)](https://assets.rustgis.app/images/hero.webp){ target="_blank" rel="noopener" title="Open the full-size image" }
-  <figcaption>RustGIS with the World Atlas sample in the Equal Earth projection.</figcaption>
+  [![HuaGIS with the Home tab of the ribbon open over a world map in the Equal Earth projection, countries shaded by population](https://assets.rustgis.app/images/hero.webp)](https://assets.rustgis.app/images/hero.webp){ target="_blank" rel="noopener" title="Open the full-size image" }
+  <figcaption>HuaGIS with the World Atlas sample in the Equal Earth projection.</figcaption>
 </figure>
 
 ## Highlights
@@ -73,7 +73,7 @@ Map operations are commands you can script from the command line, Python or the 
 
 -   **Scriptable and extensible**
 
-    `rustgis-cli` and the `rustgis` Python package run commands and render maps; MCP connects AI
+    `huagis-cli` and the `huagis` Python package run commands and render maps; MCP connects AI
     agents to headless sessions or the open app. Plugins add tools, commands and assistant skills,
     sandboxed in WebAssembly or as unsandboxed desktop processes.
     [Command Line](cli.md) · [Python](python.md) · [MCP](mcp.md) · [Plugins](plugins.md)
@@ -158,7 +158,7 @@ Map operations are commands you can script from the command line, Python or the 
 
 <figure markdown="span">
   [![The Plugin Manager browsing the plugin registry](https://assets.rustgis.app/images/plugins.webp)](https://assets.rustgis.app/images/plugins.webp){ target="_blank" rel="noopener" title="Open the full-size image" }
-  <figcaption><strong>Plugins.</strong> Install tools, commands and assistant skills from <a href="https://plugins.rustgis.app">plugins.rustgis.app</a>.</figcaption>
+  <figcaption><strong>Plugins.</strong> Install tools, commands and assistant skills from <a href="https://plugins.huagis.app">plugins.huagis.app</a>.</figcaption>
 </figure>
 
 <figure markdown="span">

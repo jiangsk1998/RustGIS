@@ -40,7 +40,7 @@ async function tools(still = () => true) {
 // Listing the manifests runs the runner synchronously (seconds of a blocked page), so the list
 // is kept in the browser's cache under the runner's versioned URL and read from there on later
 // visits. The runner itself loads only when a tool runs.
-// The suffix changes when RustGIS reads the list differently.
+// The suffix changes when HuaGIS reads the list differently.
 const MANIFESTS = `${BASE}/manifests.json?v=1`;
 // A pull request preview shares its origin, and so its caches, with unreviewed previews: it lists
 // the tools every visit instead of trusting a list another preview could have put there.

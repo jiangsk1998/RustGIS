@@ -1,4 +1,4 @@
-//! Cast shadows and sky visibility for Shaded Relief (opengeos/RustGIS#1782): how much of the sun
+//! Cast shadows and sky visibility for Shaded Relief (huagis/HuaGIS#1782): how much of the sun
 //! each cell of an elevation raster sees over the terrain between it and the sun ([`light`]), and
 //! how much of the sky it sees over the terrain around it ([`sky`]).
 //!

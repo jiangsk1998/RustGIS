@@ -15,7 +15,7 @@ const MAX_SIDE: u32 = 16_384;
 /// The most a decode may allocate.
 const MAX_ALLOC: u64 = 256 << 20;
 
-/// An image format RustGIS recognizes.
+/// An image format HuaGIS recognizes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PictureFormat {
     Jpeg,

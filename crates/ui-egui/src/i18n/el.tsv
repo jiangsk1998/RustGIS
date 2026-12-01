@@ -46,7 +46,7 @@ A .qgs or .qgz project as a map	Ένα έργο .qgs ή .qgz ως χάρτης
 A 3D globe seen from space.	Μια τρισδιάστατη υδρόγειος όπως φαίνεται από το διάστημα.
 A blank map with a basemap	Ένας κενός χάρτης με basemap
 A box behind the element, which moves with it.	Ένα πλαίσιο πίσω από το στοιχείο, που μετακινείται μαζί του.
-A call for the rustgis Python package	Μια κλήση για το πακέτο Python rustgis
+A call for the Python package	Μια κλήση για το πακέτο Python rustgis
 A catalogue's (CSW 2.0.2) address: search its records by words and, if you like, the map's area, then add the services and files they link to.	Η διεύθυνση ενός καταλόγου (CSW 2.0.2): αναζητήστε τις εγγραφές του με λέξεις και, αν θέλετε, με την περιοχή του χάρτη, και έπειτα προσθέστε τις υπηρεσίες και τα αρχεία στα οποία παραπέμπουν.
 A ChatGPT plan or app usage limit was reached. Review Weekly usage before trying again.	Συμπληρώθηκε το όριο χρήσης της συνδρομής ChatGPT ή της εφαρμογής. Ελέγξτε την Εβδομαδιαία χρήση πριν δοκιμάσετε ξανά.
 A ChatGPT sign-in can only be used with the OpenAI API.	Η σύνδεση με ChatGPT μπορεί να χρησιμοποιηθεί μόνο με το OpenAI API.
@@ -111,7 +111,7 @@ A rectangle behind the text.	Ένα ορθογώνιο πίσω από το κε
 A report listing the selected layer's records, page after page.	Μια αναφορά που παραθέτει τις εγγραφές του επιλεγμένου επιπέδου, σελίδα προς σελίδα.
 A result that only feeds other tools is removed once the model has run; add an output to keep it.	Ένα αποτέλεσμα που απλώς τροφοδοτεί άλλα εργαλεία αφαιρείται μόλις εκτελεστεί το μοντέλο· προσθέστε μια έξοδο για να το διατηρήσετε.
 A result the model keeps, under a name	Ένα αποτέλεσμα που διατηρεί το μοντέλο, με ένα όνομα
-A rustgis-cli command, for a POSIX shell (macOS, Linux, WSL, Git Bash)	Μια εντολή rustgis-cli, για κέλυφος POSIX (macOS, Linux, WSL, Git Bash)
+A huagis-cli command, for a POSIX shell (macOS, Linux, WSL, Git Bash)	Μια εντολή huagis-cli, για κέλυφος POSIX (macOS, Linux, WSL, Git Bash)
 A saved key could not be read. A key entered now will be kept for this session only.	Δεν ήταν δυνατή η ανάγνωση ενός αποθηκευμένου κλειδιού. Ένα κλειδί που θα εισαγάγετε τώρα θα διατηρηθεί μόνο για αυτήν την περίοδο λειτουργίας.
 A search area holds at most {n} shapes: Clear it to start again	Μια περιοχή αναζήτησης χωράει το πολύ {n} σχήματα: κάντε Απαλοιφή για να ξεκινήσετε ξανά
 A service import or refresh is already running.	Εκτελείται ήδη μια εισαγωγή ή ανανέωση υπηρεσίας.
@@ -5260,7 +5260,7 @@ Zoom: the map's zoom level, as web maps count it. Bearing: the direction the top
 {names}: needs Node.js (npx) for its ACP adapter.	{names}: απαιτεί Node.js (npx) για τον προσαρμογέα ACP.
 {name} has no package for {platform}. It is available for: {platforms}.	Το {name} δεν έχει πακέτο για {platform}. Είναι διαθέσιμο για: {platforms}.
 {name} is larger than {mb} MB	Το {name} είναι μεγαλύτερο από {mb} MB
-{name} runs as a program on your computer: it needs the desktop app or rustgis-cli.	Το {name} εκτελείται ως πρόγραμμα στον υπολογιστή σας: χρειάζεται την εφαρμογή για υπολογιστή ή το rustgis-cli.
+{name} runs as a program on your computer: it needs the desktop app or huagis-cli.	Το {name} εκτελείται ως πρόγραμμα στον υπολογιστή σας: χρειάζεται την εφαρμογή για υπολογιστή ή το huagis-cli.
 {name} was withdrawn from the plugin registry: {reason}	Το {name} αποσύρθηκε από το μητρώο πρόσθετων: {reason}
 {name}: the download doesn't match the registry; it wasn't installed.	{name}: η λήψη δεν ταιριάζει με το μητρώο, οπότε δεν εγκαταστάθηκε.
 {name}: the download is a different plugin; it wasn't installed.	{name}: η λήψη είναι διαφορετικό πρόσθετο, οπότε δεν εγκαταστάθηκε.

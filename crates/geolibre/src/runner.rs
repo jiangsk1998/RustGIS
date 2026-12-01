@@ -1,6 +1,6 @@
 //! The `geolibre` runner: a separate executable (an optional download) that runs the tools.
 //!
-//! RustGIS doesn't link the suite (it would triple the app's size). It runs the runner as a
+//! HuaGIS doesn't link the suite (it would triple the app's size). It runs the runner as a
 //! subprocess instead: `geolibre manifests` for the tool forms, `geolibre <tool> --k=v …` for a
 //! run. A tool that crashes or panics takes only the subprocess down.
 
@@ -18,11 +18,11 @@ use serde_json::Value;
 /// [`SUPPORTED_FROM`]..[`SUPPORTED_BEFORE`].
 pub const RELEASE: &str = "1.8.3";
 
-/// The oldest runner version RustGIS works with: the first 1.x release, which already answers
-/// `version`, `manifests` and `<tool> --k=v` as RustGIS asks them.
+/// The oldest runner version HuaGIS works with: the first 1.x release, which already answers
+/// `version`, `manifests` and `<tool> --k=v` as HuaGIS asks them.
 pub const SUPPORTED_FROM: (u64, u64, u64) = (1, 0, 0);
 
-/// The first runner version RustGIS doesn't work with: the next major release, which may change
+/// The first runner version HuaGIS doesn't work with: the next major release, which may change
 /// how the runner is asked for its tools or runs them. A runner from there on is never installed
 /// and, when found, passed over with a note saying why ([`passed_over`]).
 pub const SUPPORTED_BEFORE: (u64, u64, u64) = (2, 0, 0);
@@ -98,17 +98,17 @@ fn parse_version(text: &str) -> Option<(u64, u64, u64)> {
 }
 
 /// Checks that a runner (`what`: its path, or which download), which reported `version` (what
-/// [`version_of`] gives), is one RustGIS works with; the error says what was found and the range.
+/// [`version_of`] gives), is one HuaGIS works with; the error says what was found and the range.
 pub fn check_supported(what: &str, version: &str) -> Result<(), String> {
     let range = |(a, b, c): (u64, u64, u64)| format!("{a}.{b}.{c}");
     let (from, before) = (range(SUPPORTED_FROM), range(SUPPORTED_BEFORE));
     match parse_version(version) {
         Some(v) if v >= SUPPORTED_FROM && v < SUPPORTED_BEFORE => Ok(()),
         Some(_) => Err(format!(
-            "{what} is {version}, which this RustGIS can't use: it works with GeoLibre runner {from} up to, but not including, {before}."
+            "{what} is {version}, which this HuaGIS can't use: it works with GeoLibre runner {from} up to, but not including, {before}."
         )),
         None => Err(format!(
-            "{what} reports its version as \"{version}\", which this RustGIS can't read: it works with GeoLibre runner {from} up to, but not including, {before}."
+            "{what} reports its version as \"{version}\", which this HuaGIS can't read: it works with GeoLibre runner {from} up to, but not including, {before}."
         )),
     }
 }

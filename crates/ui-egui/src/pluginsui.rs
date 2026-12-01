@@ -40,7 +40,7 @@ struct Saved {
     data: Option<String>,
     #[serde(default = "yes")]
     enabled: bool,
-    /// Fields a newer RustGIS added, written back as they were.
+    /// Fields a newer HuaGIS added, written back as they were.
     #[serde(flatten)]
     other: serde_json::Map<String, Value>,
 }
@@ -292,7 +292,7 @@ fn keeps_prefs() -> bool {
 }
 
 /// The installed plugins the web app keeps (`plugins_web`): those it can read, and the entries it
-/// can't (from a newer RustGIS, or damaged), kept to be written back as they were. `None` when
+/// can't (from a newer HuaGIS, or damaged), kept to be written back as they were. `None` when
 /// the preference isn't a JSON list: it is then never written over. None kept is an empty list.
 fn read_saved(text: Option<&str>) -> Option<(Vec<Saved>, Vec<Value>)> {
     let Some(text) = text.filter(|t| !t.trim().is_empty()) else { return Some((Vec::new(), Vec::new())) };
@@ -373,7 +373,7 @@ pub fn restore(app: &mut RustGisApp) {
     };
     if !kept.is_empty() {
         app.session.warn(crate::i18n::fmt(
-            "{n} installed plugins couldn't be read (from a newer RustGIS, or damaged): they aren't loaded, and are kept as they were.",
+            "{n} installed plugins couldn't be read (from a newer HuaGIS, or damaged): they aren't loaded, and are kept as they were.",
             &[("n", &kept.len().to_string())],
         ));
     }
@@ -511,7 +511,7 @@ pub fn received(app: &mut RustGisApp, bytes: Vec<u8>, from: Option<Box<Entry>>) 
         // The browser can't start programs.
         if cfg!(target_arch = "wasm32") && pkg.manifest.runtime == rp::Runtime::Process {
             return Err(crate::i18n::fmt(
-                "{name} runs as a program on your computer: it needs the desktop app or rustgis-cli.",
+                "{name} runs as a program on your computer: it needs the desktop app or huagis-cli.",
                 &[("name", &pkg.manifest.name)],
             ));
         }
@@ -640,7 +640,7 @@ fn download(app: &mut RustGisApp, e: &Entry, ctx: &egui::Context) {
     // Not downloaded only to be refused (the Browse row offers no Install for it either).
     if !runs_here(e.runtime, cfg!(target_arch = "wasm32")) {
         let msg =
-            crate::i18n::fmt("{name} runs as a program on your computer: it needs the desktop app or rustgis-cli.", &[("name", &e.name)]);
+            crate::i18n::fmt("{name} runs as a program on your computer: it needs the desktop app or huagis-cli.", &[("name", &e.name)]);
         app.plugins.message = Some((false, msg));
         return;
     }
@@ -701,7 +701,7 @@ pub fn poll(app: &mut RustGisApp, ctx: &egui::Context) {
                 None => waiting.push(Job::Registry { url, slot }),
                 Some(r) => {
                     let read = r.and_then(|b| rp::registry::parse_with_notice(&String::from_utf8_lossy(&b), &url));
-                    // A platform's package the registry listed and RustGIS skipped is said.
+                    // A platform's package the registry listed and HuaGIS skipped is said.
                     if let Ok((_, Some(skipped))) = &read {
                         app.session.notify(skipped.clone(), false);
                     }
@@ -785,12 +785,12 @@ fn here() -> String {
     }
 }
 
-/// Why `e` (shown as `name`) can't be installed here: it needs a newer RustGIS, or its packages
+/// Why `e` (shown as `name`) can't be installed here: it needs a newer HuaGIS, or its packages
 /// are for other platforms.
 fn why_not_here(e: &Entry, name: &str) -> String {
     if let Some(min) = e.needs_rustgis() {
         return crate::i18n::fmt(
-            "{name} {version} needs RustGIS {min} or newer; this is {this}.",
+            "{name} {version} needs HuaGIS {min} or newer; this is {this}.",
             &[("name", name), ("version", &e.version), ("min", min), ("this", rp::manifest::RUSTGIS_VERSION)],
         );
     }
@@ -1061,12 +1061,12 @@ fn browse_row(ui: &mut egui::Ui, t: &Tokens, e: &Entry, web: bool) -> bool {
                 // Listed rather than hidden, so the web app's list is the registry's, and says
                 // where the plugin can be installed.
                 ui.label(egui::RichText::new(tl!("Desktop and command line only")).color(t.text_dim)).on_hover_text(crate::i18n::fmt(
-                    "{name} runs as a program on your computer: it needs the desktop app or rustgis-cli.",
+                    "{name} runs as a program on your computer: it needs the desktop app or huagis-cli.",
                     &[("name", e.translate(lang, &e.name))],
                 ));
             } else if let Some(min) = e.needs_rustgis() {
                 // Listed for the same reason, and not downloaded only to be refused.
-                ui.label(egui::RichText::new(crate::i18n::fmt("Needs RustGIS {min}", &[("min", min)])).color(t.text_dim))
+                ui.label(egui::RichText::new(crate::i18n::fmt("Needs HuaGIS {min}", &[("min", min)])).color(t.text_dim))
                     .on_hover_text(why_not_here(e, e.translate(lang, &e.name)));
             } else if !e.available() {
                 // Listed for the same reason: its packages are for other platforms.
@@ -1133,7 +1133,7 @@ fn browse_row(ui: &mut egui::Ui, t: &Tokens, e: &Entry, web: bool) -> bool {
 /// language.
 fn not_installed_here() -> &'static str {
     tl!(
-        "Plugins can't be installed on iOS: Apple doesn't let an app download code that adds to what it does. Use them in RustGIS on a computer or in the browser."
+        "Plugins can't be installed on iOS: Apple doesn't let an app download code that adds to what it does. Use them in HuaGIS on a computer or in the browser."
     )
 }
 
@@ -1225,10 +1225,12 @@ fn registry_card(app: &mut RustGisApp, ui: &mut egui::Ui, t: &Tokens) {
                     .color(t.text_dim),
             );
         }
+        // The plugin development guide is an upstream link: shown in the browser build only.
+        #[cfg(target_arch = "wasm32")]
         ui.add(
             egui::Hyperlink::from_label_and_url(
                 egui::RichText::new(tl!("Write a plugin")).size(11.5),
-                "https://plugins.rustgis.app/develop/",
+                "https://plugins.huagis.app/develop/",
             )
             .open_in_new_tab(true),
         );
@@ -1427,7 +1429,7 @@ mod tests {
         app.session.notices_since(mark).iter().map(|n| (n.text.clone(), n.error)).collect()
     }
 
-    /// What a newer RustGIS wrote to `plugins_web` survives a change here: entries this version
+    /// What a newer HuaGIS wrote to `plugins_web` survives a change here: entries this version
     /// can't read and fields it doesn't know are written back as they were; a preference that
     /// isn't a list isn't read at all.
     #[test]

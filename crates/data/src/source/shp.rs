@@ -178,7 +178,7 @@ impl ShpSource {
         }
         let prj = if crs.is_none() { crate::raster::read_prj(path) } else { None };
         // A system given or in a `.prj` (even one that can't be used, said on its own) isn't one
-        // RustGIS assumed, as for a Shapefile read whole.
+        // HuaGIS assumed, as for a Shapefile read whole.
         let declared = crs.is_some() || prj.is_some();
         let reproject = match crs {
             Some(c) => Reproject::from_crs(c, &mut notes),
@@ -230,13 +230,13 @@ impl ShpSource {
         if index.unboxed > 0 {
             let none = if native.is_none() { ", so the layer has no extent" } else { "" };
             notes.push(format!(
-                "{} shape(s) have no usable bounding box (a coordinate that isn't a number or is out of range, a record that can't be read, or a shape RustGIS doesn't read, such as a multipatch): they're left out of the layer's extent and of reads by area{none}",
+                "{} shape(s) have no usable bounding box (a coordinate that isn't a number or is out of range, a record that can't be read, or a shape HuaGIS doesn't read, such as a multipatch): they're left out of the layer's extent and of reads by area{none}",
                 index.unboxed
             ));
         }
         let extent = native.map_or(Extent::EMPTY, |n| reproject.extent_to_lonlat(&n));
         if reproject.is_lonlat() && extent.beyond_lonlat() {
-            let text = "coordinates are not longitude/latitude; RustGIS reads them as WGS 84 and they may draw out of place";
+            let text = "coordinates are not longitude/latitude; HuaGIS reads them as WGS 84 and they may draw out of place";
             notes.push(if declared {
                 crate::loss::Note::plain(text)
             } else {

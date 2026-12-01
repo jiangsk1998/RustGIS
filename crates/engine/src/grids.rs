@@ -1,7 +1,7 @@
-//! Datum grids RustGIS downloads itself (#2032 A4), when its user turns that on ([`set_enabled`]):
+//! Datum grids HuaGIS downloads itself (#2032 A4), when its user turns that on ([`set_enabled`]):
 //! the grids a coordinate system's most accurate datum transformation needs, from PROJ's grid
 //! server (`https://cdn.proj.org/`), as `projsync` would get them. On a computer they are kept in
-//! RustGIS's grid folder ([`crs::grid_dir`]) and read from there on later runs; in the browser they
+//! HuaGIS's grid folder ([`crs::grid_dir`]) and read from there on later runs; in the browser they
 //! are registered for the run ([`crs::register_grid`]). terrio-crs's own network stays off: a grid
 //! is only ever asked for here. The frame path may start a download (the session asks for the
 //! grids of the systems in use), but it runs on a thread of its own: a frame never waits for one.
@@ -22,7 +22,7 @@ use std::sync::{Condvar, Mutex, OnceLock};
 const MAX_GRID: usize = 512 << 20;
 
 /// The most grids, and bytes, downloaded each time the setting is turned on: a file names the
-/// systems whose grids are fetched, so one can't make RustGIS download without end.
+/// systems whose grids are fetched, so one can't make HuaGIS download without end.
 const MAX_GRIDS: usize = 16;
 const MAX_BYTES: usize = 2 << 30;
 
@@ -192,7 +192,7 @@ pub fn take_news() -> Vec<News> {
     out
 }
 
-/// Starts downloading, in the background, the grids `crs` needs that RustGIS doesn't have, and
+/// Starts downloading, in the background, the grids `crs` needs that HuaGIS doesn't have, and
 /// gives the names of those it started or that were already on their way: none when downloads are
 /// off, and none for a grid that failed or arrived this run.
 pub fn want(crs: Crs) -> Vec<String> {
@@ -298,10 +298,10 @@ impl State {
         let refused = if !plain(name) {
             Some("its name isn't a plain file name".to_string())
         } else if !name.ends_with(".tif") {
-            // The server's other files (deformation models, point lists) aren't grids RustGIS reads.
-            Some("RustGIS downloads PROJ's GeoTIFF grids only".to_string())
+            // The server's other files (deformation models, point lists) aren't grids HuaGIS reads.
+            Some("HuaGIS downloads PROJ's GeoTIFF grids only".to_string())
         } else if !can_keep {
-            Some("RustGIS has no folder to keep it in".to_string())
+            Some("HuaGIS has no folder to keep it in".to_string())
         } else if self.started >= MAX_GRIDS || self.bytes >= MAX_BYTES {
             Some(limit_text())
         } else {
@@ -352,12 +352,12 @@ pub(crate) fn missed_text(missed: u64) -> crate::notice_text::NoticeText {
 }
 
 /// Why a grid isn't downloaded that trying again doesn't change.
-const FINAL: [&str; 3] = ["its name isn't a plain file name", "RustGIS has no folder", "RustGIS downloads PROJ's GeoTIFF grids only"];
+const FINAL: [&str; 3] = ["its name isn't a plain file name", "HuaGIS has no folder", "HuaGIS downloads PROJ's GeoTIFF grids only"];
 
 /// Why a grid past the limits isn't downloaded.
 fn limit_text() -> String {
     format!(
-        "RustGIS downloads at most {MAX_GRIDS} grids each time the setting is turned on, and starts none once {} GB of grids have been kept",
+        "HuaGIS downloads at most {MAX_GRIDS} grids each time the setting is turned on, and starts none once {} GB of grids have been kept",
         MAX_BYTES >> 30
     )
 }
@@ -521,7 +521,7 @@ fn keep(name: &str, bytes: &[u8]) -> Result<(), String> {
     if !a_grid(bytes) {
         return Err("the server's answer isn't a grid file".into());
     }
-    let dir = crs::grid_dir().ok_or("RustGIS has no folder to keep it in")?;
+    let dir = crs::grid_dir().ok_or("HuaGIS has no folder to keep it in")?;
     std::fs::create_dir_all(&dir).map_err(|e| format!("the folder {} can't be made: {e}", dir.display()))?;
     rustgis_data::io::write_atomic(&dir.join(name), bytes).map_err(|e| format!("it can't be written to {}: {e}", dir.display()))?;
     crs::grids_changed();
@@ -666,7 +666,7 @@ pub fn news_texts(news: &[News]) -> Vec<(String, bool)> {
         ));
     }
     if let Some(first) = failed.first() {
-        // Trying again helps a download that failed, not one RustGIS won't make (a name it
+        // Trying again helps a download that failed, not one HuaGIS won't make (a name it
         // doesn't download, no folder to keep it in).
         let again = why.iter().any(|(e, _)| !FINAL.iter().any(|f| e.starts_with(f)));
         let again = if again { "; turn Download Datum Grids off and on again to try again" } else { "" };
@@ -716,7 +716,7 @@ mod tests {
             assert!(!a_grid(bad), "{bad:?}");
         }
         // A whole NTv2 or CTable2 file isn't one: PROJ's grid server has GeoTIFFs only, and the
-        // grids RustGIS reads from it are those.
+        // grids HuaGIS reads from it are those.
         let mut ct = vec![0u8; 160 + 2 * 3 * 8];
         ct[..9].copy_from_slice(b"CTABLE V2");
         ct[128..132].copy_from_slice(&2u32.to_le_bytes());
@@ -805,7 +805,7 @@ mod tests {
         assert!(said[1].0.starts_with("2 datum grids couldn't be downloaded: b.tif (HTTP 404); d.tif (HTTP 500)") && said[1].1, "{said:?}");
         assert!(said[1].0.contains("off and on again"), "{said:?}");
         // Where trying again doesn't help, it isn't offered.
-        let said = news_texts(&[News::Failed { name: "c.tif".into(), error: "RustGIS has no folder to keep it in".into() }]);
+        let said = news_texts(&[News::Failed { name: "c.tif".into(), error: "HuaGIS has no folder to keep it in".into() }]);
         assert!(!said[0].0.contains("off and on again"), "{said:?}");
         // News a session asked for too late to hear: counted, and said.
         let mut log = State::default();
@@ -823,7 +823,7 @@ mod tests {
         let limit: Vec<News> = (0..5).map(|i| News::Failed { name: format!("g{i}.tif"), error: limit_text() }).collect();
         let said = news_texts(&limit);
         assert!(
-            said[0].0.starts_with("5 datum grids couldn't be downloaded: g0.tif, g1.tif, g2.tif and 2 more (RustGIS downloads at most"),
+            said[0].0.starts_with("5 datum grids couldn't be downloaded: g0.tif, g1.tif, g2.tif and 2 more (HuaGIS downloads at most"),
             "{said:?}"
         );
         assert_eq!(said[0].0.matches("at most 16").count(), 1, "{said:?}");

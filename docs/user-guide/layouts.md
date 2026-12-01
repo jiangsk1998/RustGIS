@@ -220,7 +220,7 @@ Layouts open as tabs next to the maps; while one is open, its groups lead the Pu
     `{grid}` are filled from the map when the layout is made. `{date}` and the other dynamic text
     tokens stay live. The reference defaults to the projection, datum and graticule (the
     projection and datum alone with `"grid": "none"`), and the authorship to
-    "Made with RustGIS · {date}" (`"author": ""` leaves it out). `headings` renames the two columns.
+    "Made with HuaGIS · {date}" (`"author": ""` leaves it out). `headings` renames the two columns.
   - **The locator** (at the frame's top left unless the data is there): `"locator": "globe"` (a
     sheet's default) adds a separate globe map with simplified copies of the map's visible polygon
     layers held in the project. Streamed layers, rasters, points, lines and labels are left out.
@@ -445,8 +445,8 @@ Layouts open as tabs next to the maps; while one is open, its groups lead the Pu
   A unit label too long for its room is shortened with an ellipsis, or left out when not even its
   first letter fits; that is said, and reported by an export, too.
   Each change is one undo step, and a value set back to its default is no longer saved. A project that uses them can't be opened by an
-  older RustGIS, and a layout file (`.rgislayout`) with such a bar lists them in its header, so an
-  older RustGIS refuses it as well. A legend's
+  older HuaGIS, and a layout file (`.rgislayout`) with such a bar lists them in its header, so an
+  older HuaGIS refuses it as well. A legend's
   parts:
   - **What a legend lists**: what its frame draws: only layers with a feature at the frame's
     scale (through their definition query, display filters and scale range) and, for Unique
@@ -535,14 +535,14 @@ Layouts open as tabs next to the maps; while one is open, its groups lead the Pu
     web layers, size and diagram rows, layers read from a database, over the web or a view at a
     time from other files, and Unique Values by an expression over too many features and classes
     show no number.
-    A project with such a legend can't be opened by an older RustGIS.
+    A project with such a legend can't be opened by an older HuaGIS.
   - **In scripts and files**: scripts set `"fit": "adjustSize"` and `"showLayerNames": false` on
     `layout.addElement` and `layout.update` (a scale bar's `fit` takes its own values); an unknown
     fit is refused, and `null` leaves each as it is. Each change is one undo step, and a value set
     back to its default (`"manual"`, names on) is no longer saved. A project with a legend that has
     a fit, leaves its layer names off or has more than three columns can't be opened by an older
-    RustGIS, and a layout file (`.rgislayout`) with such a legend lists that in its header, so an
-    older RustGIS refuses it as well.
+    HuaGIS, and a layout file (`.rgislayout`) with such a legend lists that in its header, so an
+    older HuaGIS refuses it as well.
   - **Class labels** (`"classLabels"`, commands and scripts only): the legend's own text for a
     class, leaving the layer, the Layers pane and every other legend as they are:
     `layout.update {"element": 3, "classLabels": {"Roads": {"Primary": "Main roads"}}}`.
@@ -552,7 +552,7 @@ Layouts open as tabs next to the maps; while one is open, its groups lead the Pu
     layer's `null` all of its own, and `{}` every layer's. A layer or class that isn't there is
     refused, and a layer drawn in one symbol has no classes to rename (use `"labels"`). The text
     follows a renamed layer. If the layer's label for a class changes later, the legend shows the
-    new one. A project or layout file with such a legend lists it in its `requires`, so a RustGIS
+    new one. A project or layout file with such a legend lists it in its `requires`, so a HuaGIS
     that checks that list and doesn't know the capability refuses to open it.
   - **Text size** (`"textSize"`, 4 to 100 points, 9 by default; a size outside that range is
     refused): the size of its layers' names and classes' labels. Its title, rows, indents and the
@@ -730,7 +730,7 @@ Layouts open as tabs next to the maps; while one is open, its groups lead the Pu
   on the computer (Georgia or Times New Roman on Windows and macOS, Noto, DejaVu or Liberation Serif
   on Linux), with its own bold and italic faces, so italic there is a true italic rather than
   slanted letters (a family with no bold or italic file draws that style from its regular face:
-  italic slanted, bold as the regular); RustGIS bundles no font. The project saves only the family,
+  italic slanted, bold as the regular); HuaGIS bundles no font. The project saves only the family,
   so it opens anywhere. Where no serif is installed (the web app, a minimal Linux), the text is
   drawn in the sans-serif and the pane says so, as `layout.addElement` and `layout.update` do in a
   `warning`. Scripts set it with `"font": "serif"` or `"font": "sans"`.
@@ -780,8 +780,8 @@ Layouts open as tabs next to the maps; while one is open, its groups lead the Pu
   `"case": "upper"` on `layout.addElement` and `layout.update`; a name not listed or a spacing
   outside 0.5 to 3 is refused, and `null` leaves each as it is. Each change is one undo step, and
   a setting put back to its default is no longer saved. A project that uses them can't be opened
-  by an older RustGIS, and a layout file (`.rgislayout`) with such a text lists them in its
-  header, so an older RustGIS refuses it as well.
+  by an older HuaGIS, and a layout file (`.rgislayout`) with such a text lists them in its
+  header, so an older HuaGIS refuses it as well.
   **Picture** places a PNG or JPEG. A picture added from a file remembers the file. Its image is
   kept in the project, so the page doesn't need the file; but a picture that has no image (a
   layout another program wrote without one, say) is drawn as a grey box with its file's name in
@@ -796,7 +796,7 @@ Layouts open as tabs next to the maps; while one is open, its groups lead the Pu
   missing file, one over 16 MiB, not a PNG or JPEG, or one that can't be drawn is refused and the
   picture left as it was) or its `"image"` (its file is then no longer remembered, which is said); `null` leaves
   each as it is. Each change is one undo step. A project with a picture that remembers its file
-  can't be opened by an older RustGIS, and a layout file with one lists it in its header. In the
+  can't be opened by an older HuaGIS, and a layout file with one lists it in its header. In the
   browser, which has no file paths, a picture is added from the file's contents and doesn't remember
   the file, and a script's `"path"` is refused before anything is read: give its `"image"`.
 - **Map Series**: one page per feature of an index layer; see [Map series](#map-series) for setup,
@@ -1101,16 +1101,16 @@ previews, edits and plays it.
   **Save As Presentation File** in the same menu keeps it to import into other projects (`.rgispres`).
 
 **Analyze › New Notebook** starts a notebook of text and command cells; **Add and Open** opens a
-RustGIS (`.rgisnb`) or Jupyter (`.ipynb`) notebook. A command cell runs one command per line
+HuaGIS (`.rgisnb`) or Jupyter (`.ipynb`) notebook. A command cell runs one command per line
 (`id {json}` or `id={json}`, as in scripts) and shows each command's result beneath it. Notebooks save in
 either format. The Notebook pane opens beside the map, on half of the room right of the left
 pane (at least 320 points where the window allows); drag its edge to give the notebook or the
 map more room.
-The cells of a RustGIS notebook contain RustGIS commands, not Python, even in an `.ipynb` file.
+The cells of a HuaGIS notebook contain HuaGIS commands, not Python, even in an `.ipynb` file.
 A Jupyter notebook in another language, such as Python, or one that names no language, opens with
 its cells and outputs (text, results, errors and PNG images) but its code cells don't run here;
 saving it as `.ipynb` keeps its kernel, metadata, cell ids and outputs, so it still opens and runs
-in Jupyter. RustGIS marks the `.ipynb` files it saves with the `rustgis` language, so their command
+in Jupyter. HuaGIS marks the `.ipynb` files it saves with the `huagis` language, so their command
 cells run when opened again. A notebook holds up to 1,000 cells of up to 200,000 characters each;
 a larger one is refused rather than opened in part. Notebooks opened from a file or an existing
 project cannot run commands that read or write files or run other scripts.

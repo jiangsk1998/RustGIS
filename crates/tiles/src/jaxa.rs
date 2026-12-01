@@ -1,4 +1,4 @@
-//! JAXA Earth's catalog, read live (opengeos/RustGIS#1532): every dataset of the JAXA Earth API
+//! JAXA Earth's catalog, read live (huagis/HuaGIS#1532): every dataset of the JAXA Earth API
 //! (precipitation, land and sea surface temperature, vegetation, soil moisture, aerosols,
 //! elevation, land cover…) as data cubes the Data Cubes pane lists beside its own, one entry per
 //! band. JAXA publishes the list as Markdown ([`CATALOG`]): a "Dataset List" section where each

@@ -60,7 +60,7 @@ pub const MAX_PICK_CRS: usize = 2_000;
 pub struct PanelDecl {
     /// The pane's title (its tab), and the label of the ribbon button that opens it.
     pub title: String,
-    /// One of RustGIS's own icons for that button (`plugin` when unset or unknown).
+    /// One of HuaGIS's own icons for that button (`plugin` when unset or unknown).
     #[serde(default)]
     pub icon: String,
     /// Shown on hover over that button.

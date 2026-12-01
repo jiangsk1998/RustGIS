@@ -455,7 +455,7 @@ pub fn read(mif: &str, mid: Option<&str>, name: &str) -> Result<(Dataset, ReadRe
             }
         },
     };
-    // Held as the file holds its coordinates, in its own system, when RustGIS converts it.
+    // Held as the file holds its coordinates, in its own system, when HuaGIS converts it.
     if let (Some(_), Some(c)) = (&t, crs) {
         ds.held_in = c;
     }

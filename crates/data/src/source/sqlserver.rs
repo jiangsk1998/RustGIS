@@ -224,7 +224,7 @@ async fn open_client(config: &Config, password: Option<&str>) -> std::result::Re
     if let Some(d) = &config.database {
         cfg.database(d);
     }
-    cfg.application_name("RustGIS");
+    cfg.application_name("HuaGIS");
     cfg.readonly(true);
     cfg.encryption(match config.encrypt {
         Encrypt::Required => tiberius::EncryptionLevel::Required,
@@ -558,7 +558,7 @@ fn to_micros(s: &str) -> std::borrow::Cow<'_, str> {
     }
 }
 /// A column's value as the field at `k` holds it; null when it doesn't convert. A value of a date
-/// field that isn't a date RustGIS holds is null too, counted in `unread` ([`Batch::unread_dates`]).
+/// field that isn't a date HuaGIS holds is null too, counted in `unread` ([`Batch::unread_dates`]).
 fn attr_of(ty: FieldType, v: &ColumnData<'static>, unread: &mut Vec<usize>, k: usize) -> Value {
     match ty {
         FieldType::Integer => int_of(v).map(Value::Int),
@@ -868,7 +868,7 @@ impl SqlServerSource {
         }
         let reproject = Reproject::from_epsg(Some(srid), &mut notes);
         let cols = conn.query("SELECT COLUMN_NAME, LOWER(DATA_TYPE), DATETIME_PRECISION FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @P1 AND TABLE_NAME = @P2 ORDER BY ORDINAL_POSITION", &[&table.schema, &table.name])?;
-        // Date-times a column holds finer than RustGIS's microseconds.
+        // Date-times a column holds finer than HuaGIS's microseconds.
         let fine: Vec<String> = cols
             .iter()
             .filter(|r| {
@@ -1007,7 +1007,7 @@ impl SqlServerSource {
     /// A row read as a feature: the id, the geometry (as the table holds it, in its own system)
     /// and the fields, in the order of the select, with the geometry's box in longitude/latitude
     /// (`None` for one with no place there, [`Reproject::read`]). `None` without an id or a
-    /// geometry RustGIS reads. A value of a date field that isn't a date RustGIS holds is null, counted in `unread` ([`Batch::unread_dates`]).
+    /// geometry HuaGIS reads. A value of a date field that isn't a date HuaGIS holds is null, counted in `unread` ([`Batch::unread_dates`]).
     fn row_feature(&self, r: &Row, unread: &mut Vec<usize>) -> Option<(Feature, Option<Extent>)> {
         let id = id_of(at(r, 0))?;
         let super::Placed { geometry, lonlat } = self.reproject.read(wkb::decode(bytes_of(at(r, 1))?)?)?;
@@ -1132,10 +1132,10 @@ fn note_zm(info: &mut SourceInfo, probe: Result<Option<Option<u64>>>) {
         Ok(Some(Some(0))) => {}
         Ok(Some(n)) => info.drop_zm(n),
         Ok(None) => info.notes.push(format!(
-            "the table couldn't be checked for Z or M values (heights or measures) within {PROBE_TIMEOUT} s: any it has are dropped, as RustGIS keeps x and y only"
+            "the table couldn't be checked for Z or M values (heights or measures) within {PROBE_TIMEOUT} s: any it has are dropped, as HuaGIS keeps x and y only"
         )),
         Err(e) => info.notes.push(format!(
-            "the table couldn't be checked for Z or M values (heights or measures): {e}; any it has are dropped, as RustGIS keeps x and y only"
+            "the table couldn't be checked for Z or M values (heights or measures): {e}; any it has are dropped, as HuaGIS keeps x and y only"
         )),
     }
 }
@@ -1554,7 +1554,7 @@ mod tests {
         for t in &all {
             let fams = match families(&conn, t) {
                 Ok(fams) => fams,
-                // A geodatabase class RustGIS refuses to read is refused by its probe too.
+                // A geodatabase class HuaGIS refuses to read is refused by its probe too.
                 Err(DataError::Unsupported(why)) if sde.is_some() => {
                     println!("{}: {why}", t.label());
                     continue;
@@ -1564,7 +1564,7 @@ mod tests {
             for f in fams {
                 let src = match SqlServerSource::open(conn.clone(), t.clone(), Some(f), None) {
                     Ok(src) => src,
-                    // A geodatabase class RustGIS refuses to read (a versioned class without its view).
+                    // A geodatabase class HuaGIS refuses to read (a versioned class without its view).
                     Err(DataError::Unsupported(why)) if sde.is_some() => {
                         println!("{}: {why}", t.label());
                         continue;

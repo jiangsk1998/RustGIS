@@ -13,7 +13,7 @@ pub(crate) fn answer(line: &str) -> Result<Option<Secret>, SecretError> {
         Some(("unavailable", why)) => Err(SecretError::Unavailable(why.to_string())),
         Some(("failed", why)) => Err(SecretError::Failed(failure(why))),
         None if line == "ok" || line == "none" => Ok(None),
-        _ => Err(SecretError::Failed("the Android keystore gave an answer RustGIS doesn't know".into())),
+        _ => Err(SecretError::Failed("the Android keystore gave an answer HuaGIS doesn't know".into())),
     }
 }
 
@@ -22,7 +22,7 @@ pub(crate) fn answer(line: &str) -> Result<Option<Secret>, SecretError> {
 fn failure(why: &str) -> String {
     let (code, detail) = why.split_once('\t').unwrap_or((why, ""));
     let text = match code {
-        "newer" => tl!("it was kept by a newer RustGIS: update RustGIS to use it"),
+        "newer" => tl!("it was kept by a newer HuaGIS: update HuaGIS to use it"),
         "unwritten" => tl!("the app's storage can't be written to"),
         "damaged" => tl!("the kept secret is damaged"),
         "no-key" => tl!("the kept secret can't be decrypted: the keystore no longer has its key"),

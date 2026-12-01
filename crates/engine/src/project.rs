@@ -64,17 +64,17 @@ pub fn open_command(path: &str) -> &'static str {
         "layer.addData"
     }
 }
-/// The format this RustGIS writes: the saved-document compatibility version, independent of the
-/// RustGIS release version. Advance it when an older reader would lose meaningful saved
+/// The format this HuaGIS writes: the saved-document compatibility version, independent of the
+/// HuaGIS release version. Advance it when an older reader would lose meaningful saved
 /// information on resaving; within format 2, such an addition is named in `requires` instead
 /// (see [`READ_FORMAT`] and [`CAPABILITIES`]).
 pub const FORMAT: u32 = 2;
-/// The newest format this RustGIS reads. Format 2 was made readable before writing began
-/// (#1853): a document of format 2 opens when this RustGIS knows every capability it `requires`,
-/// so what a later RustGIS adds to format 2, and an older one would lose, is listed there and
+/// The newest format this HuaGIS reads. Format 2 was made readable before writing began
+/// (#1853): a document of format 2 opens when this HuaGIS knows every capability it `requires`,
+/// so what a later HuaGIS adds to format 2, and an older one would lose, is listed there and
 /// refused by name instead.
 pub const READ_FORMAT: u32 = 2;
-/// The saved additions this RustGIS understands. Writers require only capabilities used by
+/// The saved additions this HuaGIS understands. Writers require only capabilities used by
 /// their payload, so a format-2 reader without them refuses instead of discarding their fields.
 pub const CAPABILITIES: &[&str] = &[
     "terrain-block",
@@ -889,7 +889,7 @@ pub struct GpEnvironment {
     /// The projected coordinate system the Geostatistical Wizard makes its surface in, and the cell
     /// size in its units, when the run doesn't say; `None`: the projected system the layer was read in,
     /// else degrees with `cell_size`. Kept apart
-    /// from `cell_size` so an older RustGIS, which reads only that, still makes it in degrees rather
+    /// from `cell_size` so an older HuaGIS, which reads only that, still makes it in degrees rather
     /// than reading this system's units as degrees: losing it costs that version the setting, not
     /// the raster.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1211,20 +1211,20 @@ impl<'de> serde::de::Visitor<'de> for RequiresVisitor {
     other_values!(Requires::NotNames);
 }
 
-/// The capabilities a document requires that this RustGIS doesn't know, each once, or why its
-/// `requires` can't be read (`open`: what that refusal says to update RustGIS for).
+/// The capabilities a document requires that this HuaGIS doesn't know, each once, or why its
+/// `requires` can't be read (`open`: what that refusal says to update HuaGIS for).
 fn unknown_capabilities(requires: &Requires, kind: &str, open: &str) -> Result<Vec<String>, String> {
     let names = match requires {
         Requires::Nothing => return Ok(Vec::new()),
         Requires::Names(names) => names,
         Requires::TooMany => {
             return Err(format!(
-                "this {kind} lists more than {MAX_REQUIRES} things it needs (`requires`), more than this RustGIS reads. It may be damaged, or from a newer RustGIS: update RustGIS to {open} it."
+                "this {kind} lists more than {MAX_REQUIRES} things it needs (`requires`), more than this HuaGIS reads. It may be damaged, or from a newer HuaGIS: update HuaGIS to {open} it."
             ));
         }
         Requires::NotNames => {
             return Err(format!(
-                "this {kind} lists what it needs (`requires`) as something other than names, so this RustGIS can't tell whether it reads it. It may be damaged, or from a newer RustGIS: update RustGIS to {open} it."
+                "this {kind} lists what it needs (`requires`) as something other than names, so this HuaGIS can't tell whether it reads it. It may be damaged, or from a newer HuaGIS: update HuaGIS to {open} it."
             ));
         }
     };
@@ -1246,7 +1246,7 @@ fn capability_said(name: &str) -> String {
 }
 
 /// Whether a saved document's text, read for its format, is one to keep as written rather than
-/// rewrite through RustGIS's types. For a kind whose reader looks at `requires` and reads format 2
+/// rewrite through HuaGIS's types. For a kind whose reader looks at `requires` and reads format 2
 /// (`reads_format_2`: projects and maps): of a format past [`READ_FORMAT`], or requiring anything,
 /// as the typed copy wouldn't keep the list, even of capabilities it knows. For the others (tasks,
 /// presentations, notebooks, models): of a format past [`FORMAT`], which the reader refuses; a
@@ -1269,7 +1269,7 @@ pub(crate) fn kept_as_written(text: &str, reads_format_2: bool) -> bool {
 
 /// Refuse future document formats before typed deserialization or normalization. Missing
 /// metadata is legacy content; arrays include legacy style files. Up to [`READ_FORMAT`] is read,
-/// unless the document requires a capability this RustGIS doesn't know: that refusal names them.
+/// unless the document requires a capability this HuaGIS doesn't know: that refusal names them.
 /// A change an older reader would lose names a capability in `requires` (see [`CAPABILITIES`]).
 pub(crate) fn check_format(text: &str, kind: &str) -> Result<(), String> {
     let max = max_bytes();
@@ -1279,25 +1279,25 @@ pub(crate) fn check_format(text: &str, kind: &str) -> Result<(), String> {
     if text.trim_start().starts_with('[') {
         return Ok(());
     }
-    let header: FileFormat = serde_json::from_str(text).map_err(|e| format!("not a RustGIS {kind}: {e}"))?;
+    let header: FileFormat = serde_json::from_str(text).map_err(|e| format!("not a HuaGIS {kind}: {e}"))?;
     if header.format > u64::from(READ_FORMAT) {
-        return Err(format!("this {kind} was saved by a newer RustGIS (format {}). Update RustGIS to open it.", header.format));
+        return Err(format!("this {kind} was saved by a newer HuaGIS (format {}). Update HuaGIS to open it.", header.format));
     }
     requires_known(&header.requires, kind, "open")
 }
 
-/// Refuse a document whose `requires` (`None` when it has none) lists a capability this RustGIS
+/// Refuse a document whose `requires` (`None` when it has none) lists a capability this HuaGIS
 /// doesn't know, naming them, as [`check_format`] does: for files read as JSON values, such as
-/// models and web tools. `open` is what the refusal says to update RustGIS for ("import").
+/// models and web tools. `open` is what the refusal says to update HuaGIS for ("import").
 pub(crate) fn check_requires(requires: Option<&serde_json::Value>, kind: &str, open: &str) -> Result<(), String> {
     let requires = match requires {
         None => Requires::Nothing,
-        Some(v) => Requires::deserialize(v).map_err(|e| format!("not a RustGIS {kind}: {e}"))?,
+        Some(v) => Requires::deserialize(v).map_err(|e| format!("not a HuaGIS {kind}: {e}"))?,
     };
     requires_known(&requires, kind, open)
 }
 
-/// Refuse what `requires` lists that this RustGIS doesn't know, each name said once.
+/// Refuse what `requires` lists that this HuaGIS doesn't know, each name said once.
 fn requires_known(requires: &Requires, kind: &str, open: &str) -> Result<(), String> {
     let unknown = unknown_capabilities(requires, kind, open)?;
     if !unknown.is_empty() {
@@ -1307,7 +1307,7 @@ fn requires_known(requires: &Requires, kind: &str, open: &str) -> Result<(), Str
                 said.push(name);
             }
         }
-        return Err(format!("this {kind} needs what this RustGIS can't read: {}. Update RustGIS to {open} it.", crate::names_said(&said)));
+        return Err(format!("this {kind} needs what this HuaGIS can't read: {}. Update HuaGIS to {open} it.", crate::names_said(&said)));
     }
     Ok(())
 }
@@ -1763,7 +1763,7 @@ impl Project {
                 // A raster layer whose path is a plain web address, from no saved connection, is
                 // read in place, the one way such a path is read (a login or S3 wrapper is
                 // downloaded whole, as is a connection's address, plain here until its login is
-                // made again): one saved by an older RustGIS, which didn't know `in_place` (it
+                // made again): one saved by an older HuaGIS, which didn't know `in_place` (it
                 // showed the layer as missing and saved it again without the key), reads in
                 // place again here, losing a pending look at most.
                 for l in &mut m.layers {
@@ -2073,9 +2073,9 @@ impl Project {
         let refused = |e: serde_json::Error| {
             let msg = e.to_string();
             if msg.contains("unknown variant") {
-                format!("this project may have been saved by a newer RustGIS: {msg}. Update RustGIS to open it.")
+                format!("this project may have been saved by a newer HuaGIS: {msg}. Update HuaGIS to open it.")
             } else {
-                format!("not a RustGIS project: {msg}")
+                format!("not a HuaGIS project: {msg}")
             }
         };
         // Keys this version doesn't read (a hand-edited file, or one another program wrote) are
@@ -2102,12 +2102,12 @@ impl Project {
             })
             || p.maps.iter().any(|map| map.offline_area_id.as_deref().is_some_and(|id| !valid_field_id(id) || !offline_map_ids.insert(id)))
         {
-            return Err("not a RustGIS project: an offline field identity is invalid or duplicated".into());
+            return Err("not a HuaGIS project: an offline field identity is invalid or duplicated".into());
         }
         p.ensure_imports_complete().map_err(|_| "a project file cannot contain runtime GeoLibre download reservations".to_string())?;
         // (A backstop: `check_format` has refused it already.)
         if p.format > READ_FORMAT {
-            return Err(format!("this project was saved by a newer RustGIS (format {}). Update RustGIS to open it.", p.format));
+            return Err(format!("this project was saved by a newer HuaGIS (format {}). Update HuaGIS to open it.", p.format));
         }
         if restore {
             crate::durable::restore(&mut p, text);
@@ -2221,7 +2221,7 @@ impl Project {
                 format!(": no computer opens a project past {} MiB", BYTES_CEILING >> 20)
             } else if meta.len() > ceiling() {
                 // Only a 32-bit build stops below the ceiling.
-                format!(": a 64-bit RustGIS on a computer with at least {needed} GiB of memory opens it")
+                format!(": a 64-bit HuaGIS on a computer with at least {needed} GiB of memory opens it")
             } else if rustgis_data::memory::physical().is_some() {
                 format!(": a computer with at least {needed} GiB of memory opens it")
             } else {
@@ -2236,7 +2236,7 @@ impl Project {
             ));
         }
         let bytes = read_file(path, max)?;
-        let text = String::from_utf8(bytes).map_err(|_| format!("{} isn't a RustGIS project", path.display()))?;
+        let text = String::from_utf8(bytes).map_err(|_| format!("{} isn't a HuaGIS project", path.display()))?;
         let dir = std::path::absolute(path).ok().and_then(|p| p.parent().map(Path::to_path_buf));
         Self::read_json(&text, true, dir.as_deref(), true, None, held)
     }
@@ -2419,7 +2419,7 @@ pub(crate) fn picture_notices_by<'a>(
     for (names, what) in [
         (
             too_much_to_read,
-            "Image markers in {names} are SVGs whose style sheets, element attributes, namespaces or entities take more to read than RustGIS allows and are drawn as circles",
+            "Image markers in {names} are SVGs whose style sheets, element attributes, namespaces or entities take more to read than HuaGIS allows and are drawn as circles",
         ),
         (
             too_nested,
@@ -2427,7 +2427,7 @@ pub(crate) fn picture_notices_by<'a>(
         ),
         (
             unknown_radius,
-            "Image markers in {names} are SVGs with a radius whose size RustGIS can't know (in em or ex, or in % of a size in em or ex, or of a nested size in % over 100%), and are drawn as circles",
+            "Image markers in {names} are SVGs with a radius whose size HuaGIS can't know (in em or ex, or in % of a size in em or ex, or of a nested size in % over 100%), and are drawn as circles",
         ),
         (too_small, "Image markers in {names} are SVGs too small to draw and are drawn as circles"),
         (not_utf8, "Image markers in {names} are SVGs that aren't UTF-8 text and are drawn as circles"),
@@ -2438,13 +2438,13 @@ pub(crate) fn picture_notices_by<'a>(
     }
     if !filtered.is_empty() {
         notices.push(NoticeText::format(
-            "Image markers in {names} are SVGs with filters, text, images, animation or links to other files, which RustGIS doesn't draw in marker images, and are drawn as circles",
+            "Image markers in {names} are SVGs with filters, text, images, animation or links to other files, which HuaGIS doesn't draw in marker images, and are drawn as circles",
             [("names", picture_names(filtered))],
         ));
     }
     if !past_run.is_empty() {
         notices.push(NoticeText::format(
-            "Image markers in {names} are past what RustGIS decodes of marker images until it restarts ({mpx} megapixels, {mib} MiB) and are drawn as circles",
+            "Image markers in {names} are past what HuaGIS decodes of marker images until it restarts ({mpx} megapixels, {mib} MiB) and are drawn as circles",
             [
                 ("names", picture_names(past_run)),
                 ("mpx", (rustgis_render::RUN_MARKER_PIXELS / 1_000_000).to_string().into()),
@@ -2544,7 +2544,7 @@ impl UnknownKeys {
                 Some((
                     part,
                     NoticeText::format(
-                        "{n} key(s) this version doesn't read were left out (from a newer RustGIS, another program or a hand edit): {which}",
+                        "{n} key(s) this version doesn't read were left out (from a newer HuaGIS, another program or a hand edit): {which}",
                         [("n", n.to_string().into()), ("which", which.into())],
                     ),
                 ))

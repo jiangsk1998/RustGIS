@@ -1,22 +1,22 @@
 # Architecture
 
-RustGIS is a layered Cargo workspace. Lower layers never depend on the UI, which keeps the
+HuaGIS is a layered Cargo workspace. Lower layers never depend on the UI, which keeps the
 engine scriptable and the front end swappable.
 
 | Layer | Crate | Job |
 | --- | --- | --- |
-| L0 | `rustgis-geom` | Coordinates, extents, Web Mercator, geodesic distance/area, scale |
-| L1 | `rustgis-data` | Features, typed attributes, vector and spreadsheet I/O, SQL where clauses, LiDAR, rasters and EPSG reprojection; indexed file and remote data providers; live PostGIS, MySQL/MariaDB and SQL Server providers on the desktop; optional GDAL and DuckDB programs (see [Data formats](user-guide/data-formats.md)) |
-| L2 | `rustgis-map`, `rustgis-analysis` | Layers, symbology, labeling, camera, basemaps and web tile layers; geoprocessing tools |
-| L2 | `rustgis-tiles`, `rustgis-keychain` | Web map tiles: XYZ/TMS/WMS raster tiles, Mapbox Vector Tiles, PMTiles and MBTiles archives and a subset of MapLibre styles; a cache that fetches in the background (worker threads natively, the browser's `fetch` on the web); the system's secret store |
-| L3 | `rustgis-render` | tiny-skia renderer, label placement, font discovery, map and layout export, and UI-independent GPU scene preparation |
-| L3 | `rustgis-geolibre` | The [GeoLibre tools](user-guide/analysis.md#geolibre-tools) as geoprocessing tools: run by the optional `geolibre` program natively, by geolibre-rust's WASI runner in the browser |
-| L3 | `rustgis-plugins` | [Plugins](plugins.md): sandboxed WebAssembly modules, desktop process plugins and assistant skills packages; `.rgplugin` packages and the plugin registry |
-| L4 | `rustgis-engine` | Session, undo, command registry, projects, sample project |
-| L5 | `rustgis-assistant` | The [AI Assistant](user-guide/assistant.md): provider request/response formats, conversation loop, command tools, skills and agent integration; native HTTP transport and local agent/MCP connections, with browser I/O supplied by the web app |
-| L6 | `rustgis-ui-egui` | Ribbon, panes, map view, dialogs and the optional wgpu map backend |
-| L7 | `rustgis-ui-touch` | The phone interface around `rustgis-ui-egui`'s map view |
-| apps | `rustgis`, `rustgis-cli`, `rustgis-web`, `rustgis-python`, `rustgis-mobile` | Desktop app, command line, browser (WebAssembly), the PyO3-backed `rustgis` Python package, and Android and iOS |
+| L0 | `huagis-geom` | Coordinates, extents, Web Mercator, geodesic distance/area, scale |
+| L1 | `huagis-data` | Features, typed attributes, vector and spreadsheet I/O, SQL where clauses, LiDAR, rasters and EPSG reprojection; indexed file and remote data providers; live PostGIS, MySQL/MariaDB and SQL Server providers on the desktop; optional GDAL and DuckDB programs (see [Data formats](user-guide/data-formats.md)) |
+| L2 | `huagis-map`, `huagis-analysis` | Layers, symbology, labeling, camera, basemaps and web tile layers; geoprocessing tools |
+| L2 | `huagis-tiles`, `huagis-keychain` | Web map tiles: XYZ/TMS/WMS raster tiles, Mapbox Vector Tiles, PMTiles and MBTiles archives and a subset of MapLibre styles; a cache that fetches in the background (worker threads natively, the browser's `fetch` on the web); the system's secret store |
+| L3 | `huagis-render` | tiny-skia renderer, label placement, font discovery, map and layout export, and UI-independent GPU scene preparation |
+| L3 | `huagis-geolibre` | The [GeoLibre tools](user-guide/analysis.md#geolibre-tools) as geoprocessing tools: run by the optional `geolibre` program natively, by geolibre-rust's WASI runner in the browser |
+| L3 | `huagis-plugins` | [Plugins](plugins.md): sandboxed WebAssembly modules, desktop process plugins and assistant skills packages; `.rgplugin` packages and the plugin registry |
+| L4 | `huagis-engine` | Session, undo, command registry, projects, sample project |
+| L5 | `huagis-assistant` | The [AI Assistant](user-guide/assistant.md): provider request/response formats, conversation loop, command tools, skills and agent integration; native HTTP transport and local agent/MCP connections, with browser I/O supplied by the web app |
+| L6 | `huagis-ui-egui` | Ribbon, panes, map view, dialogs and the optional wgpu map backend |
+| L7 | `huagis-ui-touch` | The phone interface around `huagis-ui-egui`'s map view |
+| apps | `huagis`, `huagis-cli`, `huagis-web`, `huagis-python`, `huagis-mobile` | Desktop app, command line, browser (WebAssembly), the PyO3-backed `huagis` Python package, and Android and iOS |
 | tooling | `xtask` | Workspace checks, third-party licence notices and web service-worker generation |
 
 ## Everything is a command
@@ -45,7 +45,7 @@ requests. Process plugins use the same host protocol but are not sandboxed (see 
 
 ## Troubleshooting diagnostics
 
-`rustgis_data::diagnostics` provides the bounded, sanitized session history without a UI
+`huagis_data::diagnostics` provides the bounded, sanitized session history without a UI
 dependency. `Session::notify` and `Session::warn` retain messages immediately, independently
 of pane visibility and project undo/persistence. Command sources contain registered ids,
 never command parameters. Errors rejected before command execution are captured too.
@@ -83,9 +83,9 @@ found is treated as a bug.
 
 ## Pure Rust
 
-RustGIS's engine and apps are written in Rust and run without GDAL, PROJ or any other GIS
+HuaGIS's engine and apps are written in Rust and run without GDAL, PROJ or any other GIS
 library installed. GDAL, DuckDB and the `geolibre` program are optional extras: on the desktop,
-when they are installed, RustGIS calls them to read [more formats](user-guide/data-formats.md#formats-read-through-gdal),
+when they are installed, HuaGIS calls them to read [more formats](user-guide/data-formats.md#formats-read-through-gdal),
 run DuckDB queries and run the [GeoLibre tools](user-guide/analysis.md#geolibre-tools). In the web
 app the GeoLibre tools run in the browser instead, through geolibre-rust's WASI runner. Some
 dependencies do compile C code into the build: the Zstandard decoder (`zstd-sys`,
@@ -99,10 +99,10 @@ building the web app needs clang for Zstandard.
 Windows Credential Manager (persistence Local), and the Secret Service (GNOME Keyring, KWallet)
 over pure-Rust D-Bus on Linux and the BSDs. It is `None` in the browser, and the session's store
 is `None` on the command line and in Python unless `--use-saved-secrets` / `use_saved_secrets`
-asks for it. Only `rustgis-keychain` uses an OS API; other crates use only the
-`rustgis_data::secrets` trait. CLI and Python call `rustgis_engine::prefs::opt_in` once to read
+asks for it. Only `huagis-keychain` uses an OS API; other crates use only the
+`huagis_data::secrets` trait. CLI and Python call `huagis_engine::prefs::opt_in` once to read
 the desktop's preferences, load its saved connections without writing changes back, and install
-the lazy store. The generic `rustgis_data::secrets::Reporting` wrapper warns once on failure and
+the lazy store. The generic `huagis_data::secrets::Reporting` wrapper warns once on failure and
 stops retrying an unavailable backend. The preferences module also owns desktop writes, refuses
 to overwrite unreadable or malformed preferences, and returns read errors for callers to report
 without preference values. Assistant API keys additionally require the desktop's Remember
@@ -110,7 +110,7 @@ preference and matching provider/address; an environment key wins. The CLI uses 
 preference names and only reads a saved API key for a prompt, never for account management or
 model listing.
 
-- **Keys.** The service is `RustGIS`. The account is `owner/name` with a lowercase owner (for
+- **Keys.** The service is `HuaGIS`. The account is `owner/name` with a lowercase owner (for
   example `assistant/<provider>` or `connection/<id>`); each feature defines its own. Values are
   opaque strings in `Secret`.
 - **Errors, not fallbacks.** A missing or locked store, or a refused prompt, returns a
@@ -123,7 +123,7 @@ model listing.
   Python releases the GIL for commands, rendering, data reads and lock waits. A process-wide
   native-operation gate preserves serialization across Python sessions because driver
   activations are process-global; a per-session mutex protects each session's state. Diagnostics
-  are logged only after both locks are released. Non-throwing `rustgis` logging cannot replace
+  are logged only after both locks are released. Non-throwing `huagis` logging cannot replace
   an operation's result or original error.
   The Assistant queues legacy API-key migrations once at startup and serializes its keychain
   reads, writes and deletions on a worker. An existing keychain key takes precedence over a
@@ -140,7 +140,7 @@ model listing.
   time/counter/hash fallback is used. A missing or throwing secure source returns a fixed,
   non-secret activation error before installing an entry or replacing the session's prior
   login. Collisions retry at most four times without overwriting a live entry.
-- **Earthdata Login token.** `rustgis_tiles::earthdata::set_secret_store` gets `Services::secrets`
+- **Earthdata Login token.** `huagis_tiles::earthdata::set_secret_store` gets `Services::secrets`
   from `RustGisApp::with_services`, and `prefs::opt_in`'s store for the command line and Python. `earthdata.login` with
   `remember` keeps the token at `earthdata/token`, and without it (or when the store refuses
   it) deletes the remembered one; `earthdata.logout` always deletes it and calls `cache::clear`,
@@ -171,7 +171,7 @@ model listing.
   happens with unsigned or re-signed builds.
 - **Tests.** Use `MemorySecrets`, and `MemorySecrets::failing(..)` for error paths. The shared
   backend's smoke test is `#[ignore]`d:
-  `cargo test -p rustgis-keychain keychain_round_trip -- --ignored`.
+  `cargo test -p huagis-keychain keychain_round_trip -- --ignored`.
 
 ## Quality gates
 
@@ -184,7 +184,7 @@ below L6 do not directly depend on UI crates such as egui, eframe, rfd, wgpu or 
 The browser build is a separate CI gate:
 
 ```sh
-cargo build --locked --target wasm32-unknown-unknown -p rustgis-web
+cargo build --locked --target wasm32-unknown-unknown -p huagis-web
 ```
 
 Keep platform-specific I/O behind native target gates or the UI's `Services` callbacks. The web

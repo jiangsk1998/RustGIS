@@ -1,5 +1,5 @@
 //! The web app inside another page: the `rustgis` Python package's Jupyter widget, or any page
-//! that frames `web.rustgis.app/?embed`.
+//! that frames `web.huagis.app/?embed`.
 //!
 //! With `?embed` the app starts blank, keeps its settings in memory rather than in the browser's
 //! storage (the embedding page must not read what the user saved on the site, such as an AI
@@ -65,7 +65,7 @@ pub fn parse(v: &Value) -> Option<Msg> {
 /// Interface commands an embedding page may run: panes, tabs, the ribbon, look and language,
 /// units, and harmless view or chrome toggles. Appearance and unit commands here update only the
 /// embedded visit's in-memory interface state ([`pref_pair`] makes `save_pref` a no-op and
-/// `load_pref` empty when `embedded`, so `localStorage` on the RustGIS origin is never read or
+/// `load_pref` empty when `embedded`, so `localStorage` on the HuaGIS origin is never read or
 /// written). Commands that fetch web addresses, open or export files, print, open pages, touch the
 /// clipboard, record tasks or recover autosaves stay out.
 const UI_EMBED: &[&str] = &[

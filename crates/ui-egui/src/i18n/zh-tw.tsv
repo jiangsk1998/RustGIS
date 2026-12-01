@@ -49,7 +49,7 @@ A .qgs or .qgz project as a map	將 .qgs 或 .qgz 專案作為地圖
 A 3D globe seen from space.	從太空看到的三維地球。
 A blank map with a basemap	帶底圖的空白地圖
 A box behind the element, which moves with it.	元素後方的方框，會隨元素一起移動。
-A call for the rustgis Python package	用於 rustgis Python 套件的呼叫
+A call for the Python package	用於 rustgis Python 套件的呼叫
 A catalogue's (CSW 2.0.2) address: search its records by words and, if you like, the map's area, then add the services and files they link to.	目錄服務（CSW 2.0.2）的網址：依關鍵字（也可依地圖區域）搜尋其記錄，然後新增記錄所連結的服務和檔案。
 A ChatGPT plan or app usage limit was reached. Review Weekly usage before trying again.	已達到 ChatGPT 方案或應用程式的用量限制。請檢視每週用量後再重試。
 A ChatGPT sign-in can only be used with the OpenAI API.	ChatGPT 登入只能用於 OpenAI API。
@@ -115,7 +115,7 @@ A rectangle behind the text.	文字後方的矩形。
 A report listing the selected layer's records, page after page.	逐頁列出所選圖層記錄的報表。
 A result that only feeds other tools is removed once the model has run; add an output to keep it.	僅供其他工具使用的結果會在模型執行後刪除；若要保留，請新增輸出。
 A result the model keeps, under a name	模型以某個名稱保留的結果
-A rustgis-cli command, for a POSIX shell (macOS, Linux, WSL, Git Bash)	rustgis-cli 命令，用於 POSIX shell（macOS、Linux、WSL、Git Bash）
+A huagis-cli command, for a POSIX shell (macOS, Linux, WSL, Git Bash)	huagis-cli 命令，用於 POSIX shell（macOS、Linux、WSL、Git Bash）
 A saved key could not be read. A key entered now will be kept for this session only.	無法讀取已儲存的金鑰。現在輸入的金鑰僅在本次工作階段中保留。
 A search area holds at most {n} shapes: Clear it to start again	搜尋區域最多容納 {n} 個形狀：清除後重新開始
 A service import or refresh is already running.	服務匯入或重新整理已在進行中。
@@ -5379,7 +5379,7 @@ Zoom: the map's zoom level, as web maps count it. Bearing: the direction the top
 {name} now reads {n} project sources; {failed} could not be read	{name} 現在讀取 {n} 個專案來源；{failed} 個無法讀取
 {name} now reads {n} project sources; {reading} still being read	{name} 現在讀取 {n} 個專案來源；{reading} 個仍在讀取
 {name} now reads {n} project sources; {reading} still being read and {failed} could not be read	{name} 現在讀取 {n} 個專案來源；{reading} 個仍在讀取，{failed} 個無法讀取
-{name} runs as a program on your computer: it needs the desktop app or rustgis-cli.	{name} 作為程式在您的電腦上執行：需要桌面應用程式或 rustgis-cli。
+{name} runs as a program on your computer: it needs the desktop app or huagis-cli.	{name} 作為程式在您的電腦上執行：需要桌面應用程式或 huagis-cli。
 {name} was withdrawn from the plugin registry: {reason}	{name} 已從外掛庫下架：{reason}
 {name} {version} needs HuaGIS {min} or newer; this is {this}.	{name} {version} 需要 HuaGIS {min} 或更新版本；目前版本為 {this}。
 {name}: 1 control character at an end of the name was removed	{name}：已移除名稱開頭或結尾的 1 個控制字元

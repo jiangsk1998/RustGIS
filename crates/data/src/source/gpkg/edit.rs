@@ -216,7 +216,7 @@ impl EditTable {
     ///
     /// `held` is the system the edits' geometry is in, which the rows returned are given in too:
     /// the table's own ([`Self::coord_crs`]); longitude/latitude, as a layer a project saved
-    /// before RustGIS kept a table's own coordinates holds it; or another, converted straight to
+    /// before HuaGIS kept a table's own coordinates holds it; or another, converted straight to
     /// and from the table's. A geometry is written only when it differs from the stored one in
     /// `held`, so an attribute edit leaves it as stored.
     pub fn save(
@@ -609,7 +609,7 @@ impl EditTable {
 
     // Outer None is unreadable (or, in another system, can't be converted); inner None is a valid
     // NULL or empty geometry. As the table holds it, in longitude/latitude (for a layer a project
-    // saved before RustGIS kept a table's own coordinates), or in another system.
+    // saved before HuaGIS kept a table's own coordinates), or in another system.
     fn geometry(&self, v: ValueRef<'_>, how: &Held) -> Option<Option<Geometry>> {
         match v {
             ValueRef::Null => Some(None),
@@ -636,11 +636,11 @@ impl EditTable {
         if self.z == 1 || self.m == 1 || has_zm {
             let message = match row {
                 Some((k, _)) => format!(
-                    "row {}: its geometry has Z or M values, which RustGIS doesn't keep, so its geometry can't be saved (its attributes can)",
+                    "row {}: its geometry has Z or M values, which HuaGIS doesn't keep, so its geometry can't be saved (its attributes can)",
                     k.cast_signed()
                 ),
                 None => format!(
-                    "{} needs Z or M values, which RustGIS doesn't keep, so new features with a geometry can't be saved",
+                    "{} needs Z or M values, which HuaGIS doesn't keep, so new features with a geometry can't be saved",
                     self.table()
                 ),
             };
@@ -686,7 +686,7 @@ impl EditTable {
                 )));
             }
             // The model has no collection, curve or surface variant to preserve these types.
-            _ => return Err(DataError::Format(format!("{}'s {} geometry can't be written by RustGIS", self.table(), self.geometry_type))),
+            _ => return Err(DataError::Format(format!("{}'s {} geometry can't be written by HuaGIS", self.table(), self.geometry_type))),
         };
         let srs = i32::try_from(self.srs_id)
             .map_err(|_| DataError::Format(format!("{}: srs_id {} doesn't fit a GeoPackage geometry header", self.table(), self.srs_id)))?;

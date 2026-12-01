@@ -211,17 +211,17 @@ fn a_compound_system_is_read_by_its_horizontal_part() {
     let other = inner.replace("EPSG:25832", "EPSG:25833");
     let err = read("model.gml", &model("EPSG:25832", &building("b1", &other)), None).unwrap_err().to_string();
     assert!(err.contains("different coordinate systems (EPSG:25832 and EPSG:25833)"), "{err}");
-    // One RustGIS doesn't know beside a known one: said as unknown, not as another system.
+    // One HuaGIS doesn't know beside a known one: said as unknown, not as another system.
     let unknown = inner.replace("EPSG:25832", "EPSG:999999");
     let err = read("model.gml", &model("EPSG:25832", &building("b1", &unknown)), None).unwrap_err().to_string();
-    assert!(err.contains("a coordinate system RustGIS doesn't know (EPSG:999999 beside EPSG:25832)"), "{err}");
+    assert!(err.contains("a coordinate system HuaGIS doesn't know (EPSG:999999 beside EPSG:25832)"), "{err}");
     assert!(err.contains("give the coordinate system (crs)") && !err.contains("different coordinate systems"), "{err}");
     // Given one, it is read in it.
     assert!(read("model.gml", &model("EPSG:25832", &building("b1", &unknown)), Some(Crs::Epsg(25832))).is_ok());
 }
 
 /// A compound system's vertical part is said when its heights aren't metres upward: another unit, a
-/// depth, or a system RustGIS doesn't know; each one the file names once, the system given or not.
+/// depth, or a system HuaGIS doesn't know; each one the file names once, the system given or not.
 #[test]
 fn a_vertical_system_that_isnt_metres_upward_is_said() {
     let ground = square(500_000.0, 5_500_000.0, 10.0, 0.0);
@@ -260,7 +260,7 @@ fn a_vertical_system_that_isnt_metres_upward_is_said() {
         "{depth:?}"
     );
     let unknown = notes(&compound("25832", "9999"), &["EPSG:25832"], None);
-    assert!(unknown.len() == 1 && unknown[0].contains("(crs:EPSG::9999) is one RustGIS doesn't know"), "{unknown:?}");
+    assert!(unknown.len() == 1 && unknown[0].contains("(crs:EPSG::9999) is one HuaGIS doesn't know"), "{unknown:?}");
     // A geometry whose vertical part differs from the root's is said too; one system is said once,
     // however it is spelled.
     let both = notes(&compound("25832", "5783"), &[&compound("25832", "8228")], None);

@@ -96,7 +96,7 @@ fn exports_take_the_layers_own_system() {
     assert!(s.run("share.exportLayer", &json!({"layer": "towns", "path": d.0.join("t.geojson"), "crs": "EPSG:2056"})).is_err());
 }
 
-/// A Shapefile layer in LV95 that a project saved before RustGIS kept a file's own coordinates
+/// A Shapefile layer in LV95 that a project saved before HuaGIS kept a file's own coordinates
 /// holds in longitude/latitude, with a record that has no digest of its own coordinates, is
 /// published: it takes the file's rows in LV95 with the system they're in, and reads in sync.
 #[cfg(not(target_arch = "wasm32"))]

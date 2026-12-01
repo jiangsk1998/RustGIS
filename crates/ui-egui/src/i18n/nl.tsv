@@ -46,7 +46,7 @@ A .qgs or .qgz project as a map	Een .qgs- of .qgz-project als kaart
 A 3D globe seen from space.	Een 3D-globe, gezien vanuit de ruimte.
 A blank map with a basemap	Een lege kaart met een basiskaart
 A box behind the element, which moves with it.	Een kader achter het element, dat ermee meebeweegt.
-A call for the rustgis Python package	Een aanroep voor het Python-pakket rustgis
+A call for the Python package	Een aanroep voor het Python-pakket rustgis
 A catalogue's (CSW 2.0.2) address: search its records by words and, if you like, the map's area, then add the services and files they link to.	Het adres van een catalogus (CSW 2.0.2): doorzoek de records op woorden en, als je wilt, op het kaartgebied, en voeg dan de gekoppelde diensten en bestanden toe.
 A ChatGPT plan or app usage limit was reached. Review Weekly usage before trying again.	Een gebruikslimiet van het ChatGPT-abonnement of de app is bereikt. Bekijk het wekelijkse gebruik voordat je het opnieuw probeert.
 A ChatGPT sign-in can only be used with the OpenAI API.	Een ChatGPT-aanmelding kan alleen met de OpenAI-API worden gebruikt.
@@ -111,7 +111,7 @@ A rectangle behind the text.	Een rechthoek achter de tekst.
 A report listing the selected layer's records, page after page.	Een rapport met de records van de geselecteerde laag, pagina na pagina.
 A result that only feeds other tools is removed once the model has run; add an output to keep it.	Een resultaat dat alleen andere gereedschappen voedt, wordt verwijderd zodra het model gedraaid heeft; voeg een uitvoer toe om het te bewaren.
 A result the model keeps, under a name	Een resultaat dat het model onder een naam bewaart
-A rustgis-cli command, for a POSIX shell (macOS, Linux, WSL, Git Bash)	Een rustgis-cli-opdracht, voor een POSIX-shell (macOS, Linux, WSL, Git Bash)
+A huagis-cli command, for a POSIX shell (macOS, Linux, WSL, Git Bash)	Een huagis-cli-opdracht, voor een POSIX-shell (macOS, Linux, WSL, Git Bash)
 A saved key could not be read. A key entered now will be kept for this session only.	Een opgeslagen sleutel kon niet worden gelezen. Een sleutel die je nu invoert, wordt alleen voor deze sessie bewaard.
 A search area holds at most {n} shapes: Clear it to start again	Een zoekgebied bevat hoogstens {n} vormen: wis het om opnieuw te beginnen
 A service import or refresh is already running.	Er wordt al een service geïmporteerd of vernieuwd.
@@ -5261,7 +5261,7 @@ Zoom: the map's zoom level, as web maps count it. Bearing: the direction the top
 {names}: needs Node.js (npx) for its ACP adapter.	{names}: heeft Node.js (npx) nodig voor de ACP-adapter.
 {name} has no package for {platform}. It is available for: {platforms}.	{name} heeft geen pakket voor {platform}. Beschikbaar voor: {platforms}.
 {name} is larger than {mb} MB	{name} is groter dan {mb} MB
-{name} runs as a program on your computer: it needs the desktop app or rustgis-cli.	{name} draait als programma op je computer: daarvoor is de desktopapp of rustgis-cli nodig.
+{name} runs as a program on your computer: it needs the desktop app or huagis-cli.	{name} draait als programma op je computer: daarvoor is de desktopapp of huagis-cli nodig.
 {name} was withdrawn from the plugin registry: {reason}	{name} is uit het pluginregister teruggetrokken: {reason}
 {name}: the download doesn't match the registry; it wasn't installed.	{name}: de download komt niet overeen met het register; de plugin is niet geïnstalleerd.
 {name}: the download is a different plugin; it wasn't installed.	{name}: de download is een andere plugin; de plugin is niet geïnstalleerd.

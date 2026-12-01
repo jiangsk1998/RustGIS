@@ -283,7 +283,7 @@ enum Added {
 }
 
 /// Adds data or tiles, retaining the original layer's presentation. Tile layers have their own
-/// order in RustGIS, so mixing them with features is explicitly reported.
+/// order in HuaGIS, so mixing them with features is explicitly reported.
 /// `held`: what the project names reaches only the internet, as a document read from there
 /// ([`crate::received::hold`] recorded its addresses so), and a URL layer is added as one such a
 /// document names.
@@ -344,7 +344,7 @@ fn add_layer(s: &mut Session, r: &Value, dir: Option<&str>, report: &mut Report,
                 s.request_import_url(&q)?;
                 report.approximated(name, "MBTiles archive is downloading; wait before saving");
             }
-            report.approximated(name, "tile overlays draw above feature layers; tile vector styling uses RustGIS defaults");
+            report.approximated(name, "tile overlays draw above feature layers; tile vector styling uses HuaGIS defaults");
             return Ok(Added::Tile(index));
         }
         if matches!(kind, "xyz" | "wms" | "wmts" | "vector-tiles" | "pmtiles" | "mbtiles")
@@ -379,7 +379,7 @@ fn add_layer(s: &mut Session, r: &Value, dir: Option<&str>, report: &mut Report,
             }
             report.approximated(name, "tile overlays draw above feature layers; feature/tile interleaving is not retained");
             if matches!(kind, "vector-tiles" | "pmtiles" | "mbtiles") {
-                report.approximated(name, "tile vector styling uses RustGIS defaults");
+                report.approximated(name, "tile vector styling uses HuaGIS defaults");
             }
             return Ok(Added::Tile(index));
         }

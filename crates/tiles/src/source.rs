@@ -85,7 +85,7 @@ pub struct Resolved {
     pub style: Style,
     /// The effective style document, kept through redirects and cache hits.
     pub from: Option<address::Origin>,
-    /// The style's sprites as (id, address without `.json`/`.png`), those RustGIS can
+    /// The style's sprites as (id, address without `.json`/`.png`), those HuaGIS can
     /// fetch.
     pub sprites: Vec<(String, String)>,
     /// Credits from the layer and its sources, without duplicates: a layer of one source that
@@ -362,7 +362,7 @@ fn resolve_anew(spec: &Spec, key: String, epoch: u64) -> Resolve {
     .unwrap_or(Resolve::Pending)
 }
 
-/// A style's sprites with their addresses resolved against `base`, those RustGIS can fetch, and
+/// A style's sprites with their addresses resolved against `base`, those HuaGIS can fetch, and
 /// what was left out of them, and why, if a layer not hidden draws images and so misses them: the
 /// sprites are the style's choice, and one that can't be fetched only loses its own icons.
 fn resolve_sprites(style: &Style, base: &address::Origin) -> (Vec<(String, String)>, Vec<String>) {
@@ -387,7 +387,7 @@ fn resolve_sprites(style: &Style, base: &address::Origin) -> (Vec<(String, Strin
         }
     };
     say(&mapbox, "mapbox:// addresses need Mapbox's own library");
-    say(&refused, "RustGIS won't fetch their addresses");
+    say(&refused, "HuaGIS won't fetch their addresses");
     if !style.layers.iter().any(|l| l.visible && l.draws_images()) {
         left_out.clear();
     }
@@ -599,11 +599,11 @@ pub fn source_layers(kind: Kind, url: &str) -> Option<Vec<String>> {
 
 /// Whether a tile archive holds vector tiles (`Some(true)`) or pictures (`Some(false)`); `None`
 /// while its header is on its way, and an error when it can't be read or its tiles are of a type
-/// RustGIS doesn't know. Other kinds aren't archives: `None`.
+/// HuaGIS doesn't know. Other kinds aren't archives: `None`.
 pub fn archive_holds_vectors(kind: Kind, url: &str) -> Result<Option<bool>, String> {
     use pmtiles::TileType;
     use rustgis_data::mbtiles::Format;
-    const UNKNOWN: &str = "its tiles are of a type RustGIS doesn't know";
+    const UNKNOWN: &str = "its tiles are of a type HuaGIS doesn't know";
     match kind {
         Kind::PmTiles => match pmtiles::info(url)?.map(|i| i.tile_type) {
             None => Ok(None),

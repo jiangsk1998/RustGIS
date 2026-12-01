@@ -104,7 +104,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset {
         id: "openrouter",
-        description: "A US gateway to hundreds of models. OpenRouter doesn't keep request content by default. With Private routing on (the default), RustGIS asks it to skip endpoints that may train on requests.",
+        description: "A US gateway to hundreds of models. OpenRouter doesn't keep request content by default. With Private routing on (the default), HuaGIS asks it to skip endpoints that may train on requests.",
         label: "OpenRouter",
         api: Api::OpenAi,
         base_url: "https://openrouter.ai/api/v1",
@@ -739,7 +739,7 @@ fn data_uri(part: &ImagePart) -> String {
     format!("data:{};base64,{}", part.mime, base64_data(part))
 }
 
-/// A message from RustGIS in the transcript (a stop, a retry, a compaction): an English template
+/// A message from HuaGIS in the transcript (a stop, a retry, a compaction): an English template
 /// naming its values in braces, which the interface translates before filling them in
 /// (`i18n::fmt`); its `Display` is the English text.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -758,13 +758,13 @@ impl Note {
         Note { template, args: args.into() }
     }
 
-    /// Text RustGIS doesn't write itself (a diagnostic), shown as it is.
+    /// Text HuaGIS doesn't write itself (a diagnostic), shown as it is.
     pub fn text(text: String) -> Self {
         Note::with("{text}", [("text", text)])
     }
 }
 
-/// Every [`Note`] template RustGIS writes (the interface's catalogs translate each).
+/// Every [`Note`] template HuaGIS writes (the interface's catalogs translate each).
 pub const NOTE_TEMPLATES: &[&str] = &[
     "The reply contains {count} content parts of type {kind} that aren't displayed.",
     "OpenRouter found no endpoint matching your data policy. Check Private routing in the Assistant settings or your OpenRouter privacy settings.",
@@ -1532,7 +1532,7 @@ fn responses_request(cfg: &Config, system: &str, turns: &[Turn], tools: &[ToolDe
         body["tools"] = json!([{
             "type": "namespace",
             "name": TOOL_NAMESPACE,
-            "description": "RustGIS: read and change the map, run commands and geoprocessing tools.",
+            "description": "HuaGIS: read and change the map, run commands and geoprocessing tools.",
             "tools": functions,
         }]);
         body["tool_choice"] = json!("auto");

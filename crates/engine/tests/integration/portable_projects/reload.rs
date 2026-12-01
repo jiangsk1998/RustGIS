@@ -977,8 +977,8 @@ fn abandoned_reload_workspace(live: &Path) -> std::path::PathBuf {
     assert!(lock.try_lock().is_err(), "a live concrete reader owns an exclusive workspace lock");
     let abandoned = live.with_file_name(format!("reload-abandoned-{}", live.file_name().unwrap().to_string_lossy()));
     std::fs::create_dir(&abandoned).unwrap();
-    // A crashed RustGIS left its own ownership marker (the live lock can't be read on Windows).
-    std::fs::write(abandoned.join("owner.lock"), format!("RustGIS reload workspace v1\n{}\n", std::process::id())).unwrap();
+    // A crashed HuaGIS left its own ownership marker (the live lock can't be read on Windows).
+    std::fs::write(abandoned.join("owner.lock"), format!("HuaGIS reload workspace v1\n{}\n", std::process::id())).unwrap();
     std::fs::write(abandoned.join("leftover"), b"crash-abandoned conversion").unwrap();
     age_reload_directory(&abandoned);
     abandoned
@@ -1292,7 +1292,7 @@ fn saved_conversion_cannot_borrow_another_sessions_reload_workspace_when_origina
         std::fs::create_dir(&workspace).unwrap();
         // Another session's workspace holds its owner lock, marked as one: a folder that only has
         // such a name is a durable cache.
-        std::fs::write(workspace.join("owner.lock"), b"RustGIS reload workspace v1\n1\n").unwrap();
+        std::fs::write(workspace.join("owner.lock"), b"HuaGIS reload workspace v1\n1\n").unwrap();
         let converted = workspace.join(if duckdb { "converted.parquet" } else { "converted.fgb" });
         io::write_path(&points(&["rank"], Some(8.0)), &converted).unwrap();
         let handle = rustgis_engine::data::source::open_path(&converted, None).unwrap();

@@ -161,17 +161,17 @@ fn is_gdb_part(name: &str) -> bool {
 
 /// The note on a binary column whose values are only partly pictures: the rest show empty.
 pub(crate) fn mixed_pictures_note(others: usize, total: usize, field: &str) -> String {
-    format!("{others} of the first {total} values of {field} aren't pictures RustGIS can show; they're shown empty")
+    format!("{others} of the first {total} values of {field} aren't pictures HuaGIS can show; they're shown empty")
 }
 
-/// The note on binary columns left out because none of their values is a picture RustGIS can show.
+/// The note on binary columns left out because none of their values is a picture HuaGIS can show.
 pub(crate) fn not_pictures_note(dropped: &[String]) -> String {
     match dropped {
-        [one] => format!("{one} holds data that isn't pictures RustGIS can show, so it isn't read"),
+        [one] => format!("{one} holds data that isn't pictures HuaGIS can show, so it isn't read"),
         _ => {
             let names: Vec<&str> = dropped.iter().map(String::as_str).collect();
             format!(
-                "{} columns hold data that isn't pictures RustGIS can show and aren't read: {}",
+                "{} columns hold data that isn't pictures HuaGIS can show and aren't read: {}",
                 dropped.len(),
                 crate::name_list(&names)
             )
@@ -223,7 +223,7 @@ impl SourceInfo {
     }
 
     /// The source's coordinate system, when it isn't longitude/latitude: one known by its EPSG
-    /// code or a custom one without. `None` also when `crs` isn't one RustGIS can parse.
+    /// code or a custom one without. `None` also when `crs` isn't one HuaGIS can parse.
     pub fn coordinate_system(&self) -> Option<Crs> {
         Crs::parse(&self.crs).ok().filter(|c| *c != Crs::LonLat)
     }
@@ -414,7 +414,7 @@ pub(crate) fn unread_dates_by(counts: &mut Vec<usize>, k: usize, n: usize) {
 }
 
 /// The value of the date field at `k` from a database server's ISO 8601 text (PostgreSQL, MySQL,
-/// SQL Server): null for none. Text that isn't a date of the field's type RustGIS holds
+/// SQL Server): null for none. Text that isn't a date of the field's type HuaGIS holds
 /// (`infinity`, a year BC or past 9999, MySQL's `0000-00-00`) is null too, counted in `unread`
 /// ([`Batch::unread_dates`]); digits past the microsecond make it one that isn't a date.
 #[cfg(not(target_arch = "wasm32"))]

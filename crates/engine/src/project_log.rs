@@ -690,7 +690,7 @@ pub struct LogEntry {
     /// plugins' commands toward [`LOG_PLUGIN_LIMIT`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plugin: Option<String>,
-    /// RustGIS that executed this entry; absent in older exported logs.
+    /// HuaGIS that executed this entry; absent in older exported logs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rustgis_version: Option<String>,
     /// Observed local file reads, never output paths inferred from parameters.
@@ -763,7 +763,7 @@ impl LogEntry {
 /// The session's log (#797): one entry for each command run in the session, from any front end
 /// and in whatever project was open, oldest first. It sits outside the project and its undo
 /// history: undoing a command doesn't take its entry back, and saving, sharing or packaging a
-/// project carries none of it. It lasts until RustGIS closes, or until it is cleared.
+/// project carries none of it. It lasts until HuaGIS closes, or until it is cleared.
 #[derive(Debug, Default)]
 pub struct SessionLog {
     /// Logging turned off (`project.logCommands`); on by default.

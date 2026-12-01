@@ -4,16 +4,16 @@
 //!
 //! Written from Esri's published description of the format, `FeatureCollection.proto` in
 //! <https://github.com/Esri/arcgis-pbf> (Apache-2.0), after Terrio's ESRIPBF reader
-//! (<https://github.com/opengeos/terrio>, MIT; see ATTRIBUTION.md), adapted to RustGIS's features.
+//! (<https://github.com/opengeos/terrio>, MIT; see ATTRIBUTION.md), adapted to HuaGIS's features.
 //!
 //! - Coordinates are integers, scaled and translated by the answer's `transform`. X and Y are
 //!   zigzag differences from the vertex before, starting over at each part; Z and M are each
-//!   vertex's own. RustGIS keeps neither Z nor M, and says so.
+//!   vertex's own. HuaGIS keeps neither Z nor M, and says so.
 //! - Polygon rings are clockwise when outer and counterclockwise when holes in the outer ring
 //!   before them, as Esri writes them and as [`crate::filegdb`] reads them. A ring with no area is
 //!   left out, and said.
 //! - The coordinate system is the answer's (`latestWkid`, `wkid`, else its WKT), read as
-//!   [`crate::filegdb`] reads one; geometry is held in it when RustGIS converts it.
+//!   [`crate::filegdb`] reads one; geometry is held in it when HuaGIS converts it.
 //! - Fields: integers, object ids and dates are integers, dates in milliseconds since 1970 (UTC),
 //!   as the same query gives them as GeoJSON; single and double precision numbers are doubles;
 //!   strings, GUIDs, XML, date-only, time-only and offset timestamps are text, as the service
@@ -123,7 +123,7 @@ pub struct Page {
 pub struct Losses {
     /// Features with a geometry, in an answer naming no coordinate system.
     pub no_crs: bool,
-    /// Features with a geometry, in an answer naming one RustGIS can't use, by a code or a WKT
+    /// Features with a geometry, in an answer naming one HuaGIS can't use, by a code or a WKT
     /// (read as longitude/latitude, and said in the report).
     pub unread_code: bool,
     /// Values that don't fit their field's type.
@@ -139,10 +139,10 @@ pub struct Losses {
     pub with_zm: usize,
     /// Places that convert to beyond longitude/latitude (the answer's system may not fit them).
     pub beyond: usize,
-    /// The coordinate system code an answer with features with a geometry names and RustGIS
+    /// The coordinate system code an answer with features with a geometry names and HuaGIS
     /// can't use, without a WKT (read as longitude/latitude).
     pub unusable_code: Option<u32>,
-    /// Pages joined after the first that named another code RustGIS can't use.
+    /// Pages joined after the first that named another code HuaGIS can't use.
     pub other_unusable: usize,
 }
 
@@ -167,7 +167,7 @@ impl Losses {
         }
     }
 
-    /// The pages that named another code RustGIS can't use, as the notice for the first adds them.
+    /// The pages that named another code HuaGIS can't use, as the notice for the first adds them.
     pub fn others_said(&self) -> String {
         match self.other_unusable {
             0 => String::new(),
@@ -369,13 +369,13 @@ pub fn read_page_within(bytes: &[u8], name: &str, limit: usize) -> Result<Page> 
         ));
     }
     if unknown > 0 {
-        report.messages.push(format!("{unknown} fields have a type RustGIS doesn't know; their values are read as text"));
+        report.messages.push(format!("{unknown} fields have a type HuaGIS doesn't know; their values are read as text"));
     }
     let (code, wkt, wkt_utf8) = match reference {
         Some(bytes) => spatial_reference(bytes, &mut tally)?,
         None => (None, None, true),
     };
-    // Only when the WKT may name the system: a code RustGIS knows goes first, unless the WKT is
+    // Only when the WKT may name the system: a code HuaGIS knows goes first, unless the WKT is
     // read in its place. If the replaced bytes break the WKT, it can't be told whether the WKT
     // would have won, so that's said too. The WKT is looked at only when it isn't UTF-8, as this
     // runs for every page.
@@ -444,7 +444,7 @@ pub fn read_page_within(bytes: &[u8], name: &str, limit: usize) -> Result<Page> 
         ds.geometry_type = layer_type;
     }
     ds.crs = crs;
-    // Held as the answer gives its coordinates, in its own system, when RustGIS converts it.
+    // Held as the answer gives its coordinates, in its own system, when HuaGIS converts it.
     if let Some(c) = crs.filter(|_| to_lonlat.is_some()) {
         ds.held_in = c;
     }
@@ -761,7 +761,7 @@ fn field(bytes: &[u8], tally: &mut Tally) -> Result<Declared> {
     Ok(Declared { name, number, utf8: utf8 && alias_utf8, alias })
 }
 
-/// The code of an answer's coordinate system (its `latestWkid` when RustGIS knows it, else its
+/// The code of an answer's coordinate system (its `latestWkid` when HuaGIS knows it, else its
 /// `wkid`), its WKT and whether that WKT was valid UTF-8. The WKT is taken from the text room
 /// before it's made.
 fn spatial_reference(bytes: &[u8], tally: &mut Tally) -> Result<(Option<u32>, Option<String>, bool)> {

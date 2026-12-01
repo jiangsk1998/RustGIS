@@ -529,7 +529,7 @@ fn build_package(
     project.ramps = s.project.ramps.clone();
     project.styles = s.project.styles.clone();
     let readme = format!(
-        "{area}: a RustGIS field package.\nOpen it with RustGIS on a phone or a computer (Open Project). Its basemaps are in {BASEMAPS}/.\n"
+        "{area}: a HuaGIS field package.\nOpen it with HuaGIS on a phone or a computer (Open Project). Its basemaps are in {BASEMAPS}/.\n"
     );
     entries.push(("README.txt".into(), readme.into_bytes()));
     // With room for the marker a package going out ends with.
@@ -1653,7 +1653,7 @@ pub(crate) fn bring_back(s: &mut Session, p: &Value) -> Result<Value, String> {
         let dir = match s.path.as_deref().and_then(Path::parent) {
             Some(home) => home.join(format!("{} photos", super::items::safe(&area))),
             None => rustgis_data::dirs::app_data_dir()
-                .ok_or("this computer gives RustGIS no folder for the field package's photos: save the project first")?
+                .ok_or("this computer gives HuaGIS no folder for the field package's photos: save the project first")?
                 .join("field photos")
                 .join(super::items::safe(&area)),
         };
@@ -1843,7 +1843,7 @@ fn take_new_fields(s: &mut Session, ai: usize, edited: &rustgis_map::Map) -> Vec
 /// The folder a field package named `stem` is unpacked into: the app's own `field/<stem>`.
 fn unpack_dir(stem: &str) -> Result<PathBuf, String> {
     let base =
-        rustgis_data::dirs::app_data_dir().ok_or("this computer gives RustGIS no folder of its own to unpack the field package into")?;
+        rustgis_data::dirs::app_data_dir().ok_or("this computer gives HuaGIS no folder of its own to unpack the field package into")?;
     Ok(fresh_dir(&base.join("field"), &super::items::safe(stem)))
 }
 

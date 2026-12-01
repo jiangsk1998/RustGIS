@@ -484,7 +484,7 @@ fn style_accent(style: &str, fallback: egui::Color32) -> egui::Color32 {
 /// literal here so catalog extraction sees it, and verified against the engine's
 /// `PUBLICATION_DEFAULT_CREDIT` in tests.
 fn default_credit() -> String {
-    i18n::fmt("Made with RustGIS · {date}", &[("date", tl_raw!("today's date"))])
+    i18n::fmt("Made with HuaGIS · {date}", &[("date", tl_raw!("today's date"))])
 }
 
 /// A field's width beside its label: 260 points, or what the row leaves once a longer label
@@ -1064,7 +1064,7 @@ mod tests {
     #[test]
     fn default_credit_matches_the_engines_constant() {
         use rustgis_engine::cmd::layout::PUBLICATION_DEFAULT_CREDIT;
-        assert_eq!(PUBLICATION_DEFAULT_CREDIT, "Made with RustGIS · {date}");
+        assert_eq!(PUBLICATION_DEFAULT_CREDIT, "Made with HuaGIS · {date}");
         assert_eq!(default_credit(), PUBLICATION_DEFAULT_CREDIT.replace("{date}", "today's date"));
     }
 

@@ -432,7 +432,7 @@ enum Raw {
     /// what is not the catalog's whole document or why not (read failed, text cut).
     /// `source` is the address the document was read from, with the reach it was read under: its
     /// relative links resolve against the address, and its asset addresses are held to the reach.
-    /// None when the pane shows what RustGIS read instead.
+    /// None when the pane shows what HuaGIS read instead.
     Shown { text: String, drawn: usize, note: Option<String>, doc: serde_json::Value, source: Option<(String, Reach)> },
 }
 
@@ -942,7 +942,7 @@ fn add_item_asset(app: &mut RustGisApp, item: &Item, key: Option<&str>) {
 
 /// Whether the asset `key` at `href`, an address a document gave, may be added: the checks
 /// [`Item::asset_href`] makes, held to where the document was read and the reach it was read
-/// under (`source`), or to the item's own when the pane shows only what RustGIS read.
+/// under (`source`), or to the item's own when the pane shows only what HuaGIS read.
 fn document_asset_allowed(item: &Item, key: &str, href: &str, source: Option<(&str, Reach)>) -> Result<(), String> {
     match source {
         Some((base, reach)) => {
@@ -1485,7 +1485,7 @@ pub fn dialog(app: &mut RustGisApp, ui: &mut egui::Ui) {
     results(app, ui);
 }
 
-/// Add as Time Series (opengeos/RustGIS#559): when an API's items span several dates, a band of
+/// Add as Time Series (huagis/HuaGIS#559): when an API's items span several dates, a band of
 /// them as a data cube on the time slider (`stac.addCube`), with an optional fixed range.
 #[cfg(not(target_arch = "wasm32"))]
 fn cube_row(app: &mut RustGisApp, ui: &mut egui::Ui, busy: bool) {
@@ -2492,7 +2492,7 @@ fn pretty_within(value: &serde_json::Value, limit: usize) -> Result<String, Stri
 }
 
 /// What the pane keeps of an item when it can't show the catalog's own document: its properties
-/// (the first hundred plain ones, long text cut), assets and footprint as RustGIS read them.
+/// (the first hundred plain ones, long text cut), assets and footprint as HuaGIS read them.
 fn trimmed_text(item: &Item) -> (String, usize, serde_json::Value) {
     let doc = stac::item_json_with(item, true);
     // Pretty-printed within the budget; past it, the compact form (no larger than the tree itself).
@@ -2517,7 +2517,7 @@ fn raw_note(text: &str, drawn: usize, why: Option<String>) -> Option<String> {
 }
 
 /// Opens the inspector of item `i`: the item's own document read from its address, off the frame;
-/// or, when it has none (or may not be read from there), what RustGIS read of it, with the reason.
+/// or, when it has none (or may not be read from there), what HuaGIS read of it, with the reason.
 fn start_json(app: &mut RustGisApp, i: usize) {
     let Some(item) = app.ui.stac.items.get(i).cloned() else { return };
     let trimmed = |why: String| {
@@ -2528,11 +2528,11 @@ fn start_json(app: &mut RustGisApp, i: usize) {
     let Some(url) = item.url.clone() else {
         let why = if item.url_too_long {
             tl!(
-                "This item's own address is too long to read (over 2,000 characters), so this is what RustGIS read of it: the first 100 plain properties, long text cut."
+                "This item's own address is too long to read (over 2,000 characters), so this is what HuaGIS read of it: the first 100 plain properties, long text cut."
             )
         } else {
             tl!(
-                "This item has no address of its own to read, so this is what RustGIS read of it: the first 100 plain properties, long text cut."
+                "This item has no address of its own to read, so this is what HuaGIS read of it: the first 100 plain properties, long text cut."
             )
         };
         app.ui.stac.json = Some(JsonView { item: i, text_tab: false, raw: trimmed(why.to_string()) });
@@ -2545,7 +2545,7 @@ fn start_json(app: &mut RustGisApp, i: usize) {
     let raw = match address::check_reach(&url, ceiling) {
         Ok(()) => Raw::Loading(fetch_document(app, &url, public, &item.id, &item.collection)),
         Err(e) => trimmed(i18n::fmt(
-            "{url} was not read: {e}. This is what RustGIS read of the item instead: the first 100 plain properties, long text cut.",
+            "{url} was not read: {e}. This is what HuaGIS read of the item instead: the first 100 plain properties, long text cut.",
             &[("url", &rustgis_engine::sources::address_in_message(&url)), ("e", &e)],
         )),
     };
@@ -2574,7 +2574,7 @@ fn poll_json(app: &mut RustGisApp, ctx: &egui::Context) {
         Err(e) => {
             let (text, drawn, doc) = trimmed_text(&item);
             let why = i18n::fmt(
-                "The item's own document was not read: {e}. This is what RustGIS read of it instead: the first 100 plain properties, long text cut.",
+                "The item's own document was not read: {e}. This is what HuaGIS read of it instead: the first 100 plain properties, long text cut.",
                 &[("e", &e)],
             );
             let note = raw_note(&text, drawn, Some(why));
@@ -4139,7 +4139,7 @@ mod tests {
         let own = "https://stac.example/api/collections/c/items/scene-1";
         cache::set_fetcher(move |url, done| {
             log.lock().unwrap().push(url.clone());
-            // What RustGIS drops from an item: its links, here, past the self link.
+            // What HuaGIS drops from an item: its links, here, past the self link.
             let doc = json!({"type": "Feature", "id": "scene-1", "links": [{"rel": "alternate", "href": "https://stac.example/page"}]});
             done(Ok(doc.to_string().into_bytes()));
         });
@@ -4155,7 +4155,7 @@ mod tests {
         let asked = seen.lock().unwrap().clone();
         assert!(asked.len() == 1 && asked[0].ends_with(own), "{asked:?}");
 
-        // A read that fails (or isn't JSON) shows what RustGIS has, and why.
+        // A read that fails (or isn't JSON) shows what HuaGIS has, and why.
         for failure in [Err("the server said no".to_string()), Ok(b"<html></html>".to_vec())] {
             let said = failure.clone();
             cache::set_fetcher(move |_, done| done(said.clone()));
@@ -4164,7 +4164,7 @@ mod tests {
             let Some(JsonView { raw: Raw::Shown { text, note, .. }, .. }) = &app.ui.stac.json else { panic!("landed") };
             assert!(text.contains("scene-1") && !text.contains("alternate"));
             let note = note.as_deref().unwrap_or("");
-            assert!(note.contains("was not read") && note.contains("what RustGIS read"), "{note}");
+            assert!(note.contains("was not read") && note.contains("what HuaGIS read"), "{note}");
         }
     }
 
@@ -4173,7 +4173,7 @@ mod tests {
         let _turn = crate::fetching::turn();
         use egui_kittest::kittest::Queryable;
         cache::set_fetcher(|_, done| {
-            // More properties than the page draws, and a link RustGIS drops from an item.
+            // More properties than the page draws, and a link HuaGIS drops from an item.
             let props: serde_json::Map<String, serde_json::Value> = (0..250).map(|n| (format!("p{n:03}"), json!(n))).collect();
             let doc = json!({
                 "type": "Feature", "id": "scene-1", "collection": "c", "properties": props,
