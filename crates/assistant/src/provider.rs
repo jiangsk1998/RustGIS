@@ -798,7 +798,6 @@ pub const NOTE_TEMPLATES: &[&str] = &[
     "Pictures you attached don't go to {agent}: it gets the task's text only.",
     "{name}: the picture can't be encoded ({why})",
     "{name}: the picture is too heavy to send, even drawn small",
-    "Stopped after {steps} steps; say \"continue\" to go on.",
     "Stopped.",
     "The model refused the pictures as too large; shrank them to {side} pixels a side and trying again.",
     "The model can't take pictures; only their descriptions were sent. Choose a model with vision to have it read them.",

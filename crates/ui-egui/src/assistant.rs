@@ -84,6 +84,8 @@ pub struct AssistantState {
     pub(crate) history_pos: Option<usize>,
     /// "Allow for this conversation" in the approval card.
     pub(crate) always: bool,
+    /// The user lets actions that need approval run without asking (off unless chosen).
+    pub(crate) auto_approve: bool,
     pub(crate) loaded: bool,
     /// Settings changed and not yet saved: they are saved once no settings field is being typed in.
     pub(crate) unsaved: bool,
@@ -274,6 +276,8 @@ pub(crate) fn save_pref(app: &RustGisApp, key: &str, value: &str) {
 /// The saved conversations, and the one last on screen.
 const CHATS_PREF: &str = "assistant_chats";
 const CHAT_CURRENT_PREF: &str = "assistant_chat_current";
+/// Whether actions needing approval run without asking.
+const AUTO_APPROVE_PREF: &str = "assistant_auto_approve";
 
 /// Now, in Unix milliseconds (a saved conversation's time).
 pub(crate) fn now_ms() -> i64 {
@@ -447,6 +451,7 @@ pub(crate) fn ensure_loaded(app: &mut RustGisApp, ctx: &egui::Context) {
     }
     let mut agent = Agent::new(cfg, &app.session);
     app.assistant.local_agents = pref(app, "assistant_local_agents").as_deref() == Some("on");
+    app.assistant.auto_approve = pref(app, AUTO_APPROVE_PREF).as_deref() == Some("on");
     #[cfg(not(target_arch = "wasm32"))]
     {
         app.assistant.agents_auto = pref(app, "assistant_agents_auto").as_deref() == Some("on");
@@ -1007,6 +1012,13 @@ pub(crate) fn poll(app: &mut RustGisApp, ctx: &egui::Context) {
     if !on {
         return;
     }
+    // One switch for approvals: with it on, an action waiting for approval runs as if the user
+    // had allowed it.
+    if app.assistant.auto_approve
+        && let Some(approval) = pending(app)
+    {
+        decide(app, &approval.asked, true, false, ctx);
+    }
     // Pictures read off the frame are taken in here, not only by the desktop composer, so a
     // message waiting for one goes even while no composer is drawn.
     if crate::assistantpictures::take_read(app) {
@@ -1274,6 +1286,12 @@ pub fn decide(app: &mut RustGisApp, asked: &rustgis_assistant::Asking, allow: bo
         Some(None) => app.session.notify(tl!("That approval was no longer waiting, so nothing was run or declined."), false),
         None => {}
     }
+}
+
+/// Sets whether actions that need approval run without asking, kept for the next start.
+pub fn set_auto_approve(app: &mut RustGisApp, on: bool) {
+    app.assistant.auto_approve = on;
+    save_pref(app, AUTO_APPROVE_PREF, if on { "on" } else { "off" });
 }
 
 /// Stops the run: the request out is forgotten, calls not yet run are skipped, and a message

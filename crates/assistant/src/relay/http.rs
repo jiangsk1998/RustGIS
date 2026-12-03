@@ -527,7 +527,7 @@ mod tests {
         let (status, body) = with_app(&relay, &mut s, move || http(port, &req));
         assert_eq!(status, 200, "{body}");
         let v: Value = serde_json::from_str(&body).unwrap();
-        assert_eq!(v["result"]["serverInfo"]["name"], "rustgis", "{body}");
+        assert_eq!(v["result"]["serverInfo"]["name"], "huagis", "{body}");
         let call = json!({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "run_command", "arguments": {"command": "layer.addSample", "params": {"name": "countries"}}}}).to_string();
         let req = post(&host, Some(&"a".repeat(32)), "", &call);
         let (status, body) = with_app(&relay, &mut s, move || http(port, &req));

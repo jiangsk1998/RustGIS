@@ -16,9 +16,6 @@ use std::sync::{
 };
 static CONVERSATIONS: AtomicU64 = AtomicU64::new(1);
 
-/// Model requests per user message before the agent stops and reports back.
-pub const MAX_STEPS: u32 = 16;
-
 /// What the main assistant is told about subagents, after HuaGIS's own instructions.
 const DELEGATE_PROMPT: &str = "\n\nSubagents: hand multi-step work whose details needn't stay in this conversation (exploring a \
 dataset, a chain of geoprocessing steps, a layout) to a subagent with delegate, giving it a complete task; its short \
@@ -36,7 +33,6 @@ then end with a short report of what you did and found (layer names, numbers, id
 all the main assistant sees. Don't ask questions; where something is unclear, make a sensible choice and say which.";
 
 /// Retries per provider request (see [`provider::retry_delay`]), reset after an accepted response.
-/// This is not a whole-conversation/run allowance; [`MAX_STEPS`] separately bounds a user run.
 pub const MAX_RETRIES: u32 = 3;
 
 /// What the caller does next.
@@ -149,7 +145,6 @@ pub struct Agent {
     turns: Vec<Turn>,
     pub transcript: Vec<Entry>,
     state: State,
-    steps: u32,
     /// The map context last given to the model (sent again only when it changes).
     last_context: String,
     /// Goes up when a run is stopped or cleared: responses to older requests are dropped.
@@ -204,8 +199,6 @@ pub struct Agent {
     allowed: Vec<String>,
     /// The agents on this computer the model may delegate to ([`acp`]).
     harnesses: Vec<&'static acp::AgentSpec>,
-    /// Model requests left for this message (a subagent shares its parent's budget).
-    max_steps: u32,
     /// Agent threads on this computer, working or waiting for a follow-up.
     threads: Vec<Thread>,
     threads_started: u32,
@@ -266,7 +259,6 @@ impl Agent {
             turns: Vec::new(),
             transcript: Vec::new(),
             state: State::Idle,
-            steps: 0,
             last_context: String::new(),
             generation: 0,
             replies: 0,
@@ -302,7 +294,6 @@ impl Agent {
             pending_image_texts: Vec::new(),
             pending_thumbs: Vec::new(),
             image_sides: Vec::new(),
-            max_steps: MAX_STEPS,
         }
     }
 
@@ -408,7 +399,6 @@ impl Agent {
             }
             _ => self.turns.push(Turn::User(message, Vec::new())),
         }
-        self.steps = 0;
         self.retries = 0;
         self.overflow_compacted = false;
         self.send()
@@ -549,7 +539,6 @@ impl Agent {
             }
             _ => self.turns.push(Turn::User(message, Vec::new())),
         }
-        self.steps = 0;
         self.retries = 0;
         self.overflow_compacted = false;
     }
@@ -671,8 +660,6 @@ impl Agent {
         child.no_images = self.no_images.clone();
         // The models it found refuse big pictures refuse this run's too.
         child.image_sides = self.image_sides.clone();
-        // The budget is the main assistant's: what's left of it for this message.
-        child.max_steps = self.max_steps.saturating_sub(self.steps).max(1);
         child.base_system = system_prompt(s) + SUBAGENT_PROMPT;
         child.set_skills(self.skills.clone());
         child
@@ -871,7 +858,6 @@ impl Agent {
         self.turns.clear();
         self.transcript.clear();
         self.state = State::Idle;
-        self.steps = 0;
         self.last_context.clear();
         self.always.clear();
         self.pending_policy = None;
@@ -975,7 +961,6 @@ impl Agent {
             }
             _ => self.turns.push(Turn::User(message, pictures)),
         }
-        self.steps = 0;
         self.retries = 0;
         self.overflow_compacted = false;
         self.send()
@@ -1492,14 +1477,6 @@ impl Agent {
         if self.batch_item_done() || self.batch.as_ref().is_some_and(|b| b.current.is_none()) {
             return Step::Done;
         }
-        self.steps += 1;
-        if self.steps >= self.max_steps {
-            self.transcript.push(Entry::Note(Note::with(
-                "Stopped after {steps} steps; say \"continue\" to go on.",
-                [("steps", self.max_steps.to_string())],
-            )));
-            return Step::Done;
-        }
         self.send()
     }
 
@@ -1647,8 +1624,7 @@ impl Agent {
             return step;
         }
         let Some(child) = self.child.take() else { return Step::Done };
-        // Its steps count against this message's budget; its "always" approvals stay.
-        self.steps = self.steps.saturating_add(child.steps);
+        // Its "always" approvals stay.
         for key in &child.always {
             if self.always.contains(key) {
                 continue;

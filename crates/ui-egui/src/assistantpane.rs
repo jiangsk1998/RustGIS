@@ -59,7 +59,7 @@ pub fn show(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens) {
                     app.assistant.history_anchor = Some(history.rect);
                 }
                 let has_chat = !app.assistant.messages().is_empty();
-                if has_chat && crate::widgets::icon_button(ui, "delete", tl!("New conversation")).clicked() {
+                if has_chat && crate::widgets::icon_button(ui, "new", tl!("New conversation")).clicked() {
                     assistant::new_conversation(app);
                 }
                 if has_chat
@@ -821,6 +821,18 @@ fn composer(app: &mut RustGisApp, ui: &mut Ui, t: &Tokens, busy: bool, ctx: &egu
             }
         });
     });
+    // One switch for approvals: with it on, actions run without asking (off unless chosen).
+    if ui
+        .checkbox(&mut app.assistant.auto_approve, tl!("Approve actions automatically"))
+        .on_hover_text(tl!("The assistant runs commands that change files, use the web and plugins, and start or follow up agents on this computer, without asking you."))
+        .changed()
+    {
+        let on = app.assistant.auto_approve;
+        assistant::set_auto_approve(app, on);
+    }
+    if app.assistant.auto_approve {
+        ui.label(RichText::new(tl!("Actions run without asking.")).small().color(t.red));
+    }
     // Enter waits for a picture still being read.
     if submit && !busy && !app.assistant.pictures.reading() {
         let text = app.assistant.input.clone();
@@ -1915,6 +1927,50 @@ pub(crate) mod tests {
             assert_eq!(serde_json::to_value(&h.state().session.project).unwrap(), project);
             assert!(!h.state().assistant.always);
         }
+    }
+
+    /// One switch for approvals: with it on, an action waiting for approval runs as if the user
+    /// had allowed it, and the run goes on to the model without a card in between.
+    #[test]
+    fn auto_approve_runs_a_waiting_action_without_asking() {
+        use serde_json::json;
+        let mut app = RustGisApp::with_sample();
+        app.assistant.loaded = true;
+        app.assistant.auto_approve = true;
+        app.services.http = Some(Box::new(|_, slot: crate::Slot<Result<HttpResponse, rustgis_assistant::Error>>| {
+            let body =
+                r#"{"choices":[{"message":{"role":"assistant","content":"added"},"finish_reason":"stop"}]}"#.to_string().into_bytes();
+            if let Ok(mut s) = slot.lock() {
+                *s = Some(Ok(HttpResponse { status: 200, body, headers: vec![] }));
+            }
+        }));
+        let mut config = Config::from_env("custom");
+        config.base_url = "https://example.test/v1".into();
+        config.model = "test".into();
+        let mut agent = Agent::new(config, &app.session);
+        assert!(matches!(agent.ask("Add the view", &app.session), Step::Send(_)));
+        let body = json!({"choices":[{"message":{"role":"assistant","content":null,"tool_calls":[{
+            "id":"sql","type":"function","function":{"name":"run_command","arguments":"{\"command\":\"layer.addSql\",\"params\":{\"sql\":\"FROM t\",\"database\":\"/synthetic/views.duckdb\"}}"}
+        }]},"finish_reason":"tool_calls"}]})
+            .to_string()
+            .into_bytes();
+        assert_eq!(
+            agent.receive(agent.generation(), Ok(HttpResponse { status: 200, body, headers: vec![] }), &mut app.session),
+            Step::Confirm
+        );
+        app.assistant.agent = Some(agent);
+        let ctx = egui::Context::default();
+        let frame = |app: &mut RustGisApp| {
+            let mut output = ctx.run_ui(egui::RawInput::default(), |ui| app.logic(ui.ctx()));
+            output.textures_delta.clear();
+        };
+        frame(&mut app);
+        frame(&mut app);
+        let agent = app.assistant.agent.as_ref().unwrap();
+        assert!(agent.pending(&app.session).is_none(), "the approval still waits");
+        assert!(agent.transcript.iter().any(|e| matches!(e, Entry::Tool { error: true, .. })), "the call was run");
+        assert!(matches!(agent.transcript.last(), Some(Entry::Assistant(t)) if t == "added"));
+        assert!(!agent.busy());
     }
 
     #[test]

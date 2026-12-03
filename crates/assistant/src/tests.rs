@@ -3,7 +3,7 @@ use std::collections::VecDeque;
 use rustgis_engine::{Project, Session};
 use serde_json::{Value, json};
 
-use crate::agent::{Agent, Entry, INTERNAL_ERROR, MAX_RETRIES, MAX_STEPS, Step, run_blocking};
+use crate::agent::{Agent, Entry, INTERNAL_ERROR, MAX_RETRIES, Step, run_blocking};
 use crate::chatgpt;
 use crate::provider::*;
 use crate::tools;
@@ -1053,14 +1053,13 @@ fn a_long_run_is_not_capped_and_stop_works() {
         &mut s,
         |_| {
             n += 1;
-            // The model may keep calling tools up to the per-message step budget, which then says
-            // so; nothing is cut off silently.
+            // No per-message cap: a run ends when the model ends it or the user presses Stop.
             if n < 60 { ok(call(&format!("c{n}"), "list_layers", json!({}))) } else { ok(say("done")) }
         },
         |_, _, _| true,
     );
-    assert_eq!(n, MAX_STEPS as usize);
-    assert!(matches!(a.transcript.last(), Some(Entry::Note(_))));
+    assert_eq!(n, 60);
+    assert!(matches!(a.transcript.last(), Some(Entry::Assistant(t)) if t == "done"));
     // A stale response (after a stop) is dropped.
     let Step::Send(_) = a.ask("again", &s) else { panic!("expected a request") };
     let g = a.generation();
